@@ -59,8 +59,11 @@ export function barSlots({ kind, at }: ResolvedX): { slots: number[]; count: num
   const byIndex = { slots: at.map((_, index) => index), count: at.length }
   if (kind !== 'time' || at.length < 2) return byIndex
   const first = at[0]!
-  const dayOfMonth = (time: number) => new Date(time).getUTCDate() + (time % DAY) / DAY
-  const monthly = at.every((time) => dayOfMonth(time) === dayOfMonth(first))
+  const dayOfMonth = (time: number) => new Date(time).getUTCDate()
+  const monthly =
+    at.every((time) => (time - first) % DAY === 0) &&
+    (at.every((time) => dayOfMonth(time) === dayOfMonth(first)) ||
+      at.every((time) => dayOfMonth(time + DAY) === 1))
   const steps = at.map((time) => (monthly ? monthIndex(time) - monthIndex(first) : time - first))
   const unit = steps.reduce(gcd, 0)
   const slots = steps.map((step) => step / unit)

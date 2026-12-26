@@ -96,6 +96,8 @@ test('missing periods leave a slot between bars', () => {
   expect(slots(['2026-01', '2026-02', '2026-04'])).toEqual({ slots: [0, 1, 3], count: 4 })
   expect(slots(['2025-01-01', '2025-04-01', '2025-07-01'])).toEqual({ slots: [0, 1, 2], count: 3 })
   expect(slots(['2026-01-01', '2026-01-08', '2026-01-15'])).toEqual({ slots: [0, 1, 2], count: 3 })
+  expect(slots(['2026-01-31', '2026-02-28', '2026-04-30'])).toEqual({ slots: [0, 1, 3], count: 4 })
+  expect(slots(['2026-01-31', '2026-02-28', '2026-04-29'])).toEqual({ slots: [0, 1, 2], count: 3 })
   // Irregular dates fall back to one slot each.
   expect(slots(['2026-01-01', '2026-01-02', '2026-09-17'])).toEqual({ slots: [0, 1, 2], count: 3 })
 })

@@ -289,6 +289,9 @@ export function readSeries(
     cumulative: type === 'line' && read.flag('cumulative') === true,
     horizontal: type === 'bar' && read.flag('horizontal') === true,
   }
+  if (x.length === 0 && series.some(({ values }) => values.some((value) => value !== null))) {
+    report('x', `x is ${show(props.x)}`, 'Give one x per value, as an array of strings or numbers.')
+  }
   checkSeries(options, report)
   return { options, issues: loading ? [] : read.issues }
 }

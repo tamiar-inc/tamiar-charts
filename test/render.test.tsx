@@ -131,6 +131,16 @@ test('a height given from the start holds while loading', async () => {
   expect(container.querySelector('figure')!.style.minHeight).toBe('200px')
 })
 
+test('values without x are an error once loading ends', async () => {
+  const props = { series: basic.series } as typeof basic
+  await render(<LineChart {...props} loading />)
+  expect(container.querySelector('[role=alert]')).toBeNull()
+  await render(<LineChart {...props} />)
+  expect(texts('[role=alert] span')[0]).toMatch(/^x is missing\. Give one x per value/)
+  await render(<LineChart {...basic} x={[]} />)
+  expect(texts('[role=alert] span')[0]).toMatch(/^x is \[\]\./)
+})
+
 test('names that begin alike can be streamed', async () => {
   const json = JSON.stringify({
     x: ['a'],
