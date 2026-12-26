@@ -1,0 +1,116 @@
+import { expect, type Page, test } from '@playwright/test'
+import { stories } from '../demo/stories.ts'
+
+const types = Object.keys(stories)
+
+/** Overlapping or clipped texts, per story. */
+const findLayoutProblems = (page: Page) =>
+  page.evaluate(() => {
+    const problems: string[] = []
+    for (const section of document.querySelectorAll('section')) {
+      const story = section.dataset.story
+      const card = section.querySelector('.card')!
+      const bounds = card.getBoundingClientRect()
+      if (card.scrollWidth > card.clientWidth) problems.push(`${story}: wider than its card`)
+      const texts = [...section.querySelectorAll('.tc-canvas text')].map((node) => ({
+        name: node.textContent,
+        box: node.getBoundingClientRect(),
+      }))
+      texts.forEach(({ name, box }, index) => {
+        if (box.left < bounds.left + 4 || box.right > bounds.right - 4) {
+          problems.push(`${story}: "${name}" leaves the card`)
+        }
+        for (const other of texts.slice(index + 1)) {
+          const across = Math.min(box.right, other.box.right) - Math.max(box.left, other.box.left)
+          const down = Math.min(box.bottom, other.box.bottom) - Math.max(box.top, other.box.top)
+          // Line boxes are taller than the letters in them.
+          if (across > 0 && down > 4) problems.push(`${story}: "${name}" on "${other.name}"`)
+        }
+      })
+    }
+    return problems
+  })
+
+for (const type of types) {
+  for (const locale of ['en-US', 'zh-TW', 'de-DE']) {
+    test(`${type} in ${locale}: no text overlaps or leaves its card`, async ({ page }) => {
+      const errors: string[] = []
+      page.on('console', (message) => message.type() === 'error' && errors.push(message.text()))
+      page.on('pageerror', (error) => errors.push(error.message))
+      for (const width of [320, 1200]) {
+        await page.setViewportSize({ width, height: 900 })
+        await page.goto(`/?type=${type}&locale=${locale}`)
+        await expect(page.locator('.tc').first()).toBeVisible()
+        await expect(page.locator('.tc-canvas').first()).toBeVisible()
+        expect(await findLayoutProblems(page)).toEqual([])
+      }
+      expect(errors).toEqual([])
+    })
+  }
+}
+
+const story = (page: Page, name: string) =>
+  page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true }) })
+
+test('the tooltip stays inside a narrow window and leaves with the pointer', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.goto('/?type=line')
+  const plot = story(page, 'eight series').locator('.tc-canvas')
+  await plot.scrollIntoViewIfNeeded()
+  const box = (await plot.boundingBox())!
+  for (const share of [0.02, 0.5, 0.98]) {
+    await page.mouse.move(box.x + box.width * share, box.y + box.height / 2)
+    const tooltip = (await page.locator('.tc-tooltip').boundingBox())!
+    expect(tooltip.x).toBeGreaterThanOrEqual(0)
+    expect(tooltip.x + tooltip.width).toBeLessThanOrEqual(320)
+    expect(tooltip.y).toBeGreaterThanOrEqual(0)
+    expect(tooltip.y + tooltip.height).toBeLessThanOrEqual(700)
+  }
+  await page.mouse.move(0, 0)
+  await expect(page.locator('.tc-tooltip')).toHaveCount(0)
+})
+
+test('bars are found under the pointer', async ({ page }) => {
+  await page.goto('/?type=bar')
+  const plot = story(page, 'stacked').locator('.tc-canvas')
+  const bar = plot.locator('.tc-series').nth(1).locator('path').nth(3)
+  await bar.hover()
+  const tooltip = page.locator('.tc-tooltip')
+  await expect(tooltip).toContainText('Apr 2025')
+  await expect(tooltip.locator('[data-active]')).toContainText('Team')
+  await expect(tooltip).toContainText('Total')
+})
+
+test('one tab stop per plot, arrow keys read it', async ({ page }) => {
+  await page.goto('/?type=line')
+  const card = story(page, 'two series')
+  await card.locator('.tc-canvas').focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(card.getByRole('status')).toHaveText(/Jan 1, 2026\. Web 5,\d+\. Mobile/)
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('End')
+  await expect(card.getByRole('status')).toHaveText(/Mar 31, 2026\. Mobile .* Web/)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.tc-tooltip')).toHaveCount(0)
+})
+
+test('the table shows the same data', async ({ page }) => {
+  await page.goto('/?type=bar')
+  const card = story(page, 'grouped')
+  await card.getByRole('button', { name: 'Show as table' }).click()
+  await expect(card.getByRole('row', { name: 'Mobile 2.1% 2.9%' })).toBeVisible()
+  await card.getByRole('button', { name: 'Show as chart' }).click()
+  await expect(card.locator('.tc-bar')).toHaveCount(6)
+})
+
+test.describe('touch', () => {
+  test.use({ hasTouch: true })
+
+  test('a tap opens the tooltip and a tap elsewhere closes it', async ({ page }) => {
+    await page.goto('/?type=line')
+    await story(page, 'two series').locator('.tc-canvas').tap()
+    await expect(page.locator('.tc-tooltip')).toBeVisible()
+    await page.locator('h2').first().tap()
+    await expect(page.locator('.tc-tooltip')).toHaveCount(0)
+  })
+})

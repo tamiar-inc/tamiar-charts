@@ -1,0 +1,78 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+/* The tokens of a host with a gray chart palette, to check that charts do not depend on it. */
+:root.shadcn {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --border: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+}
+
+:root.shadcn[data-theme='dark'] {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --ring: oklch(0.556 0 0);
+}
+
+body {
+  margin: 0;
+  padding: 16px;
+  background: light-dark(#fafafa, #0a0a0a);
+  color: light-dark(#18181b, #fafafa);
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 13px;
+}
+
+nav a {
+  color: inherit;
+}
+
+nav a[aria-current] {
+  font-weight: 600;
+}
+
+main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+section {
+  width: 560px;
+  max-width: 100%;
+}
+
+h2 {
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.card {
+  padding: 16px;
+  border: 1px solid light-dark(#e4e4e7, #27272a);
+  border-radius: 10px;
+  background: var(--card, light-dark(#fff, #18181b));
+}

@@ -1,0 +1,14 @@
+/** Saves the gallery to screenshots/, one image per type and theme; run `bun run dev` first. */
+import { chromium } from '@playwright/test'
+import { stories } from '../demo/stories.ts'
+
+const browser = await chromium.launch()
+const page = await browser.newPage({ viewport: { width: 1200, height: 900 } })
+for (const type of Object.keys(stories)) {
+  for (const theme of ['light', 'dark']) {
+    await page.goto(`http://localhost:5199/?type=${type}&theme=${theme}`)
+    await page.locator('.tc').first().waitFor()
+    await page.screenshot({ path: `screenshots/${type}-${theme}.png`, fullPage: true })
+  }
+}
+await browser.close()
