@@ -56,6 +56,23 @@ function runningTotal(values: Value[]): Value[] {
   return values.map((value) => (value === null ? null : (sum += value)))
 }
 
+/** Whether a total leaves out a value. What has not arrived yet is not known to be missing. */
+function hasHole(options: SeriesOptions, order: number[], loading: boolean): boolean {
+  const isHole = (value: Value | undefined) => value === null || (value === undefined && !loading)
+  const rows = options.series.map(({ values }) => order.map((index) => values[index]))
+  if (options.stacked) {
+    return order.some((_, at) => {
+      const column = rows.map((row) => row[at])
+      return column.some(isHole) && column.some((value) => typeof value === 'number')
+    })
+  }
+  if (!options.cumulative) return false
+  return rows.some((row) => {
+    const last = row.findLastIndex((value) => typeof value === 'number')
+    return row.slice(0, Math.max(0, last)).some(isHole)
+  })
+}
+
 export function createSeriesModel(
   options: SeriesOptions,
   locale: string,
@@ -113,15 +130,9 @@ export function createSeriesModel(
         }
       }
     }
-    const hole = options.stacked
-      ? x.some((_, at) => totals![at] !== null && series.some((item) => item.values[at] === null))
-      : options.cumulative &&
-        series.some((item) => {
-          const last = item.values.findLastIndex((value) => value !== null)
-          return item.values.some((value, at) => value === null && at < last)
-        })
-    if (hole) notes.push(text.missingInTotal)
   }
+
+  if (hasHole(options, order, loading)) notes.push(text.missingInTotal)
 
   const formatX = createXFormatter(x, options.xFormat, locale)
   return {

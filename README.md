@@ -62,7 +62,19 @@ Only for React, not part of the spec: `loading`, `error`, `locale`, `actions`, `
 
 ## Loading and streaming
 
-With `loading`, a chart without data is a placeholder of the final height, and incomplete props draw what has arrived. A number is as high as its content: give it a `height` to keep room for a trend. The end of the last prop may still be cut off, e.g. 12 of 1200, so it waits for what follows, unless the chart showed the same before; pass props in the order they arrive. Nothing incomplete is an error until `loading` ends. `error` shows a message in place of the chart.
+With `loading`, a chart without data is a placeholder of the final height, and missing parts are not errors yet. What is given is drawn as it is, so a dashboard can keep its data on the page while it loads new data. A number is as high as its content: give it a `height` to keep room for a trend. `error` shows a message in place of the chart.
+
+While a model still writes a spec, its last value may be cut off, e.g. 12 of 1200. `trimPartialSpec` leaves that end out:
+
+```tsx
+import { trimPartialSpec } from '@tamiar/charts'
+
+const partial = parsePartialJson(text) // any parser that closes what is still open
+
+<LineChart {...trimPartialSpec(partial)} height={320} loading />
+```
+
+Once all of the text is there, pass the spec itself without `loading`.
 
 ## Specs from a model
 

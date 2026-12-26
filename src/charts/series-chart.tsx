@@ -22,7 +22,6 @@ import { Plot } from '../parts/plot.tsx'
 import { useChartConfig } from '../parts/provider.tsx'
 import { useSize } from '../parts/use-size.ts'
 import type { MarksProps } from './line-marks.tsx'
-import { useSettled } from './use-settled.ts'
 
 export type Selection = { x: XValue; series: string; value: number | null }
 
@@ -50,10 +49,9 @@ type SeriesChartProps = {
 /** Line, area, bar and slope are this chart with different marks. */
 export function SeriesChart({ type, Marks, props }: SeriesChartProps): ReactElement {
   const config = useChartConfig(props.locale)
-  const settled = useSettled(props)
   return (
     <Guard type={type} props={props} text={config.text} defaultHeight={DEFAULT_HEIGHT}>
-      <SeriesBody type={type} Marks={Marks} props={props} settled={settled} {...config} />
+      <SeriesBody type={type} Marks={Marks} props={props} {...config} />
     </Guard>
   )
 }
@@ -62,12 +60,11 @@ function SeriesBody({
   type,
   Marks,
   props,
-  settled,
   locale,
   text,
-}: SeriesChartProps & { settled: Props; locale: string; text: ChartText }): ReactElement {
+}: SeriesChartProps & { locale: string; text: ChartText }): ReactElement {
   const loading = props.loading === true
-  const { options, issues } = readSeries(type, props as Props, loading, settled)
+  const { options, issues } = readSeries(type, props as Props, loading)
   const model = createSeriesModel(options, locale, text, loading)
   return (
     <SeriesView
@@ -131,7 +128,7 @@ function SeriesView({
   )
   const items = legendItems(model, text)
   const loading = extras.loading === true
-  const named = isDirect(model) ? options.series.length : options.frame.title || loading ? 1 : 0
+  const named = isDirect(model) ? options.series.length : options.frame.title ? 1 : 0
   const showLegend = options.legend ?? items.length > named
   const summary = summarize(model, text)
   const notes = [

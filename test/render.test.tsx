@@ -13,6 +13,7 @@ import {
   ChartProvider,
   LineChart,
   NumberChart,
+  trimPartialSpec,
 } from '../src/index.ts'
 
 let root: Root
@@ -74,8 +75,8 @@ test('prefixes of a streamed spec render, and never as an error', async () => {
     const step = Math.max(1, Math.floor(json.length / 50))
     let drawn = 0
     for (let end = 1; end <= json.length; end += step) {
-      const partial = (parsePartialJson(json.slice(0, end)) ?? {}) as ChartProps
-      await render(<Chart {...partial} loading />)
+      const partial = parsePartialJson(json.slice(0, end)) as ChartProps
+      await render(<Chart {...trimPartialSpec(partial)} loading />)
       expect(container.querySelector('[role=alert]'), json.slice(0, end)).toBeNull()
       // Marks only ever get more.
       const marks = container.querySelectorAll('.tc-bar, .tc-marker, .tc-line').length
@@ -85,50 +86,46 @@ test('prefixes of a streamed spec render, and never as an error', async () => {
   }
 })
 
-test('a value that may be cut off is held back while loading', async () => {
-  const cut = { x: ['a', 'b', 'c'], series: [{ name: 's', values: [1200, 12] }] }
-  await render(<BarChart {...cut} loading />)
-  expect(container.querySelectorAll('.tc-bar')).toHaveLength(1)
-  await render(<BarChart {...cut} title="Orders" />)
-  expect(container.querySelectorAll('.tc-bar')).toHaveLength(2)
-  expect(texts('.tc-note')).toEqual(['s has 2 of 3 values.'])
-})
-
-test('a number that may be cut off is held back, but not one that was shown', async () => {
-  const cut = (props: object) => <Chart {...({ type: 'number', ...props } as ChartProps)} loading />
-  await render(cut({ title: 'MRR', value: 4 }))
-  expect(texts('.tc-number')).toEqual([])
-  await render(cut({ title: 'MRR', value: 48_200, previous: 4 }))
-  expect(texts('.tc-number')).toEqual(['48,200'])
-  await render(cut({ value: 48_200, previous: 45_100, trend: [1, 2, 9] }))
-  expect(texts('.tc-note')).toEqual(['Low 1 · High 2'])
-
-  await render(<NumberChart title="MRR" value={48_200} />)
-  await render(<NumberChart title="MRR" value={48_200} loading />)
-  expect(texts('.tc-number')).toEqual(['48,200'])
-  await render(<NumberChart title="MRR" value={51} loading />)
-  expect(texts('.tc-number')).toEqual([])
-})
-
-test('the height of a streamed chart is the default or the final one', async () => {
-  const minHeight = () => container.querySelector('figure')!.style.minHeight
-  const json = JSON.stringify({ ...basic, height: 1000 })
-  const seen = new Set<string>()
-  for (let end = 1; end <= json.length; end++) {
-    const partial = parsePartialJson(json.slice(0, end)) as Parameters<typeof LineChart>[0]
-    await render(<LineChart {...partial} loading />)
-    seen.add(minHeight())
+test('a streamed number shows its value or waits, wherever the props of the host stand', async () => {
+  const json = JSON.stringify({ title: 'MRR', value: 48_200, previous: 45_100, trend: [1, 20] })
+  const host = { height: 176, loading: true }
+  for (const hostFirst of [true, false]) {
+    const seen = new Set<string>()
+    for (let end = 1; end < json.length; end++) {
+      const partial = trimPartialSpec(parsePartialJson(json.slice(0, end))) as { value: number }
+      await render(
+        hostFirst ? <NumberChart {...host} {...partial} /> : <NumberChart {...partial} {...host} />,
+      )
+      for (const text of texts('.tc-number, .tc-note')) seen.add(text)
+      expect(container.querySelector('figure')!.style.minHeight).toBe('176px')
+    }
+    expect([...seen]).toEqual(['48,200', '48,200+6.9%Previous period 45,100', 'Low 1 · High 1'])
   }
-  await render(<LineChart {...basic} height={1000} />)
-  seen.add(minHeight())
-  expect([...seen]).toEqual(['320px', '1000px'])
 })
 
-test('a height given from the start holds while loading', async () => {
-  await render(<LineChart {...({} as typeof basic)} height={200} loading />)
-  expect(container.querySelector('figure')!.style.minHeight).toBe('200px')
-  await render(<LineChart {...basic} height={200} loading />)
-  expect(container.querySelector('figure')!.style.minHeight).toBe('200px')
+test('complete data looks the same while it loads again', async () => {
+  const markup = () => {
+    const figure = container.querySelector('figure')!.cloneNode(true) as HTMLElement
+    figure.querySelector('.tc-loading')?.remove()
+    figure.removeAttribute('aria-busy')
+    return figure.outerHTML
+  }
+  for (const list of Object.values(stories)) {
+    for (const { name, chart } of list) {
+      if (['empty', 'loading', 'error', 'invalid'].includes(name)) continue
+      await render(<Chart {...chart} />)
+      const before = markup()
+      await render(<Chart {...chart} loading />)
+      expect(container.querySelector('.tc-loading'), name).not.toBeNull()
+      expect(markup(), `${chart.type}: ${name}`).toBe(before)
+    }
+  }
+})
+
+test('new data shows at once, also while loading', async () => {
+  await render(<NumberChart value={48_200} />)
+  await render(<NumberChart value={51} loading />)
+  expect(texts('.tc-number')).toEqual(['51'])
 })
 
 test('values without x are an error once loading ends', async () => {
@@ -149,8 +146,9 @@ test('names that begin alike can be streamed', async () => {
   for (const Type of [LineChart, BarChart, AreaChart]) {
     for (let end = 1; end <= json.length; end++) {
       const partial = parsePartialJson(json.slice(0, end)) as Parameters<typeof LineChart>[0]
-      await render(<Type {...partial} loading />)
+      await render(<Type {...trimPartialSpec(partial)} loading />)
     }
+    await render(<Type {...(JSON.parse(json) as Parameters<typeof LineChart>[0])} />)
     expect(texts('.tc-legend li')).toEqual(['Pro', 'Pro Plus'])
   }
 })

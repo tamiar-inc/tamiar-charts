@@ -1,6 +1,12 @@
 import { StrictMode, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Chart, ChartProvider, type ChartProps, type ChartType } from '../src/index.ts'
+import {
+  Chart,
+  ChartProvider,
+  type ChartProps,
+  type ChartType,
+  trimPartialSpec,
+} from '../src/index.ts'
 import '../src/styles.css'
 import './demo.css'
 import { parsePartialJson } from './partial-json.ts'
@@ -33,7 +39,7 @@ function Card({ story }: { story: Story }) {
     share === undefined || share >= 1
       ? story.chart
       : ({
-          ...(parsePartialJson(json.slice(0, json.length * share)) as object),
+          ...trimPartialSpec(parsePartialJson(json.slice(0, json.length * share)) as object),
           loading: true,
         } as ChartProps)
   return (

@@ -4,9 +4,10 @@ import { stories } from '../demo/stories.ts'
 import { describeMark, tabulate } from '../src/core/describe.ts'
 import { findMark, markBox } from '../src/core/geometry.ts'
 import { barSlots, layoutSeries, spread } from '../src/core/layout.ts'
-import { readNumber, readSeries, type SeriesType } from '../src/core/read.ts'
+import { readSeries, type SeriesType } from '../src/core/read.ts'
 import { createSeriesModel } from '../src/core/series.ts'
 import { defaultText } from '../src/core/text.ts'
+import { trimPartialSpec } from '../src/core/trim-partial-spec.ts'
 import { resolveX } from '../src/core/x.ts'
 
 const measure = (text: string) => text.length * 6
@@ -88,6 +89,20 @@ test('a running total does not fill gaps', () => {
   })
   expect(model.series[0]!.values).toEqual([1, null, 3, null])
   expect(model.notes).toEqual([defaultText.missingInTotal])
+})
+
+test('a total that leaves out a value says so, but not while the value may arrive', () => {
+  const notes = (values: (number | null)[], loading: boolean) => {
+    const series = [
+      { name: 'a', values: [1, 2] },
+      { name: 'b', values },
+    ]
+    const { options } = readSeries('bar', { stacked: true, x: ['a', 'b'], series }, loading)
+    return createSeriesModel(options, 'en-US', defaultText, loading).notes
+  }
+  expect(notes([1, null], true)).toEqual([defaultText.missingInTotal])
+  expect(notes([1], true)).toEqual([])
+  expect(notes([1], false)).toEqual([defaultText.partial('b', 1, 2), defaultText.missingInTotal])
 })
 
 test('missing periods leave a slot between bars', () => {
@@ -216,7 +231,8 @@ test('prefixes of every story can be laid out', () => {
       const json = JSON.stringify(chart)
       const step = Math.ceil(json.length / 40)
       for (let end = 1; end <= json.length; end += step) {
-        const props = (parsePartialJson(json.slice(0, end)) ?? {}) as Record<string, unknown>
+        const partial = parsePartialJson(json.slice(0, end)) ?? {}
+        const props = trimPartialSpec(partial) as Record<string, unknown>
         const { options } = readSeries(type, props, true)
         const model = createSeriesModel(options, 'en-US', defaultText, true)
         const layout = layoutSeries(model, 280, 200, measure, 'en-US')
@@ -270,100 +286,4 @@ test('a truncated axis is torn at the end closer to zero', () => {
   }
   expect(tear([97, 99])).toMatchObject({ label: '97', below: true, top: false })
   expect(tear([-99, -97])).toMatchObject({ label: '-97', below: false, top: true })
-})
-
-test('the kind of x does not change while its last value arrives', () => {
-  const x = ['2026-01-01', '2026-01-02', '2026-01-03']
-  const json = JSON.stringify({ series: [{ name: 's', values: [1, 2, 3] }], x })
-  for (let end = json.indexOf('2026-01-02'); end <= json.length; end++) {
-    const props = parsePartialJson(json.slice(0, end)) as Record<string, unknown>
-    const { options } = readSeries('line', props, true)
-    expect(x.slice(0, options.x.length), json.slice(0, end)).toEqual(options.x)
-  }
-})
-
-/** Every prefix of a spec, one character at a time, as a parser gives it. */
-const prefixes = (spec: object): Record<string, unknown>[] => {
-  const json = JSON.stringify(spec)
-  return Array.from(
-    json,
-    (_, end) => (parsePartialJson(json.slice(0, end + 1)) ?? {}) as Record<string, unknown>,
-  )
-}
-
-test('no prefix of a spec shows a value that is not in it', () => {
-  const data = {
-    x: ['2026-01-01', '2026-01-02'],
-    series: [
-      { name: 'Pro', values: [900, 882], previous: [810, 795] },
-      { name: 'Team', values: [410, 1200] },
-    ],
-  }
-  const rest = {
-    height: 420,
-    incomplete: 12,
-    references: [
-      { label: 'Goal', value: 50_000 },
-      { label: 'Release', x: '2026-01-02' },
-    ],
-  }
-  const { series, x } = data
-  for (const spec of [
-    { ...data, ...rest },
-    { ...rest, ...data },
-    { series, x, ...rest },
-  ]) {
-    for (const props of prefixes(spec)) {
-      const { options } = readSeries('line', props, true)
-      const at = JSON.stringify(props)
-      expect(options.x, at).toEqual(x.slice(0, options.x.length))
-      options.series.forEach(({ values, previous }, index) => {
-        const final = series[index]!
-        expect(values, at).toEqual(final.values.slice(0, values.length))
-        if (previous) expect(previous, at).toEqual(final.previous!.slice(0, previous.length))
-      })
-      expect([undefined, 420], at).toContain(options.frame.height)
-      expect([0, 12], at).toContain(options.incomplete)
-      expect(options.references, at).toEqual(rest.references.slice(0, options.references.length))
-    }
-  }
-})
-
-test('only the end of the last prop waits, and not if the chart had it before', () => {
-  const x = ['a', 'b']
-  const values = (props: object, settled?: object) =>
-    readSeries(
-      'line',
-      { x, ...props },
-      true,
-      settled as Record<string, unknown>,
-    ).options.series.map((item) => item.values)
-  const series = [
-    { name: 's', values: [1, 2] },
-    { name: 't', values: [3, 4] },
-  ]
-  expect(values({ series })).toEqual([[1, 2], [3]])
-  expect(values({ series, legend: true })).toEqual([
-    [1, 2],
-    [3, 4],
-  ])
-  expect(values({ series }, { series: structuredClone(series) })).toEqual([
-    [1, 2],
-    [3, 4],
-  ])
-  expect(values({ series: [{ name: 's', values: [1, null] }] })).toEqual([[1, null]])
-})
-
-test('an arriving x does not take away a finished trend', () => {
-  const trend = [31_000, 32_500, 48_200]
-  const spec = { value: 48_200, trend, x: ['2026-01', '2026-02', '2026-03'] }
-  const read = prefixes(spec).map((props) => readNumber(props, true).options)
-  const drawn = read.filter((options) => options.trend.length > 0)
-  expect(drawn.length).toBeGreaterThan(30)
-  for (const options of drawn) {
-    expect(options.trend).toEqual(trend.slice(0, options.trend.length))
-    expect(options.x).toEqual([])
-  }
-  expect(readNumber(spec).options.x).toEqual(spec.x)
-  expect(readNumber({ ...spec, footnote: 'B' }, true).options.x).toEqual(spec.x)
 })

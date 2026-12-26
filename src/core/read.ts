@@ -148,55 +148,8 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 /** The least a chart can be read at. */
 export const MIN_HEIGHT = 80
 
-const reactProps = new Set(['loading', 'error', 'locale', 'actions', 'className', 'onSelect'])
-
-/** Texts that may be shown while they grow. */
-const growing = new Set([
-  'title',
-  'description',
-  'footnote',
-  'name',
-  'label',
-  'xLabel',
-  'yLabel',
-  'compareLabel',
-])
-
-const child = (parent: unknown, key: string | number): unknown =>
-  (parent as Record<string | number, unknown> | null | undefined)?.[key]
-
-/** Takes off the last number or word, which may be cut off, unless `settled` has the same there. */
-function withoutEnd(value: unknown, settled: unknown, key = ''): unknown {
-  if (value === settled || value === null || typeof value === 'boolean') return value
-  if (typeof value === 'string' && growing.has(key)) return value
-  if (Array.isArray(value)) {
-    const last = value.length - 1
-    const end = withoutEnd(value[last], child(settled, last))
-    return end === undefined ? value.slice(0, -1) : [...value.slice(0, -1), end]
-  }
-  if (!isObject(value)) return undefined
-  const last = Object.keys(value).findLast((name) => value[name] !== undefined)
-  if (last === undefined) return value
-  const { [last]: item, ...rest } = value
-  const end = withoutEnd(item, child(settled, last), last)
-  return end === undefined ? rest : { ...rest, [last]: end }
-}
-
-/** The props without the end of the one that is still arriving, e.g. 12 of 1200. */
-const withoutCutEnd = (props: Props, settled: Props): Props =>
-  withoutEnd(
-    Object.fromEntries(Object.entries(props).filter(([key]) => !reactProps.has(key))),
-    settled,
-  ) as Props
-
-/** `settled`: props known to be complete, e.g. of the chart before it loads again. */
-export function readSeries(
-  type: SeriesType,
-  given: Props,
-  loading = false,
-  settled: Props = {},
-): Read<SeriesOptions> {
-  const props = loading ? withoutCutEnd(given, settled) : given
+/** While `loading`, what is missing or not known yet is no issue. */
+export function readSeries(type: SeriesType, props: Props, loading = false): Read<SeriesOptions> {
   const read = createReader(props)
   const { report } = read
 
@@ -346,12 +299,7 @@ function checkSeries(options: SeriesOptions, report: Report): void {
   })
 }
 
-export function readNumber(
-  given: Props,
-  loading = false,
-  settled: Props = {},
-): Read<NumberOptions> {
-  const props = loading ? withoutCutEnd(given, settled) : given
+export function readNumber(props: Props, loading = false): Read<NumberOptions> {
   const read = createReader(props)
   const trend = read.values(props.trend, 'trend')
   const x = read.xValues()

@@ -20,6 +20,7 @@
   --tc-c8: var(--tc-color-8, light-dark(#7b2409, #b74700));
   --tc-c-other: var(--tc-color-other, light-dark(#8b8b94, #7c7c86));
 
+  position: relative;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -101,6 +102,7 @@
 }
 
 .tc-tools {
+  position: relative;
   display: flex;
   flex: none;
   gap: 4px;
@@ -128,13 +130,20 @@
   stroke: currentColor;
 }
 
+/* In the gap beside the tools, so that nothing moves when a chart loads again. */
 .tc-loading {
+  position: absolute;
+  inset-block-start: 7px;
+  inset-inline-end: 0;
   width: 6px;
   height: 6px;
-  margin-inline: 4px;
   border-radius: 50%;
   background: var(--tc-dim);
   animation: tc-pulse 1.2s ease-in-out infinite alternate;
+}
+
+.tc-tools .tc-loading {
+  inset-inline: -7px auto;
 }
 
 .tc-plot {

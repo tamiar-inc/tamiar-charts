@@ -69,7 +69,9 @@ export function Frame({
   const height = options.height ?? defaultHeight
   const ready = !problem && !empty
 
-  const hasHeader = title || description || actions || (ready && (legend || table)) || loading
+  const hasHeader =
+    title || description || actions || (ready ? legend || table : loading && !problem)
+  const busy = loading && !empty && <span className="tc-loading" title={text.loading} />
 
   let body: ReactNode
   if (problem) body = <ProblemState {...problem} text={text} />
@@ -96,7 +98,7 @@ export function Frame({
       aria-busy={loading}
       {...(title ? { 'aria-labelledby': id } : { 'aria-label': type })}
     >
-      {hasHeader && (
+      {hasHeader ? (
         <div className="tc-header">
           <div className="tc-heading">
             {title && (
@@ -108,7 +110,7 @@ export function Frame({
             {ready && !asTable && legend}
           </div>
           <div className="tc-tools">
-            {loading && !empty && <span className="tc-loading" title={text.loading} />}
+            {busy}
             {actions}
             {ready && table && (
               <button
@@ -131,6 +133,8 @@ export function Frame({
             )}
           </div>
         </div>
+      ) : (
+        busy
       )}
       {body}
       {ready && notes.length > 0 && <p className="tc-note">{notes.join(' ')}</p>}
