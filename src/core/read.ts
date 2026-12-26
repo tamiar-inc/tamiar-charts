@@ -2,7 +2,7 @@ import { colorPattern } from './color.ts'
 import type { ValueFormat, XFormat } from './format.ts'
 import type { Issue, Report } from './issue.ts'
 import type { XValue } from './x.ts'
-import { resolveX } from './x.ts'
+import { type ResolvedX, resolveX } from './x.ts'
 
 /*
  * Reads props that may be incomplete (still streaming) or wrong (written by a model) into
@@ -27,6 +27,7 @@ export type SeriesOptions = {
   type: SeriesType
   frame: FrameOptions
   x: XValue[]
+  resolved: ResolvedX
   series: SeriesInput[]
   format: ValueFormat
   xFormat?: XFormat
@@ -102,7 +103,9 @@ function createReader(props: Props) {
   }
   const values = (value: unknown, path: string): Value[] =>
     Array.from(list(value, path, 'numbers, with null where there is no data'), (item, index) =>
-      number(item, `${path}[${index}]`, 'Use a finite number, or null where there is no data.'),
+      item === null || Number.isFinite(item)
+        ? (item as Value)
+        : number(item, `${path}[${index}]`, 'Use a finite number, or null where there is no data.'),
     )
   const xValues = (): XValue[] =>
     Array.from(list(props.x, 'x', 'strings or numbers'), (item, index) => {
@@ -224,13 +227,15 @@ export function readSeries(type: SeriesType, props: Props, loading = false): Rea
     report('incomplete', `incomplete is ${incomplete}`, incompleteFix)
   }
 
+  const xFormat = read.xFormat()
   const options: SeriesOptions = {
     type,
     frame: read.frame(),
     x,
     series,
+    resolved: resolveX(type, x, xFormat),
     format: read.format('format') ?? 'number',
-    xFormat: read.xFormat(),
+    xFormat,
     xLabel: read.text('xLabel'),
     yLabel: read.text('yLabel'),
     legend: read.flag('legend'),
@@ -251,8 +256,7 @@ export function readSeries(type: SeriesType, props: Props, loading = false): Rea
 
 /** Rules between props: what cannot be drawn truthfully is an issue. */
 function checkSeries(options: SeriesOptions, report: Report): void {
-  const { type, x, series, stacked, references } = options
-  const resolved = resolveX(type, x, options.xFormat)
+  const { type, x, resolved, series, stacked, references } = options
   const ordered = resolved.kind !== 'category'
   if (ordered) {
     const seen = new Set<number>()

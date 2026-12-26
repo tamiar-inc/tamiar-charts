@@ -11,17 +11,13 @@ const iso =
 export function parseDate(text: string): ParsedDate | null {
   const match = iso.exec(text)
   if (!match) return null
-  const [year, month, day, hour, minute, second, fraction] = match
-    .slice(1)
-    .map((part, index) =>
-      part === undefined ? undefined : Number(index === 6 ? part.slice(0, 3).padEnd(3, '0') : part),
-    )
+  const [, year, month, day = '1', hour = '0', minute = '0', second = '0', fraction = '0'] = match
   const date = new Date(0)
-  date.setUTCFullYear(year!, month! - 1, day ?? 1)
-  if (date.getUTCMonth() !== month! - 1 || date.getUTCDate() !== (day ?? 1)) return null
-  if ((hour ?? 0) > 23 || (minute ?? 0) > 59 || (second ?? 0) > 59) return null
-  date.setUTCHours(hour ?? 0, minute ?? 0, second ?? 0, fraction ?? 0)
-  const precision = day === undefined ? 'month' : hour === undefined ? 'day' : 'time'
+  date.setUTCFullYear(+year!, +month! - 1, +day)
+  if (date.getUTCMonth() !== +month! - 1 || date.getUTCDate() !== +day) return null
+  if (+hour > 23 || +minute > 59 || +second > 59) return null
+  date.setUTCHours(+hour, +minute, +second, +fraction.slice(0, 3).padEnd(3, '0'))
+  const precision = match[3] === undefined ? 'month' : match[4] === undefined ? 'day' : 'time'
   return { time: date.getTime(), precision }
 }
 

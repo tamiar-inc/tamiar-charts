@@ -1,5 +1,6 @@
-import { max, min, tickStep } from 'd3-array'
+import { tickStep } from 'd3-array'
 import type { ValueFormat } from './format.ts'
+import type { Value } from './read.ts'
 import { hasValues, type SeriesModel } from './series.ts'
 
 export type ValueScale = {
@@ -57,15 +58,25 @@ export function createValueScale(
 export function seriesScale(model: SeriesModel, count: number): ValueScale | null {
   if (!hasValues(model)) return null
   const { options, series } = model
-  const all = [
-    ...series.flatMap((item) => [...item.spans.flat(), ...(item.previous ?? [])]),
-    ...options.references.map((reference) => reference.value ?? null),
-  ].filter((value) => value !== null)
-  return createValueScale(min(all)!, max(all)!, {
+  let low = Infinity
+  let high = -Infinity
+  let integers = options.format === 'number'
+  const include = (value: Value | undefined) => {
+    if (value == null) return
+    low = Math.min(low, value)
+    high = Math.max(high, value)
+    integers &&= Number.isInteger(value)
+  }
+  for (const { spans, previous } of series) {
+    for (const span of spans) span?.forEach(include)
+    previous?.forEach(include)
+  }
+  for (const { value } of options.references) include(value)
+  return createValueScale(low, high, {
     count,
     format: options.format,
     // Only a line can do without zero, and the angle of a slope would exaggerate.
     fromZero: options.type !== 'line' || options.cumulative,
-    integers: options.format === 'number' && all.every(Number.isInteger),
+    integers,
   })
 }

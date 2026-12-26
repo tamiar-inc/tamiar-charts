@@ -107,7 +107,7 @@ export function layoutSeries(
   measure: Measure,
   locale: string,
 ): SeriesLayout {
-  const { options, resolved, xNames, series, format } = model
+  const { options, resolved, x, formatX, series, format } = model
   const { horizontal } = options
   const direct = isDirect(model)
   const widest = (labels: string[]) =>
@@ -134,7 +134,11 @@ export function layoutSeries(
       const named = index === 1 || (values[1] ?? null) === null
       return named ? `${format.short(value)} ${name}` : format.short(value)
     })
-  const names = horizontal ? xNames.map((name) => truncate(name, width * 0.38, measure)) : xNames
+  const names = horizontal
+    ? x.map((value) => truncate(formatX(value), width * 0.38, measure))
+    : resolved.kind === 'category'
+      ? x.map(formatX)
+      : []
   let left = scale ? widest(valueLabels) : 32
   let right = PAD
   if (direct) {
@@ -178,7 +182,7 @@ export function layoutSeries(
 
   /** Round numbers between the first and the last x. */
   function scaleTicks(): Tick[] {
-    if (range === 0) return numberTicks(along, names, xLength, measure)
+    if (range === 0) return numberTicks(along, x.map(formatX), xLength, measure)
     const xFormat = options.xFormat && options.xFormat !== 'date' ? options.xFormat : 'number'
     const step = Math.max(
       resolved.at.every(Number.isInteger) ? 1 : 0,
@@ -202,11 +206,12 @@ export function layoutSeries(
   }
 
   // Along the values. Bars keep room for the labels at their ends.
-  const labeled = options.type === 'bar' && series.length === 1 && !series[0]!.previous
+  const roomy = horizontal ? slot >= LINE_HEIGHT - 2 : slot > 4
+  const labeled = roomy && options.type === 'bar' && series.length === 1 && !series[0]!.previous
   const labels = labeled
     ? series[0]!.values.map((value) => (value === null ? '' : format.short(value)))
     : []
-  const showLabels = labeled && (horizontal ? slot >= LINE_HEIGHT - 2 : widest(labels) <= slot - 4)
+  const showLabels = labeled && (horizontal || widest(labels) <= slot - 4)
   const room = (negative: boolean) => {
     if (
       !showLabels ||

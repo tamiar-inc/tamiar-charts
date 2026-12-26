@@ -1,3 +1,4 @@
+import { extent } from 'd3-array'
 import { formatChange } from './format.ts'
 import type { Active } from './geometry.ts'
 import type { SeriesData, SeriesModel } from './series.ts'
@@ -78,7 +79,7 @@ export function describeMark(
   if (total !== null && model.series.length > 1) rows.push({ name: text.total, value: full(total) })
   const hidden = model.series.length - shown.size
   return {
-    title: model.xNames[index]!,
+    title: model.formatX(model.x[index]!),
     ...(index >= model.firstIncomplete && { note: text.incomplete }),
     rows,
     ...(hidden > 0 && { more: text.more(hidden) }),
@@ -95,23 +96,23 @@ export const speak = ({ title, note, rows }: TooltipContent): string => {
 }
 
 export function summarize(model: SeriesModel, text: ChartText): string {
-  const { xNames, series, format, options } = model
+  const { x, formatX, series, format, options } = model
   const sentences = [text.types[options.type]]
-  if (xNames.length > 0) sentences.push(`${xNames[0]} – ${xNames.at(-1)}`)
+  if (x.length > 0) sentences.push(`${formatX(x[0]!)} – ${formatX(x.at(-1)!)}`)
   for (const { name, values } of series.slice(0, 5)) {
     const known = values.filter((value) => value !== null)
     if (known.length === 0) {
       sentences.push(`${name}: ${text.noData}`)
       continue
     }
-    const sorted = known.toSorted((a, b) => a - b)
+    const [low, high] = extent(known) as [number, number]
     sentences.push(
       text.summary({
         name,
         first: format.full(known[0]!),
         last: format.full(known.at(-1)!),
-        low: format.full(sorted[0]!),
-        high: format.full(sorted.at(-1)!),
+        low: format.full(low),
+        high: format.full(high),
       }),
     )
   }
@@ -132,8 +133,8 @@ export function tabulate(model: SeriesModel, text: ChartText): TableData {
       ),
       ...(summed ? [text.total] : []),
     ],
-    rows: model.xNames.map((name, index) => [
-      index >= model.firstIncomplete ? `${name} (${text.incomplete})` : name,
+    rows: model.x.map((x, index) => [
+      `${model.formatX(x)}${index >= model.firstIncomplete ? ` (${text.incomplete})` : ''}`,
       ...series.flatMap(({ values, previous }) =>
         previous ? [cell(values[index]), cell(previous[index])] : [cell(values[index])],
       ),

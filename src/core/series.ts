@@ -3,7 +3,7 @@ import { drawnColor } from './color.ts'
 import { createFormatter, createXFormatter, type Formatter } from './format.ts'
 import type { SeriesOptions, Value } from './read.ts'
 import type { ChartText } from './text.ts'
-import { type ResolvedX, resolveX, type XValue } from './x.ts'
+import type { ResolvedX, XValue } from './x.ts'
 
 export type SeriesData = {
   name: string
@@ -21,7 +21,6 @@ export type SeriesModel = {
   /** As given in the spec, in drawing order. */
   x: XValue[]
   resolved: ResolvedX
-  xNames: string[]
   formatX: (value: XValue) => string
   series: SeriesData[]
   /** Index of the first x whose period has not ended. */
@@ -79,10 +78,11 @@ export function createSeriesModel(
   text: ChartText,
   loading: boolean,
 ): SeriesModel {
-  const given = resolveX(options.type, options.x, options.xFormat)
+  const given = options.resolved
   const order = options.x.map((_, index) => index)
   if (given.kind !== 'category') order.sort((a, b) => given.at[a]! - given.at[b]!)
   const x = order.map((index) => options.x[index]!)
+  const resolved = { ...given, at: order.map((index) => given.at[index]!) }
   const pick = (values: Value[]): Value[] => {
     const sorted = order.map((index) => values[index] ?? null)
     return options.cumulative ? runningTotal(sorted) : sorted
@@ -138,8 +138,7 @@ export function createSeriesModel(
   return {
     options,
     x,
-    resolved: resolveX(options.type, x, options.xFormat),
-    xNames: x.map(formatX),
+    resolved,
     formatX,
     series,
     firstIncomplete: Math.max(0, x.length - options.incomplete),

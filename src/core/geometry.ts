@@ -1,3 +1,4 @@
+import { bisectCenter } from 'd3-array'
 import type { Rect, SeriesLayout } from './layout.ts'
 import type { SeriesModel } from './series.ts'
 
@@ -47,20 +48,11 @@ export function findMark(
   x: number,
   y: number,
 ): Active | null {
-  const along = layout.horizontal ? y : x
-  let index = -1
-  let nearest = Infinity
-  layout.at.forEach((place, at) => {
-    const distance = Math.abs(place - along)
-    if (distance < nearest) {
-      nearest = distance
-      index = at
-    }
-  })
-  if (index < 0 || model.series.length === 0) return null
+  if (layout.at.length === 0 || model.series.length === 0) return null
+  const index = bisectCenter(layout.at, layout.horizontal ? y : x)
 
   let series = 0
-  nearest = Infinity
+  let nearest = Infinity
   model.series.forEach((_, order) => {
     const box = markBox(model, layout, order, index)
     if (!box) return

@@ -7,6 +7,7 @@ import type { SeriesLayout } from '../core/layout.ts'
 import { type NumberOptions, type Props, readNumber, type SeriesOptions } from '../core/read.ts'
 import { createSeriesModel, hasValues, type SeriesModel } from '../core/series.ts'
 import type { ChartText } from '../core/text.ts'
+import { resolveX } from '../core/x.ts'
 import { type ChartExtras, Frame } from '../parts/frame.tsx'
 import { Guard } from '../parts/guard.tsx'
 import { Plot } from '../parts/plot.tsx'
@@ -27,20 +28,25 @@ export function NumberChart(props: NumberChartProps): ReactElement {
 }
 
 /** The trend is a line chart with one series. */
-const trendOptions = ({ frame, trend, x, xFormat, format }: NumberOptions): SeriesOptions => ({
-  type: 'line',
-  frame,
-  x: x.length > 0 ? x : trend.map((_, index) => index),
-  series: [{ name: frame.title ?? '', values: trend }],
-  format,
-  xFormat,
-  colors: {},
-  references: [],
-  incomplete: 0,
-  stacked: false,
-  cumulative: false,
-  horizontal: false,
-})
+const trendOptions = (options: NumberOptions): SeriesOptions => {
+  const { frame, trend, xFormat, format } = options
+  const x = options.x.length > 0 ? options.x : trend.map((_, index) => index)
+  return {
+    type: 'line',
+    frame,
+    x,
+    resolved: resolveX('line', x, xFormat),
+    series: [{ name: frame.title ?? '', values: trend }],
+    format,
+    xFormat,
+    colors: {},
+    references: [],
+    incomplete: 0,
+    stacked: false,
+    cumulative: false,
+    horizontal: false,
+  }
+}
 
 function NumberBody({
   props,
