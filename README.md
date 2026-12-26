@@ -63,7 +63,7 @@ Only for React, not part of the spec: `loading`, `error`, `locale`, `actions`, `
 
 ## Loading and streaming
 
-With `loading`, a chart without data is a placeholder of the final height, and missing parts are not errors yet. What is given is drawn as it is, so a dashboard can keep its data on the page while it loads new data. A number is as high as its content: give it a `height` to keep room for a trend. `error` shows a message in place of the chart.
+With `loading`, a chart without data is a placeholder of the final height, and missing parts are not errors yet; what is wrong already is. What is given is drawn as it is, so a dashboard can keep its data on the page while it loads new data. A number is as high as its content: give it a `height` to keep room for a trend. `error` shows a message in place of the chart.
 
 A server sends the title, legend and a summary, and a table for pages without scripts. The browser adds the plot.
 

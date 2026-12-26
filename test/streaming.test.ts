@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { parsePartialJson } from '../demo/partial-json.ts'
 import { stories } from '../demo/stories.ts'
-import { type Props, readNumber, readSeries } from '../src/core/read.ts'
+import { type Props, readNumber, readSeries, type SeriesType } from '../src/core/read.ts'
 import { createSeriesModel } from '../src/core/series.ts'
 import { defaultText } from '../src/core/text.ts'
 import { trimPartialSpec } from '../src/core/trim-partial-spec.ts'
@@ -87,6 +87,71 @@ function cells(type: ChartType, props: Props, loading = false): string[] {
     ...list(`previous ${order}`, previous ?? [], x),
   ])
 }
+
+test('no prefix of a valid spec has an issue', () => {
+  const more = {
+    type: 'slope',
+    series: ['Pro', 'Pro Plus'].map((name) => ({ values: [1, 2], name })),
+    references: [
+      { value: 1, label: 'Goal' },
+      { x: 'b', label: 'Release' },
+    ],
+    colors: { Pro: 1 },
+    x: ['a', 'b'],
+  } as ChartSpec
+  for (const spec of [...specs.map((item) => item.spec), more]) {
+    const read = (props: Props) =>
+      spec.type === 'number' ? readNumber(props, true) : readSeries(spec.type, props, true)
+    for (const part of prefixes(spec)) expect(read(part).issues, JSON.stringify(part)).toEqual([])
+  }
+})
+
+const data = { x: ['2026-01-01', '2026-01-02'], series: [{ name: 's', values: [1, 2] }] }
+
+test.each<[string, SeriesType, Props]>([
+  ['no x', 'line', { series: data.series }],
+  ['no name', 'line', { ...data, series: [{ values: [1] }] }],
+  ['the start of a name', 'line', { ...data, series: [{ name: 'Pro' }, { name: 'Pro' }] }],
+  ['one x of a slope', 'slope', { x: ['a'] }],
+  ['a reference without a place', 'line', { ...data, references: [{ label: 'Goal' }] }],
+  ['a reference without a label', 'line', { ...data, references: [{ value: 1 }] }],
+  ['a reference to a later x', 'line', { ...data, references: [{ label: 'A', x: '2026-02-01' }] }],
+])('%s is no issue while it can still arrive', (_, type, props) => {
+  expect(readSeries(type, props, true).issues).toEqual([])
+  expect(readSeries(type, props).issues).toHaveLength(1)
+})
+
+test.each<[string, SeriesType, Props]>([
+  ['a number as text', 'line', { ...data, series: [{ name: 's', values: ['10', 2] }] }],
+  ['a date twice', 'line', { ...data, x: ['2026-01-01', '2026-01-01'] }],
+  ['a wrong format', 'line', { ...data, format: 'usd' }],
+  ['a name that is no text', 'line', { ...data, series: [{ name: 1, values: [1] }] }],
+  [
+    'two series of one name',
+    'line',
+    { ...data, series: [data.series[0], { name: 's', values: [] }] },
+  ],
+  ['three x of a slope', 'slope', { ...data, x: ['a', 'b', 'c'] }],
+  [
+    'a reference to two places',
+    'line',
+    { ...data, references: [{ label: 'A', value: 1, x: 'b' }] },
+  ],
+  [
+    'a negative part of a stacked area',
+    'area',
+    { ...data, stacked: true, series: [{ name: 's', values: [1, -2] }] },
+  ],
+  [
+    'a comparison in a stack',
+    'bar',
+    { ...data, stacked: true, series: [{ name: 's', values: [1], previous: [1] }] },
+  ],
+])('%s is an issue at once', (_, type, props) => {
+  const { issues } = readSeries(type, props, true)
+  expect(issues).toHaveLength(1)
+  expect(issues).toEqual(readSeries(type, props).issues)
+})
 
 test('the end of a spec waits until something follows', () => {
   const after = (json: string) => trimPartialSpec(parsePartialJson(json))

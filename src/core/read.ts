@@ -151,27 +151,37 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 /** The least a chart can be read at. */
 export const MIN_HEIGHT = 80
 
-/** While `loading`, what is missing or not known yet is no issue. */
+/** While `loading`, what can still arrive is no issue; what is wrong already is one. */
 export function readSeries(type: SeriesType, props: Props, loading = false): Read<SeriesOptions> {
   const read = createReader(props)
   const { report } = read
+  const reportMissing: Report = loading ? () => {} : report
 
   const x = read.xValues()
+  const items = read.list(props.series, 'series', '{name, values}')
   const series: SeriesInput[] = []
-  read.list(props.series, 'series', '{name, values}').forEach((item, index) => {
+  items.forEach((item, index) => {
     const path = `series[${index}]`
     if (!isObject(item)) {
       if (item != null) report(path, `${path} is ${show(item)}`, 'Use {name, values}.')
       return
     }
     if (typeof item.name !== 'string' || item.name === '') {
-      report(
+      const reportName = item.name == null || item.name === '' ? reportMissing : report
+      reportName(
         `${path}.name`,
         `${path}.name is ${show(item.name)}`,
         'Give every series a name, as a string.',
       )
     } else if (series.some((other) => other.name === item.name)) {
-      report(`${path}.name`, `Two series are named ${show(item.name)}`, 'Make every name unique.')
+      // The start of another name, e.g. Pro of Pro Plus.
+      const growing = index === items.length - 1 && Object.keys(item).at(-1) === 'name'
+      const reportName = growing ? reportMissing : report
+      reportName(
+        `${path}.name`,
+        `Two series are named ${show(item.name)}`,
+        'Make every name unique.',
+      )
     }
     const values = read.values(item.values, `${path}.values`)
     const previous = read.values(item.previous, `${path}.previous`)
@@ -207,18 +217,16 @@ export function readSeries(type: SeriesType, props: Props, loading = false): Rea
     .list(props.references, 'references', '{label, value} or {label, x}')
     .forEach((item, index) => {
       const path = `references[${index}]`
-      const value = isObject(item)
-        ? read.number(item.value, `${path}.value`, 'Use a finite number.')
-        : null
-      const at = isObject(item) ? item.x : undefined
+      const wrong = (how: Report) =>
+        how(path, `${path} is ${show(item)}`, 'Use {label, value} or {label, x}.')
+      if (!isObject(item)) return wrong(report)
+      const { label, x: at } = item
+      const value = read.number(item.value, `${path}.value`, 'Use a finite number.')
       const hasX = typeof at === 'string' || (typeof at === 'number' && Number.isFinite(at))
-      if (!isObject(item) || typeof item.label !== 'string' || (value === null) === !hasX) {
-        report(path, `${path} is ${show(item)}`, 'Use {label, value} or {label, x}.')
-      } else {
-        references.push(
-          value === null ? { label: item.label, x: at as XValue } : { label: item.label, value },
-        )
-      }
+      if ((label != null && typeof label !== 'string') || (at != null && !hasX)) wrong(report)
+      else if (value !== null && hasX) wrong(report)
+      else if (typeof label !== 'string' || (value === null && !hasX)) wrong(reportMissing)
+      else references.push(value === null ? { label, x: at as XValue } : { label, value })
     })
 
   const incompleteFix = 'Use the count of unfinished periods, e.g. 1, or leave it out.'
@@ -248,14 +256,18 @@ export function readSeries(type: SeriesType, props: Props, loading = false): Rea
     horizontal: type === 'bar' && read.flag('horizontal') === true,
   }
   if (x.length === 0 && series.some(({ values }) => values.some((value) => value !== null))) {
-    report('x', `x is ${show(props.x)}`, 'Give one x per value, as an array of strings or numbers.')
+    reportMissing(
+      'x',
+      `x is ${show(props.x)}`,
+      'Give one x per value, as an array of strings or numbers.',
+    )
   }
-  checkSeries(options, report)
-  return { options, issues: loading ? [] : read.issues }
+  checkSeries(options, report, reportMissing)
+  return { options, issues: read.issues }
 }
 
 /** Rules between props: what cannot be drawn truthfully is an issue. */
-function checkSeries(options: SeriesOptions, report: Report): void {
+function checkSeries(options: SeriesOptions, report: Report, reportMissing: Report): void {
   const { type, x, resolved, series, stacked, references } = options
   const ordered = resolved.kind !== 'category'
   if (ordered) {
@@ -272,7 +284,12 @@ function checkSeries(options: SeriesOptions, report: Report): void {
     })
   }
   if (type === 'slope' && x.length > 0 && x.length !== 2) {
-    report('x', `x has ${x.length} values`, 'A slope chart needs exactly two x; use line for more.')
+    const reportCount = x.length < 2 ? reportMissing : report
+    reportCount(
+      'x',
+      `x has ${x.length} values`,
+      'A slope chart needs exactly two x; use line for more.',
+    )
   }
   series.forEach((item, index) => {
     if (!stacked) return
@@ -295,7 +312,7 @@ function checkSeries(options: SeriesOptions, report: Report): void {
   if (x.length === 0) return
   references.forEach((reference, index) => {
     if (reference.x === undefined || resolved.locate(reference.x) !== null) return
-    report(
+    reportMissing(
       `references[${index}].x`,
       `The reference x ${show(reference.x)} is not within x`,
       ordered ? 'Use an x between the first and the last x.' : 'Use one of the values of x.',
@@ -321,5 +338,5 @@ export function readNumber(props: Props, loading = false): Read<NumberOptions> {
     x: loading && x.length < trend.length ? [] : x,
     xFormat: read.xFormat(),
   }
-  return { options, issues: loading ? [] : read.issues }
+  return { options, issues: read.issues }
 }

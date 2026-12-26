@@ -44,7 +44,7 @@ function UnknownChart({ type, extras }: { type: unknown; extras: SeriesExtras })
   }
   let problem: Problem | null = null
   if (extras.error) problem = { message: errorMessage(extras.error, text) }
-  else if (!loading) problem = { message: text.error, fixes: [unknown] }
+  else if (!loading || type != null) problem = { message: text.error, fixes: [unknown] }
   return (
     <Frame
       options={readFrame(extras as Props)}

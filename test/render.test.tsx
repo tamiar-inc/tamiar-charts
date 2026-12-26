@@ -132,6 +132,14 @@ test('complete data looks the same while it loads again', async () => {
   }
 })
 
+test('an option in place of an unset one is a change', async () => {
+  const line = { x: ['a', 'b'], series: [{ name: 's', values: [1, 2] }] }
+  await render(<LineChart {...line} title={undefined} />)
+  await render(<LineChart {...line} cumulative />)
+  await act(async () => container.querySelector<HTMLElement>('.tc-tool')!.click())
+  expect(texts('tbody td')).toEqual(['1', '3'])
+})
+
 test('new data shows at once, also while loading', async () => {
   await render(<NumberChart value={48_200} />)
   await render(<NumberChart value={51} loading />)
@@ -179,9 +187,8 @@ test('keeps drawn data while it loads again', async () => {
   )
 })
 
-test('garbage shows a reason instead of throwing', async () => {
+test('garbage shows a reason instead of throwing, also while loading', async () => {
   const garbage: unknown[] = [
-    {},
     { type: 'pie' },
     { type: 'line', x: 5, series: 'no' },
     { type: 'line', x: [null, {}], series: [null, 1, { values: 'x' }] },
@@ -192,9 +199,13 @@ test('garbage shows a reason instead of throwing', async () => {
   for (const props of garbage) {
     await render(<Chart {...(props as ChartProps)} />)
     expect(container.querySelector('[role=alert]'), JSON.stringify(props)).not.toBeNull()
+    const reason = texts('[role=alert]')
     await render(<Chart {...(props as ChartProps)} loading />)
-    expect(container.querySelector('[role=alert]'), JSON.stringify(props)).toBeNull()
+    expect(texts('[role=alert]').join(), JSON.stringify(props)).toContain('This chart cannot')
+    if ((props as ChartProps).type !== 'line') expect(texts('[role=alert]')).toEqual(reason)
   }
+  await render(<Chart {...({} as ChartProps)} loading />)
+  expect(texts('[role=alert]')).toEqual([])
 })
 
 test('a chart that throws is contained and recovers with new props', async () => {
