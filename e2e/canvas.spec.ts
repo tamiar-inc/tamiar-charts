@@ -1,0 +1,309 @@
+import { expect, type Locator, type Page, test } from '@playwright/test'
+import type { ChartSpec } from '../src/schema/index.ts'
+
+const BLUE = [25, 113, 173]
+const DARK_BLUE = [106, 187, 255]
+
+const open = async (page: Page, spec: ChartSpec) => {
+  await page.goto(`/?spec=${encodeURIComponent(JSON.stringify(spec))}`)
+  await expect(page.locator('canvas').first()).toBeAttached()
+}
+
+/** Red, green, blue and opacity of the canvas at a place in pixels of the page. */
+const pixel = (page: Page, x: number, y: number) =>
+  page
+    .locator('canvas')
+    .first()
+    .evaluate(
+      (canvas: HTMLCanvasElement, [x, y]) => {
+        const box = canvas.getBoundingClientRect()
+        const ratio = canvas.width / box.width
+        const at = [(x! - box.x) * ratio, (y! - box.y) * ratio].map(Math.floor)
+        return [...canvas.getContext('2d')!.getImageData(at[0]!, at[1]!, 1, 1).data]
+      },
+      [x, y],
+    )
+
+/** The middle of an axis label, which is where its tick is. */
+const middle = async (page: Page, label: string) => {
+  const box = (await page.locator('.tc-axis text', { hasText: label }).first().boundingBox())!
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+}
+
+const bars: ChartSpec = {
+  type: 'bar',
+  x: ['up', 'down'],
+  series: [{ name: 's', values: [5, -5] }],
+}
+
+for (const ratio of [1, 2]) {
+  test.describe(`at pixel ratio ${ratio}`, () => {
+    test.use({ deviceScaleFactor: ratio })
+
+    test('a gap is empty and the points around it are drawn', async ({ page }) => {
+      await open(page, {
+        type: 'line',
+        x: ['a', 'b', 'c', 'd', 'e'],
+        series: [{ name: 's', values: [10, 10, null, 10, 10] }],
+        references: [{ label: 'none', value: 0 }],
+      })
+      const { y } = await middle(page, '10')
+      const x = await Promise.all(['a', 'b', 'c', 'd', 'e'].map((name) => middle(page, name)))
+      const between = (left: number) => (x[left]!.x + x[left + 1]!.x) / 2
+      const drawn = await Promise.all([0, 1, 2, 3].map((left) => pixel(page, between(left), y)))
+      const isBlue = drawn.map(([r, g, b]) => String([r, g, b]) === String(BLUE))
+      expect(isBlue).toEqual([true, false, false, true])
+    })
+
+    test('bars start at a zero line of one sharp pixel', async ({ page }) => {
+      await open(page, bars)
+      const canvas = page.locator('canvas')
+      const box = (await canvas.boundingBox())!
+      expect(await canvas.evaluate((node: HTMLCanvasElement) => node.width)).toBe(box.width * ratio)
+      const zero = await middle(page, '0')
+      const [up, down] = [await middle(page, 'up'), await middle(page, 'down')]
+      expect((await pixel(page, up.x, zero.y - 8)).slice(0, 3)).toEqual(BLUE)
+      expect((await pixel(page, up.x, zero.y + 8))[3]).toBe(0)
+      expect((await pixel(page, down.x, zero.y + 8)).slice(0, 3)).toEqual(BLUE)
+      expect((await pixel(page, down.x, zero.y - 8))[3]).toBe(0)
+      // Between the bars there is only the line.
+      const opacities = await canvas.evaluate(
+        (node: HTMLCanvasElement, [x, y]) => {
+          const data = node.getContext('2d')!.getImageData(x!, y!, 1, 16).data
+          return data.filter((_, index) => index % 4 === 3)
+        },
+        [((up.x + down.x) / 2 - box.x) * ratio, (zero.y - box.y) * ratio - 8].map(Math.round),
+      )
+      expect(Object.values(opacities).filter((opacity) => opacity > 0)).toEqual(
+        Array.from({ length: ratio }, () => 255),
+      )
+    })
+  })
+}
+
+test('is sharp again when the pixel ratio changes', async ({ page }) => {
+  await open(page, bars)
+  const size = () =>
+    page
+      .locator('canvas')
+      .evaluate((node: HTMLCanvasElement) => node.width / node.getBoundingClientRect().width)
+  expect(await size()).toBe(1)
+  const session = await page.context().newCDPSession(page)
+  const { width, height } = page.viewportSize()!
+  for (const ratio of [2, 1.5, 1]) {
+    await session.send('Emulation.setDeviceMetricsOverride', {
+      // As with zoom, the page has another width too.
+      width: Math.round(width / ratio),
+      height,
+      deviceScaleFactor: ratio,
+      mobile: false,
+    })
+    await expect.poll(size).toBeCloseTo(ratio, 2)
+    const bar = await middle(page, 'up')
+    expect((await pixel(page, bar.x, (await middle(page, '0')).y - 8)).slice(0, 3)).toEqual(BLUE)
+  }
+})
+
+test.describe('colors follow', () => {
+  const barColor = async (page: Page) => {
+    const [bar, zero] = [await middle(page, 'up'), await middle(page, '0')]
+    return (await pixel(page, bar.x, zero.y - 8)).slice(0, 3)
+  }
+  const changes: Record<string, (page: Page) => Promise<unknown>> = {
+    'a class': (page) => page.evaluate(() => document.body.classList.add('dark')),
+    'an attribute': (page) => page.evaluate(() => (document.body.dataset.theme = 'dark')),
+    'the color scheme of the page': (page) =>
+      page.evaluate(() => (document.body.style.colorScheme = 'dark')),
+    'the color scheme of the system': (page) => page.emulateMedia({ colorScheme: 'dark' }),
+    'a theme switch that turns transitions off': (page) =>
+      page.evaluate(() => {
+        const style = document.createElement('style')
+        style.textContent = '*,*::before,*::after{transition:none!important}'
+        document.head.append(style)
+        document.body.classList.add('dark')
+        getComputedStyle(document.body)
+        setTimeout(() => style.remove(), 1)
+      }),
+  }
+  for (const [name, change] of Object.entries(changes)) {
+    test(name, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+      await open(page, bars)
+      await page.addStyleTag({ content: ':root { color-scheme: light dark !important }' })
+      expect(await barColor(page)).toEqual(BLUE)
+      await change(page)
+      await expect.poll(() => barColor(page)).toEqual(DARK_BLUE)
+    })
+  }
+
+  test('variables of the host', async ({ page }) => {
+    await open(page, bars)
+    await page.evaluate(() => document.body.style.setProperty('--tc-color-1', 'rgb(1 2 3)'))
+    await expect.poll(() => barColor(page)).toEqual([1, 2, 3])
+  })
+
+  test('colors the reader forces, for all but the palette', async ({ page }) => {
+    await open(page, { ...bars, references: [{ label: 'goal', value: 0 }] })
+    const zero = await middle(page, '0')
+    /** The rule across the plot at the goal. */
+    const line = async () => {
+      const [up, down] = [await middle(page, 'up'), await middle(page, 'down')]
+      const rows = await Promise.all(
+        [-1, 0, 1].map((row) => pixel(page, (up.x + down.x) / 2, zero.y + row)),
+      )
+      return `rgb(${rows
+        .find((color) => color[3] === 255)
+        ?.slice(0, 3)
+        .join(', ')})`
+    }
+    const system = () =>
+      page.evaluate(() => {
+        const node = document.body.appendChild(document.createElement('i'))
+        node.style.color = 'CanvasText'
+        const { color } = getComputedStyle(node)
+        node.remove()
+        return color
+      })
+    expect(await line()).not.toBe(await system())
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' })
+    await expect.poll(line).toBe(await system())
+    // The page is light, but the forced background is not.
+    expect(await barColor(page)).toEqual(DARK_BLUE)
+  })
+})
+
+/** Counts how often each canvas is painted from now on. */
+const countPaints = (page: Page) =>
+  page.addInitScript(() => {
+    const counts = ((window as unknown as { paints: number[] }).paints = [])
+    const getContext = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      ...args: unknown[]
+    ) {
+      if (this.isConnected) counts.push(1 as never)
+      return getContext.apply(this, args as never)
+    } as typeof getContext
+  })
+const paints = (page: Page) =>
+  page.evaluate(() => (window as unknown as { paints: number[] }).paints.length)
+
+test('hover and keyboard do not paint', async ({ page }) => {
+  await countPaints(page)
+  await open(page, { ...bars, type: 'line' })
+  const before = await paints(page)
+  expect(before).toBeGreaterThan(0)
+  const plot = page.locator('.tc-surface')
+  const box = (await plot.boundingBox())!
+  for (let step = 1; step < 10; step++) {
+    await page.mouse.move(box.x + (box.width * step) / 10, box.y + 50)
+  }
+  await expect(page.locator('.tc-tooltip')).toBeVisible()
+  await plot.focus()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('End')
+  expect(await paints(page)).toBe(before)
+})
+
+test('pointer, touch and keyboard find the same value', async ({ browser }) => {
+  const page = await browser.newPage({ hasTouch: true, baseURL: 'http://localhost:5199' })
+  await open(page, {
+    type: 'line',
+    x: ['a', 'b', 'c'],
+    series: [
+      { name: 'low', values: [1, 2, 3] },
+      { name: 'high', values: [7, 8, 9] },
+    ],
+  })
+  const plot = page.locator('.tc-surface')
+  const tooltip = page.locator('.tc-tooltip')
+  const at = { x: (await middle(page, 'b')).x, y: (await middle(page, '8')).y }
+  await page.mouse.move(at.x + 5, at.y + 5)
+  const byPointer = await tooltip.innerHTML()
+  expect(byPointer).toContain('high')
+  await page.mouse.move(0, 0)
+  await expect(tooltip).toHaveCount(0)
+  await page.touchscreen.tap(at.x + 5, at.y + 5)
+  expect(await tooltip.innerHTML()).toBe(byPointer)
+  await page.touchscreen.tap(2, 2)
+  await expect(tooltip).toHaveCount(0)
+  await plot.focus()
+  for (const key of ['ArrowRight', 'ArrowRight', 'ArrowDown']) await page.keyboard.press(key)
+  expect(await tooltip.innerHTML()).toBe(byPointer)
+  await page.close()
+})
+
+const isEmpty = (canvas: Locator) =>
+  canvas.evaluate((node: HTMLCanvasElement) =>
+    node
+      .getContext('2d')!
+      .getImageData(0, 0, node.width, node.height)
+      .data.every((value) => value === 0),
+  )
+
+test('a chart off the screen is painted when it comes near', async ({ page }) => {
+  await page.goto('/?type=line')
+  const last = page.locator('canvas').last()
+  await expect(page.locator('canvas').first()).toBeAttached()
+  expect(await isEmpty(page.locator('canvas').first())).toBe(false)
+  expect(await isEmpty(last)).toBe(true)
+  await last.scrollIntoViewIfNeeded()
+  await expect.poll(() => isEmpty(last)).toBe(false)
+})
+
+test('printing paints every chart, in more detail', async ({ page }) => {
+  await page.goto('/?type=line')
+  const last = page.locator('canvas').last()
+  await expect(page.locator('canvas').first()).toBeAttached()
+  await page.evaluate(() =>
+    window.addEventListener('beforeprint', () => {
+      const canvas = [...document.querySelectorAll('canvas')].at(-1)!
+      const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
+      document.body.dataset.printed = `${data.some((value) => value > 0)} ${canvas.width / canvas.clientWidth}`
+    }),
+  )
+  await page.pdf()
+  await expect(page.locator('body')).toHaveAttribute('data-printed', 'true 3')
+  const ratio = () => last.evaluate((node: HTMLCanvasElement) => node.width / node.clientWidth)
+  await expect.poll(ratio).toBe(1)
+})
+
+test('a tall chart is drawn to its end', async ({ page }) => {
+  const count = 300
+  await open(page, {
+    type: 'bar',
+    horizontal: true,
+    x: Array.from({ length: count }, (_, index) => `n${index}`),
+    series: [{ name: 's', values: Array.from({ length: count }, () => 5) }],
+  } as ChartSpec)
+  expect(await page.locator('canvas').count()).toBeGreaterThan(1)
+  const last = page.locator('canvas').last()
+  await last.scrollIntoViewIfNeeded()
+  await expect.poll(() => isEmpty(last)).toBe(false)
+  const sizes = await page
+    .locator('canvas')
+    .evaluateAll((nodes) => (nodes as HTMLCanvasElement[]).map((node) => node.clientHeight))
+  const surface = (await page.locator('.tc-surface').boundingBox())!
+  expect(sizes.reduce((sum, height) => sum + height, 0)).toBeCloseTo(surface.height, 0)
+})
+
+test('a resize never shows a stretched or empty chart', async ({ page }) => {
+  await open(page, { ...bars, title: 'Bars' })
+  await page.evaluate(() => {
+    const seen = ((window as unknown as { seen: string[] }).seen = [] as string[])
+    const watch = () => {
+      const canvas = document.querySelector('canvas')!
+      const { width, height } = canvas.getBoundingClientRect()
+      const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
+      if (canvas.width !== width || canvas.height !== height) seen.push('stretched')
+      if (data.every((value) => value === 0)) seen.push('empty')
+      requestAnimationFrame(watch)
+    }
+    requestAnimationFrame(watch)
+  })
+  for (const width of [500, 420, 380, 460, 600]) {
+    await page.setViewportSize({ width, height: 700 })
+    await page.waitForTimeout(50)
+  }
+  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([])
+})
