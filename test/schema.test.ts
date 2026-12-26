@@ -1,0 +1,122 @@
+import { expect, test } from 'vitest'
+import { stories } from '../demo/stories.ts'
+import { type ChartSpec, type ChartType, jsonSchema, validate } from '../src/schema/index.ts'
+
+const line = {
+  type: 'line',
+  x: ['2026-01-01', '2026-01-02', '2026-01-03'],
+  series: [{ name: 'Pro', values: [1, null, 3] }],
+}
+
+const errors = (input: unknown) => {
+  const result = validate(input)
+  return result.ok ? [] : result.errors
+}
+
+test('accepts what the gallery draws', () => {
+  const broken = new Set(['invalid', 'loading', 'empty'])
+  for (const list of Object.values(stories)) {
+    for (const { name, chart } of list) {
+      if (broken.has(name) || chart.error) continue
+      expect(validate(chart), `${chart.type}: ${name}`).toMatchObject({ ok: true })
+    }
+  }
+})
+
+test('drops null options, keeps null data', () => {
+  const result = validate({ ...line, title: null, series: [{ ...line.series[0], previous: null }] })
+  expect(result).toEqual({ ok: true, spec: line })
+  expect(validate({ type: 'number', value: null })).toEqual({
+    ok: true,
+    spec: { type: 'number', value: null },
+  })
+})
+
+test.each<[string, unknown, string, RegExp]>([
+  ['not an object', 'line', '', /Pass an object/],
+  ['no type', { x: [] }, 'type', /Use one of line, area, bar, slope, number/],
+  ['a type of another library', { type: 'LineChart' }, 'type', /line/],
+  ['a missing prop', { type: 'line', x: [] }, 'series', /an array/],
+  ['a misspelled prop', { ...line, titel: 'A' }, 'titel', /Did you mean title/],
+  ['an unknown prop', { ...line, smooth: true }, 'smooth', /Remove it/],
+  ['a prop of another type', { ...line, horizontal: true }, 'horizontal', /Remove it/],
+  [
+    'a number as text',
+    { ...line, series: [{ name: 'Pro', values: [1, '2', 3] }] },
+    'series[0].values[1]',
+    /without quotes: 2/,
+  ],
+  ['a wrong format', { ...line, format: 'usd' }, 'format', /currency:USD/],
+  ['a wrong currency', { ...line, format: 'currency:dollar' }, 'format', /ISO 4217/],
+  [
+    'too few values',
+    { ...line, series: [{ name: 'Pro', values: [1, 2] }] },
+    'series[0].values',
+    /one value per x/,
+  ],
+  [
+    'two series with one name',
+    { ...line, series: [line.series[0], line.series[0]] },
+    'series[1].name',
+    /unique/,
+  ],
+  ['a date twice', { ...line, x: ['2026-01-01', '2026-01-01', '2026-01-02'] }, 'x[1]', /once/],
+  ['an impossible date', { ...line, x: ['2026-02-27', '2026-02-28', '2026-02-29'] }, 'x[2]', /ISO/],
+  ['a color for nobody', { ...line, colors: { Free: 1 } }, 'colors.Free', /"Pro"/],
+  ['a palette color out of range', { ...line, colors: { Pro: 9 } }, 'colors.Pro', /1 to 8/],
+  ['CSS that is not a color', { ...line, colors: { Pro: 'url(//x)' } }, 'colors.Pro', /1 to 8/],
+  ['a reference to nowhere', { ...line, references: [{ label: 'A' }] }, 'references[0]', /or/],
+  [
+    'a reference outside of x',
+    { ...line, references: [{ label: 'A', x: '2027-01-01' }] },
+    'references[0].x',
+    /between/,
+  ],
+  ['more unfinished periods than x', { ...line, incomplete: 4 }, 'incomplete', /last x/],
+  ['a slope with three x', { ...line, type: 'slope' }, 'x', /exactly two/],
+  [
+    'a negative part of a stacked area',
+    { ...line, type: 'area', stacked: true, series: [{ name: 'Pro', values: [1, -1, 1] }] },
+    'series[0].values[1]',
+    /stacked bar/,
+  ],
+  [
+    'a comparison in a stack',
+    {
+      ...line,
+      type: 'bar',
+      stacked: true,
+      series: [{ name: 'Pro', values: [1, 1, 1], previous: [1, 1, 1] }],
+    },
+    'series[0].previous',
+    /Remove/,
+  ],
+  [
+    'a trend that does not match x',
+    { type: 'number', value: 1, trend: [1], x: ['a', 'b'] },
+    'trend',
+    /per x/,
+  ],
+])('explains %s', (_, input, path, fix) => {
+  const found = errors(input)
+  expect(found.map((error) => error.path)).toEqual([path])
+  expect(found[0]!.fix).toMatch(fix)
+  expect(found[0]!.message.length).toBeGreaterThan(10)
+})
+
+test('reports every error at once', () => {
+  const found = errors({ type: 'line', x: 'a', series: [{ name: 1, values: [true] }] })
+  expect(found.map((error) => error.path)).toEqual(['x', 'series[0].name', 'series[0].values[0]'])
+})
+
+test('exports JSON Schema for one type and for all', () => {
+  const one = jsonSchema('number') as { required: string[]; properties: object }
+  expect(one.required).toEqual(['type', 'value'])
+  const all = jsonSchema() as { oneOf: { properties: { type: { const: ChartType } } }[] }
+  expect(all.oneOf.map((schema) => schema.properties.type.const)).toEqual(Object.keys(stories))
+})
+
+test('specs are plain data', () => {
+  const spec: ChartSpec = { type: 'bar', x: ['a'], series: [{ name: 's', values: [1] }] }
+  expect(validate(JSON.parse(JSON.stringify(spec)))).toEqual({ ok: true, spec })
+})

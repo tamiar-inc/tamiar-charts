@@ -1,0 +1,80 @@
+import { expect, test } from 'vitest'
+import { createFormatter, createXFormatter, formatChange } from '../src/core/format.ts'
+
+const en = (format: Parameters<typeof createFormatter>[0]) => createFormatter(format, 'en-US')
+
+test('full values keep what matters', () => {
+  const { full } = en('number')
+  expect([0, -0, 1234.567, 0.001234, -5, 12_345_678].map(full)).toEqual([
+    '0',
+    '0',
+    '1,234.57',
+    '0.00123',
+    '-5',
+    '12,345,678',
+  ])
+  expect([1.2e18, 1.2e-7].map(full)).toEqual(['1.2E18', '1.2E-7'])
+  expect(en('compact').full(1_284_302)).toBe('1.28M')
+})
+
+test('percent is a share, currency has its own decimals', () => {
+  expect([0.25, 0.1234, 0.00012, 1.5].map(en('percent').full)).toEqual([
+    '25%',
+    '12.34%',
+    '0.012%',
+    '150%',
+  ])
+  expect([1200, 12.5, 0.004].map(en('currency:USD').full)).toEqual(['$1,200', '$12.50', '$0.004'])
+  expect(en('currency:JPY').full(1200.4)).toBe('¥1,200')
+  expect(createFormatter('currency:EUR', 'de-DE').full(12.5)).toBe('12,50\u00a0€')
+})
+
+test('durations are seconds', () => {
+  expect([0, 0.25, 0.0042, 7.25, 59.96, 90, 3600, 93_784, -90].map(en('duration').full)).toEqual([
+    '0s',
+    '250ms',
+    '4.2ms',
+    '7.25s',
+    '60s',
+    '1m 30s',
+    '1h',
+    '1d 2h 3m 4s',
+    '-1m 30s',
+  ])
+  expect(en('duration').short(93_784)).toBe('1d 2h')
+})
+
+test('ticks show their step and no more', () => {
+  const ticks = (format: Parameters<typeof en>[0], step: number, values: number[]) =>
+    values.map(en(format).ticks(step, Math.max(...values.map(Math.abs))))
+  expect(ticks('number', 0.5, [0, 0.5, 1, 1.5])).toEqual(['0', '0.5', '1', '1.5'])
+  expect(ticks('number', 200, [800, 1000, 1200])).toEqual(['800', '1,000', '1,200'])
+  expect(ticks('number', 500_000, [0, 500_000, 1_500_000])).toEqual(['0', '500K', '1.5M'])
+  expect(ticks('percent', 0.002, [0.99, 0.992, 1])).toEqual(['99%', '99.2%', '100%'])
+  expect(ticks('currency:USD', 0.5, [0, 0.5, 1])).toEqual(['$0.00', '$0.50', '$1.00'])
+  expect(ticks('duration', 1800, [0, 1800, 3600])).toEqual(['0s', '30m', '1h'])
+})
+
+test('a change is relative only where that means something', () => {
+  const change = (value: number, previous: number, format: Parameters<typeof en>[0] = 'number') =>
+    formatChange(value, previous, format, 'en-US', 'pp')
+  expect(change(48_200, 45_100)).toBe('+6.9%')
+  expect(change(10, 40)).toBe('−75%')
+  expect(change(100_001, 100_000)).toBe('+0.001%')
+  expect(change(12, 0)).toBe('+12')
+  expect(change(-5, 10)).toBe('−15')
+  expect(change(5, -10)).toBe('+15')
+  expect(change(0.0312, 0.0348, 'percent')).toBe('−0.36 pp')
+  expect(change(7, 7)).toBe('0%')
+})
+
+test('x values: dates as written, years without separators', () => {
+  const print = (x: (string | number)[], format?: Parameters<typeof createXFormatter>[1]) =>
+    x.map(createXFormatter(x, format, 'en-US'))
+  expect(print(['2026-01-05T23:30:00-08:00'])).toEqual(['Jan 5, 2026, 23:30'])
+  expect(print(['2026-01-05', '2026-02'])).toEqual(['Jan 5, 2026', 'Feb 2026'])
+  expect(print([2024, 2025])).toEqual(['2024', '2025'])
+  expect(print([1000, 2500])).toEqual(['1,000', '2,500'])
+  expect(print([0], 'date')).toEqual(['Jan 1, 1970, 00:00'])
+  expect(print(['Monday'])).toEqual(['Monday'])
+})

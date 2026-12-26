@@ -1,0 +1,124 @@
+import * as z from 'zod'
+
+const valueFormat = z
+  .union([
+    z.enum(['number', 'compact', 'percent', 'duration']),
+    z.templateLiteral(['currency:', z.string().regex(/^[A-Z]{3}$/)]),
+  ])
+  .describe('percent: 0.25 is 25%. duration: seconds. currency: e.g. currency:USD')
+
+const xFormat = z
+  .union([z.literal('date'), valueFormat])
+  .describe('Only for numbers in x; date: milliseconds since 1970. ISO dates need no format')
+
+const values = z.array(z.number().nullable())
+
+/** Options of every type. */
+const shared = {
+  title: z.string().optional(),
+  description: z.string().optional().describe('One sentence under the title'),
+  format: valueFormat.optional(),
+  footnote: z.string().optional().describe('Source or caveat, under the chart'),
+  height: z.number().min(80).max(4000).optional().describe('Total height in pixels'),
+}
+
+const x = z
+  .array(z.union([z.string(), z.number()]))
+  .describe('Categories, numbers or ISO dates (2026-01 or 2026-01-31)')
+
+const compareLabel = z.string().optional().describe('What previous is, e.g. Last month')
+
+const series = {
+  x,
+  series: z.array(
+    z.strictObject({
+      name: z.string(),
+      values: values.describe('One per x; null where there is no data'),
+      previous: values.optional().describe('Same length: the values of the period to compare with'),
+    }),
+  ),
+  ...shared,
+  xFormat: xFormat.optional(),
+  xLabel: z.string().optional(),
+  yLabel: z.string().optional(),
+  legend: z.boolean().optional().describe('Default: shown when there is more than one key'),
+  colors: z
+    .record(z.string(), z.union([z.int().min(1).max(8), z.string()]))
+    .optional()
+    .describe('By series name: a palette color 1 to 8, or a CSS color'),
+  references: z
+    .array(
+      z.strictObject({
+        label: z.string(),
+        value: z.number().optional().describe('A line at this value, e.g. a goal'),
+        x: z
+          .union([z.string(), z.number()])
+          .optional()
+          .describe('A line at this x, e.g. a release'),
+      }),
+    )
+    .optional()
+    .describe('Reference lines, each with either value or x'),
+  compareLabel,
+  incomplete: z
+    .int()
+    .min(0)
+    .optional()
+    .describe('How many of the last x are periods that have not ended yet; drawn dashed'),
+}
+
+export const specSchemas = {
+  line: z
+    .strictObject({
+      type: z.literal('line'),
+      ...series,
+      cumulative: z.boolean().optional().describe('Draw the running total of values'),
+    })
+    .describe('Change over an ordered x'),
+  area: z
+    .strictObject({ type: z.literal('area'), ...series, stacked: z.boolean().optional() })
+    .describe('Volume over an ordered x; stacked: parts of a total over time'),
+  bar: z
+    .strictObject({
+      type: z.literal('bar'),
+      ...series,
+      stacked: z.boolean().optional(),
+      horizontal: z.boolean().optional().describe('For long category names or rankings'),
+    })
+    .describe('Compare categories or periods'),
+  slope: z
+    .strictObject({ type: z.literal('slope'), ...series })
+    .describe('Change of several series between exactly two x'),
+  number: z
+    .strictObject({
+      type: z.literal('number'),
+      value: z.number().nullable(),
+      ...shared,
+      previous: z
+        .number()
+        .nullable()
+        .optional()
+        .describe('Value to compare with; shows the change'),
+      compareLabel,
+      trend: values.optional().describe('Values over time for a small line'),
+      x: x.optional().describe('The x of each value in trend'),
+      xFormat: xFormat.optional(),
+    })
+    .describe('One key figure'),
+}
+
+export const chartSchema = z.discriminatedUnion('type', [
+  specSchemas.line,
+  specSchemas.area,
+  specSchemas.bar,
+  specSchemas.slope,
+  specSchemas.number,
+])
+
+export type LineSpec = z.infer<typeof specSchemas.line>
+export type AreaSpec = z.infer<typeof specSchemas.area>
+export type BarSpec = z.infer<typeof specSchemas.bar>
+export type SlopeSpec = z.infer<typeof specSchemas.slope>
+export type NumberSpec = z.infer<typeof specSchemas.number>
+export type ChartSpec = z.infer<typeof chartSchema>
+export type ChartType = ChartSpec['type']

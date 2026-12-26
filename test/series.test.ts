@@ -1,0 +1,228 @@
+import { expect, test } from 'vitest'
+import { parsePartialJson } from '../demo/partial-json.ts'
+import { stories } from '../demo/stories.ts'
+import { describeMark, tabulate } from '../src/core/describe.ts'
+import { findMark, markBox } from '../src/core/geometry.ts'
+import { barSlots, layoutSeries, spread } from '../src/core/layout.ts'
+import { readSeries, type SeriesType } from '../src/core/read.ts'
+import { createSeriesModel } from '../src/core/series.ts'
+import { defaultText } from '../src/core/text.ts'
+import { resolveX } from '../src/core/x.ts'
+
+const measure = (text: string) => text.length * 6
+
+function draw(type: SeriesType, props: object, width = 600, height = 300) {
+  const { options, issues } = readSeries(type, props as Record<string, unknown>)
+  expect(issues).toEqual([])
+  const model = createSeriesModel(options, 'en-US', defaultText, false)
+  return { model, layout: layoutSeries(model, width, height, measure, 'en-US') }
+}
+
+test('dates are put in order together with their values', () => {
+  const { model } = draw('line', {
+    x: ['2026-01-03', '2026-01-01', '2026-01-02'],
+    series: [{ name: 'a', values: [3, 1, 2], previous: [30, 10, 20] }],
+  })
+  expect(model.x).toEqual(['2026-01-01', '2026-01-02', '2026-01-03'])
+  expect(model.series[0]).toMatchObject({ values: [1, 2, 3], previous: [10, 20, 30] })
+})
+
+test('a line keeps the distance between dates, null is a gap', () => {
+  const { model, layout } = draw('line', {
+    x: ['2026-01-01', '2026-01-02', '2026-01-11'],
+    series: [{ name: 'a', values: [1, null, 0] }],
+  })
+  const [first, second, third] = layout.at as [number, number, number]
+  expect((third - first) / (second - first)).toBeCloseTo(10)
+  expect(markBox(model, layout, 0, 1)).toBeNull()
+  expect(markBox(model, layout, 0, 2)).not.toBeNull()
+})
+
+test('bars are as long as their values and start at zero', () => {
+  for (const horizontal of [false, true]) {
+    const { model, layout } = draw('bar', {
+      x: ['a', 'b', 'c', 'd'],
+      series: [{ name: 's', values: [100, 50, -25, 0] }],
+      horizontal,
+    })
+    const long = [0, 1, 2, 3].map((index) => {
+      const box = markBox(model, layout, 0, index)!
+      return horizontal ? box.width : box.height
+    })
+    expect(long[0]! / long[1]!).toBeCloseTo(2)
+    expect(long[0]! / long[2]!).toBeCloseTo(4)
+    expect(long[3]).toBe(0)
+  }
+})
+
+test('stacks go up and down from zero and add up', () => {
+  const { model } = draw('bar', {
+    stacked: true,
+    x: ['a', 'b'],
+    series: [
+      { name: 'new', values: [5, null] },
+      { name: 'churn', values: [-2, -1] },
+      { name: 'more', values: [3, 4] },
+    ],
+  })
+  expect(model.series.map((item) => item.spans)).toEqual([
+    [[0, 5], null],
+    [
+      [0, -2],
+      [0, -1],
+    ],
+    [
+      [5, 8],
+      [0, 4],
+    ],
+  ])
+  expect(model.totals).toEqual([6, 3])
+  expect(model.notes).toEqual([defaultText.missingInTotal])
+})
+
+test('a running total does not fill gaps', () => {
+  const { model } = draw('line', {
+    cumulative: true,
+    x: ['a', 'b', 'c', 'd'],
+    series: [{ name: 's', values: [1, null, 2, null] }],
+  })
+  expect(model.series[0]!.values).toEqual([1, null, 3, null])
+  expect(model.notes).toEqual([defaultText.missingInTotal])
+})
+
+test('missing periods leave a slot between bars', () => {
+  const slots = (x: string[]) => barSlots(resolveX('bar', x))
+  expect(slots(['2026-01-01', '2026-01-02', '2026-01-04'])).toEqual({ slots: [0, 1, 3], count: 4 })
+  expect(slots(['2026-01', '2026-02', '2026-04'])).toEqual({ slots: [0, 1, 3], count: 4 })
+  expect(slots(['2025-01-01', '2025-04-01', '2025-07-01'])).toEqual({ slots: [0, 1, 2], count: 3 })
+  expect(slots(['2026-01-01', '2026-01-08', '2026-01-15'])).toEqual({ slots: [0, 1, 2], count: 3 })
+  // Irregular dates fall back to one slot each.
+  expect(slots(['2026-01-01', '2026-01-02', '2026-09-17'])).toEqual({ slots: [0, 1, 2], count: 3 })
+})
+
+test('pinned palette colors are not given twice', () => {
+  const { model } = draw('line', {
+    x: ['a'],
+    series: ['w', 'x', 'y', 'z'].map((name) => ({ name, values: [1] })),
+    colors: { x: 1, z: 'rebeccapurple' },
+  })
+  expect(model.series.map((item) => item.color)).toEqual([
+    'var(--tc-c2)',
+    'var(--tc-c1)',
+    'var(--tc-c3)',
+    'rebeccapurple',
+  ])
+})
+
+test('the ninth series is neutral, not a repeated color', () => {
+  const { model } = draw('line', {
+    x: ['a'],
+    series: Array.from({ length: 10 }, (_, index) => ({ name: `${index}`, values: [1] })),
+  })
+  expect(new Set(model.series.slice(0, 8).map((item) => item.color)).size).toBe(8)
+  expect(model.series[8]!.color).toBe('var(--tc-c-other)')
+})
+
+test('finds the mark under the pointer', () => {
+  const { model, layout } = draw('bar', {
+    stacked: true,
+    x: ['a', 'b'],
+    series: [
+      { name: 'low', values: [5, 5] },
+      { name: 'high', values: [5, 5] },
+    ],
+  })
+  for (const series of [0, 1]) {
+    for (const index of [0, 1]) {
+      const box = markBox(model, layout, series, index)!
+      expect(findMark(model, layout, box.x + box.width / 2, box.y + box.height / 2)).toEqual({
+        index,
+        series,
+      })
+    }
+  }
+})
+
+test('the tooltip compares, but not an unfinished period', () => {
+  const { model } = draw('line', {
+    x: ['2026-01', '2026-02'],
+    series: [{ name: 'Revenue', values: [110, 20], previous: [100, 100] }],
+    compareLabel: 'Last year',
+    incomplete: 1,
+  })
+  const describe = (index: number) =>
+    describeMark(model, { index, series: 0 }, 'en-US', defaultText)
+  expect(describe(0)).toMatchObject({
+    title: 'Jan 2026',
+    rows: [
+      { name: 'Revenue', value: '110', change: '+10%' },
+      { name: 'Last year', value: '100' },
+    ],
+  })
+  expect(describe(1).note).toBe('Incomplete')
+  expect(describe(1).rows[0]).not.toHaveProperty('change')
+})
+
+test('the table has every value', () => {
+  const { model } = draw('bar', {
+    stacked: true,
+    x: ['a', 'b'],
+    series: [
+      { name: 's', values: [1, null] },
+      { name: 't', values: [2, 3] },
+    ],
+  })
+  expect(tabulate(model, defaultText)).toEqual({
+    columns: ['', 's', 't', 'Total'],
+    rows: [
+      ['a', '1', '2', '3'],
+      ['b', '–', '3', '3'],
+    ],
+  })
+})
+
+test('references without room move to the notes instead of overlapping', () => {
+  const { layout } = draw(
+    'line',
+    {
+      x: ['a', 'b'],
+      series: [{ name: 's', values: [0, 100] }],
+      references: ['First goal', 'Second goal', 'Third goal', 'Fourth goal'].map(
+        (label, index) => ({ label, value: 50 + index }),
+      ),
+    },
+    280,
+  )
+  const placed = layout.references.filter((reference) => reference.text)
+  expect(placed.length).toBeGreaterThan(0)
+  expect(placed.length).toBeLessThan(4)
+})
+
+test('spread keeps labels apart and inside', () => {
+  expect(spread([10, 50, 90], 14, 0, 100)).toEqual([10, 50, 90])
+  const placed = spread([99, 98, 97, 5], 14, 0, 100)
+  const sorted = placed.toSorted((a, b) => a - b)
+  sorted.forEach((value, index) => {
+    if (index > 0) expect(value - sorted[index - 1]!).toBeGreaterThanOrEqual(14)
+  })
+  expect(Math.max(...placed)).toBeLessThanOrEqual(100)
+})
+
+test('prefixes of every story can be laid out', () => {
+  for (const type of ['line', 'area', 'bar', 'slope'] as const) {
+    for (const { name, chart } of stories[type]) {
+      const json = JSON.stringify(chart)
+      const step = Math.ceil(json.length / 40)
+      for (let end = 1; end <= json.length; end += step) {
+        const props = (parsePartialJson(json.slice(0, end)) ?? {}) as Record<string, unknown>
+        const { options } = readSeries(type, props, true)
+        const model = createSeriesModel(options, 'en-US', defaultText, true)
+        const layout = layoutSeries(model, 280, 200, measure, 'en-US')
+        const places = [...layout.at, ...layout.valueTicks, ...layout.xTicks].map((place) =>
+          typeof place === 'number' ? place : place.center,
+        )
+        expect(places.every(Number.isFinite), `${type} ${name}: ${json.slice(0, end)}`).toBe(true)
+      }
+    }
+  }
+})
