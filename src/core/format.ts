@@ -31,8 +31,15 @@ const units = [
   ['second', 1],
 ] as const
 
-/** Seconds as days to milliseconds, at most `parts` units. */
-function printDuration(seconds: number, locale: string, parts: number): string {
+/** Decimals needed to tell multiples of `step` apart. */
+const decimals = (step: number) => Math.max(0, -Math.floor(Math.log10(step) + 1e-9))
+
+/** Seconds as days to milliseconds: at most `parts` units, or whatever multiples of `step` need. */
+function printDuration(
+  seconds: number,
+  locale: string,
+  { parts = 4, step }: { parts?: number; step?: number },
+): string {
   const unit = (value: number, name: string, digits = 0) =>
     print(value, locale, {
       style: 'unit',
@@ -43,17 +50,24 @@ function printDuration(seconds: number, locale: string, parts: number): string {
   const size = Math.abs(seconds)
   const sign = seconds < 0 ? '-' : ''
   if (size === 0) return unit(0, 'second')
-  if (size < 1) return sign + unit(size * 1000, 'millisecond', size < 0.01 ? 2 : 0)
-  if (size < 60) return sign + unit(size, 'second', size < 10 ? 2 : 1)
+  if (size < 1) {
+    const digits = size < 0.01 ? 2 : size < 0.1 ? 1 : 0
+    return sign + unit(size * 1000, 'millisecond', step ? decimals(step * 1000) : digits)
+  }
+  if (size < 60) return sign + unit(size, 'second', step ? decimals(step) : size < 10 ? 2 : 1)
+
   const first = units.findIndex(([, length]) => size >= length)
-  const shown = units.slice(first, first + parts)
-  const smallest = shown.at(-1)![1]
-  let rest = Math.round(size / smallest) * smallest
+  const shown = units.slice(first, step ? undefined : first + parts)
+  const digits = step ? decimals(step) : 0
+  // Counts in whole numbers of the last decimal, so that nothing is lost in between.
+  const scale = 10 ** digits
+  const smallest = step ? 1 : shown.at(-1)![1]
+  let rest = Math.round((size * scale) / smallest) * smallest
   const text: string[] = []
   for (const [name, length] of shown) {
-    const count = Math.floor(rest / length)
-    rest -= count * length
-    if (count > 0) text.push(unit(count, name))
+    const count = name === 'second' ? rest / scale : Math.floor(rest / (length * scale))
+    rest -= count * length * scale
+    if (count > 0) text.push(unit(count, name, digits))
   }
   return sign + text.join(' ')
 }
@@ -64,9 +78,9 @@ const TINY = 1e-6
 export function createFormatter(format: ValueFormat, locale: string): Formatter {
   if (format === 'duration') {
     return {
-      full: (value) => printDuration(value, locale, 4),
-      short: (value) => printDuration(value, locale, 2),
-      ticks: () => (value) => printDuration(value, locale, 2),
+      full: (value) => printDuration(value, locale, {}),
+      short: (value) => printDuration(value, locale, { parts: 2 }),
+      ticks: (step) => (value) => printDuration(value, locale, { step }),
     }
   }
   const currency = format.startsWith('currency:') ? format.slice(9) : undefined
@@ -103,11 +117,18 @@ export function createFormatter(format: ValueFormat, locale: string): Formatter 
       return size >= 100 ? digits({ maximumFractionDigits: 0 })(value) : full(value)
     },
     ticks(step, max) {
-      if (max >= HUGE || max < TINY) return scientific
-      if (currency && step < 1) return step < 0.01 ? small : digits({})
-      const significant = Math.floor(Math.log10(max)) - Math.floor(Math.log10(step) + 1e-9) + 1
+      const significant = Math.floor(Math.log10(max) + 1e-9) - Math.floor(Math.log10(step) + 1e-9)
+      const maximumSignificantDigits = Math.min(21, Math.max(1, significant + 1))
+      if (max >= HUGE || max < TINY) {
+        const power = digits({ notation: 'scientific', maximumSignificantDigits })
+        return (value) => (value === 0 ? plain(0) : power(value))
+      }
+      if (currency && step < 1) {
+        const places = Math.max(2, decimals(step))
+        return digits({ minimumFractionDigits: places, maximumFractionDigits: places })
+      }
       return digits({
-        maximumSignificantDigits: Math.min(21, Math.max(1, significant)),
+        maximumSignificantDigits,
         ...(max >= 10_000 && !percent && { notation: 'compact' }),
       })
     },

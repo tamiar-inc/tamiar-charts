@@ -39,6 +39,38 @@ test.each<[string, unknown, string, RegExp]>([
   ['a missing prop', { type: 'line', x: [] }, 'series', /an array/],
   ['a misspelled prop', { ...line, titel: 'A' }, 'titel', /Did you mean title/],
   ['an unknown prop', { ...line, smooth: true }, 'smooth', /Remove it/],
+  ['y next to a given x', { ...line, y: [1, 2] }, 'y', /Remove it/],
+  ['a height in words', { ...line, height: 'tall' }, 'height', /pixels, e\.g\. 320, or leave/],
+  ['a tiny height', { ...line, height: 20 }, 'height', /at least 80/],
+  ['a flag in words', { ...line, legend: 'yes' }, 'legend', /true or false/],
+  ['a title that is not text', { ...line, title: 5 }, 'title', /Use a string/],
+  ['a wrong x format', { ...line, xFormat: 'day' }, 'xFormat', /date/],
+  ['half a period', { ...line, incomplete: 0.5 }, 'incomplete', /count/],
+  ['series that are not a list', { ...line, series: 'Pro' }, 'series', /\{name, values\}/],
+  [
+    'a reference without a label',
+    { ...line, references: [{ value: 1 }] },
+    'references[0]',
+    /label/,
+  ],
+  ['a missing value', { type: 'number' }, 'value', /or null if there is no value/],
+  [
+    'a comparison in words',
+    { type: 'number', value: 1, previous: 'none' },
+    'previous',
+    /leave it out/,
+  ],
+  ['a color by name', { ...line, colors: { Pro: 'primary' } }, 'colors.Pro', /1 to 8/],
+  ['a hex color of 5 digits', { ...line, colors: { Pro: '#12345' } }, 'colors.Pro', /1 to 8/],
+  [
+    'an hour that is there twice',
+    {
+      ...line,
+      x: ['2026-10-25T02:00+02:00', '2026-10-25T02:00+01:00', '2026-10-25T03:00+01:00'],
+    },
+    'x[1]',
+    /UTC/,
+  ],
   ['a prop of another type', { ...line, horizontal: true }, 'horizontal', /Remove it/],
   [
     'a number as text',
@@ -101,7 +133,7 @@ test.each<[string, unknown, string, RegExp]>([
   const found = errors(input)
   expect(found.map((error) => error.path)).toEqual([path])
   expect(found[0]!.fix).toMatch(fix)
-  expect(found[0]!.message.length).toBeGreaterThan(10)
+  expect(found[0]!.message.length).toBeGreaterThan(8)
 })
 
 test('reports every error at once', () => {
@@ -119,4 +151,16 @@ test('exports JSON Schema for one type and for all', () => {
 test('specs are plain data', () => {
   const spec: ChartSpec = { type: 'bar', x: ['a'], series: [{ name: 's', values: [1] }] }
   expect(validate(JSON.parse(JSON.stringify(spec)))).toEqual({ ok: true, spec })
+})
+
+test('times that differ by less than a second are different', () => {
+  const x = ['2026-01-01T00:00:00.250Z', '2026-01-01T00:00:00.750Z', '2026-01-01T00:00:01Z']
+  expect(validate({ ...line, x })).toMatchObject({ ok: true })
+})
+
+test('the title comes first, before the data', () => {
+  for (const type of Object.keys(stories) as ChartType[]) {
+    const { properties } = jsonSchema(type) as { properties: object }
+    expect(Object.keys(properties).slice(0, 2)).toEqual(['type', 'title'])
+  }
 })

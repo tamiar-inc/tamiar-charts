@@ -1,4 +1,4 @@
-import { DAY, formatDate, HOUR, MINUTE, monthIndex, type DatePrecision } from './date.ts'
+import { clock, DAY, formatDate, HOUR, MINUTE, monthIndex, type DatePrecision } from './date.ts'
 import { type Measure, truncate } from './measure.ts'
 
 export type Tick = {
@@ -130,7 +130,7 @@ export function dateTicks(
     const newDay = before === undefined || dayOf(before) !== dayOf(time)
     if (size === 'year') return formatDate(time, locale, { year: 'numeric' })
     if (size === 'time' && !newDay) {
-      return formatDate(time, locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+      return formatDate(time, locale, clock(time))
     }
     return formatDate(time, locale, {
       month: 'short',

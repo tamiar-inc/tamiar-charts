@@ -1,5 +1,5 @@
 import { extent } from 'd3-array'
-import { type ReactElement, useMemo } from 'react'
+import { type ReactElement, useMemo, useState } from 'react'
 import { describeMark, tabulate } from '../core/describe.ts'
 import { createFormatter, formatChange } from '../core/format.ts'
 import { type Active, findMark, moveMark } from '../core/geometry.ts'
@@ -52,7 +52,9 @@ function NumberBody({
   text: ChartText
 }): ReactElement {
   const loading = props.loading === true
-  const { options, issues } = readNumber(props as Props, loading)
+  const [finished, setFinished] = useState<ChartExtras | null>(null)
+  if (!loading && finished !== props) setFinished(props)
+  const { options, issues } = readNumber(props as Props, loading, finished as Props | null)
   const { value, previous, format } = options
   const { full } = createFormatter(format, locale)
   const shown = value == null ? null : full(value)
@@ -66,6 +68,7 @@ function NumberBody({
       loading={loading}
       problem={issues.length > 0 ? { message: text.error, fixes: issues } : null}
       empty={value === undefined && !hasTrend}
+      placeholder={<div className="tc-number-placeholder" />}
       table={hasTrend && options.x.length > 0 ? () => tabulate(model, text) : null}
       notes={model.notes}
       actions={props.actions}
@@ -73,7 +76,7 @@ function NumberBody({
     >
       <div className="tc-number">
         <strong className={shown === null ? 'tc-muted' : shown.length > 12 ? 'tc-long' : ''}>
-          {shown ?? text.noData}
+          {shown ?? (value === undefined && loading ? text.loading : text.noData)}
         </strong>
         {previous !== null && (
           <span className="tc-change">
@@ -132,6 +135,7 @@ function layoutTrend(model: SeriesModel, { width, height }: Size): SeriesLayout 
     at: model.resolved.at.map((at) => plot.x + share(at, first, last) * plot.width),
     slot: 0,
     scale: null,
+    tear: null,
     value: (value) => plot.y + (1 - share(value, low, high)) * plot.height,
     valueTicks: [],
     xTicks: [],

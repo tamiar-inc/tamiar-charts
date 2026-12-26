@@ -45,7 +45,7 @@ Only the data is required. A prop means the same in every type that has it.
 | `xFormat`                          | The same for numbers in `x`, and `date` for milliseconds                           |
 | `xLabel`, `yLabel`                 | Names of the axes                                                                  |
 | `legend`                           | Shown by default when there is more than one key, or no title                      |
-| `colors`                           | By series name: a palette color 1 to 8, or a CSS color                             |
+| `colors`                           | By series name: a palette color 1 to 8, a hex color, or `var(--name)`              |
 | `references`                       | Lines: `{label, value}` or `{label, x}`                                            |
 | `previous`, `compareLabel`         | Values of the period to compare with, and its name                                 |
 | `incomplete`                       | How many of the last `x` have not ended yet; drawn dashed                          |
@@ -62,7 +62,7 @@ Only for React, not part of the spec: `loading`, `error`, `locale`, `actions`, `
 
 ## Loading and streaming
 
-With `loading`, a chart without data is a placeholder of the final height, and incomplete props draw what has arrived. Nothing incomplete is an error until `loading` ends. `error` shows a message in place of the chart.
+With `loading`, a chart without data is a placeholder of the final height, and incomplete props draw what has arrived. A number is as high as its content: give it a `height` to keep room for a trend. A last value that may still be cut off, e.g. 12 of 1200, waits for the next one. Nothing incomplete is an error until `loading` ends. `error` shows a message in place of the chart.
 
 ## Specs from a model
 

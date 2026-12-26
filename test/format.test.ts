@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { createValueScale } from '../src/core/scale.ts'
 import { createFormatter, createXFormatter, formatChange } from '../src/core/format.ts'
 
 const en = (format: Parameters<typeof createFormatter>[0]) => createFormatter(format, 'en-US')
@@ -77,4 +78,37 @@ test('x values: dates as written, years without separators', () => {
   expect(print([1000, 2500])).toEqual(['1,000', '2,500'])
   expect(print([0], 'date')).toEqual(['Jan 1, 1970, 00:00'])
   expect(print(['Monday'])).toEqual(['Monday'])
+})
+
+test('no two ticks of an axis have the same label', () => {
+  const labels = (low: number, high: number, format: Parameters<typeof en>[0]) => {
+    const options = { count: 5, format, fromZero: false, integers: false }
+    const { ticks, step, domain } = createValueScale(low, high, options)
+    return ticks.map(en(format).ticks(step, Math.max(...domain.map(Math.abs))))
+  }
+  expect(labels(0.0102, 0.0124, 'duration')).toEqual([
+    '10ms',
+    '10.5ms',
+    '11ms',
+    '11.5ms',
+    '12ms',
+    '12.5ms',
+  ])
+  expect(labels(3600, 3700, 'duration')).toEqual(['1h', '1h 30s', '1h 1m', '1h 1m 30s', '1h 2m'])
+  expect(labels(59.2, 61.1, 'duration')).toEqual([
+    '59s',
+    '59.5s',
+    '1m',
+    '1m 0.5s',
+    '1m 1s',
+    '1m 1.5s',
+  ])
+  for (const format of ['number', 'compact', 'percent', 'duration', 'currency:USD'] as const) {
+    for (const low of [0, 0.00123, 0.97, 59.9, 1234, 86_390, 1_234_500, 3.1e15]) {
+      for (const share of [0.0004, 0.01, 0.2, 1]) {
+        const found = labels(low, (low || 1) * (1 + share), format)
+        expect(new Set(found).size, `${format} ${low} ${share}: ${found}`).toBe(found.length)
+      }
+    }
+  }
 })

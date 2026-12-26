@@ -5,7 +5,7 @@ import { resolveX } from '../src/core/x.ts'
 test('reads ISO dates and nothing else', () => {
   expect(parseDate('2026-03')).toEqual({ time: Date.UTC(2026, 2, 1), precision: 'month' })
   expect(parseDate('2026-03-31')?.precision).toBe('day')
-  expect(parseDate('2026-03-31T10:20:30.123Z')?.time).toBe(Date.UTC(2026, 2, 31, 10, 20, 30))
+  expect(parseDate('2026-03-31T10:20:30.123Z')?.time).toBe(Date.UTC(2026, 2, 31, 10, 20, 30, 123))
   for (const text of ['2026-02-30', '2026-13', '2026-01-01T25:00', '2026', 'Jan 5', '2026-1-5']) {
     expect(parseDate(text), text).toBeNull()
   }

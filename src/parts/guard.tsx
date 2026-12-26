@@ -3,6 +3,9 @@ import { type Props, readFrame } from '../core/read.ts'
 import type { ChartText } from '../core/text.ts'
 import { type ChartExtras, Frame } from './frame.tsx'
 
+export const errorMessage = (error: string | Error, text: ChartText): string =>
+  (typeof error === 'string' ? error : error.message) || text.error
+
 type GuardProps = {
   type: keyof ChartText['types']
   props: ChartExtras
@@ -38,7 +41,7 @@ export class Guard extends Component<GuardProps, State> {
         type={text.types[type]}
         text={text}
         loading={false}
-        problem={{ message: (typeof error === 'string' ? error : error.message) || text.error }}
+        problem={{ message: errorMessage(error, text) }}
         empty={false}
         defaultHeight={defaultHeight}
         table={null}

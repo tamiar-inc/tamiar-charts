@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { parsePartialJson } from '../demo/partial-json.ts'
 import { stories } from '../demo/stories.ts'
 import {
+  AreaChart,
   BarChart,
   Chart,
   type ChartProps,
@@ -91,6 +92,44 @@ test('a value that may be cut off is held back while loading', async () => {
   await render(<BarChart {...cut} title="Orders" />)
   expect(container.querySelectorAll('.tc-bar')).toHaveLength(2)
   expect(texts('.tc-note')).toEqual(['s has 2 of 3 values.'])
+})
+
+test('a number that may be cut off is held back, but not one that was shown', async () => {
+  const cut = (props: object) => <Chart {...({ type: 'number', ...props } as ChartProps)} loading />
+  await render(cut({ title: 'MRR', value: 4 }))
+  expect(texts('.tc-number')).toEqual([])
+  await render(cut({ title: 'MRR', value: 48_200, previous: 4 }))
+  expect(texts('.tc-number')).toEqual(['48,200'])
+  await render(cut({ value: 48_200, previous: 45_100, trend: [1, 2, 9] }))
+  expect(texts('.tc-note')).toEqual(['Low 1 · High 2'])
+
+  await render(<NumberChart title="MRR" value={48_200} />)
+  await render(<NumberChart title="MRR" value={48_200} loading />)
+  expect(texts('.tc-number')).toEqual(['48,200'])
+  await render(<NumberChart title="MRR" value={51} loading />)
+  expect(texts('.tc-number')).toEqual([])
+})
+
+test('names that begin alike can be streamed', async () => {
+  const json = JSON.stringify({
+    x: ['a'],
+    series: ['Pro', 'Pro Plus'].map((name) => ({ name, values: [1] })),
+  })
+  for (const Type of [LineChart, BarChart, AreaChart]) {
+    for (let end = 1; end <= json.length; end++) {
+      const partial = parsePartialJson(json.slice(0, end)) as Parameters<typeof LineChart>[0]
+      await render(<Type {...partial} loading />)
+    }
+    expect(texts('.tc-legend li')).toEqual(['Pro', 'Pro Plus'])
+  }
+})
+
+test('an unknown type does not hide the error and actions of the host', async () => {
+  const props = { title: 'Orders', error: 'The request timed out' } as unknown as ChartProps
+  await render(<Chart {...props} actions={<button type="button">Retry</button>} />)
+  expect(texts('[role=alert]')).toEqual(['The request timed out'])
+  expect(texts('.tc-title')).toEqual(['Orders'])
+  expect(texts('button')).toEqual(['Retry'])
 })
 
 test('keeps drawn data while it loads again', async () => {

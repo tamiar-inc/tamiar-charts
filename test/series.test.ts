@@ -104,13 +104,13 @@ test('pinned palette colors are not given twice', () => {
   const { model } = draw('line', {
     x: ['a'],
     series: ['w', 'x', 'y', 'z'].map((name) => ({ name, values: [1] })),
-    colors: { x: 1, z: 'rebeccapurple' },
+    colors: { x: 1, z: '#639', y: 'var(--brand)' },
   })
   expect(model.series.map((item) => item.color)).toEqual([
     'var(--tc-c2)',
     'var(--tc-c1)',
-    'var(--tc-c3)',
-    'rebeccapurple',
+    'var(--brand, currentColor)',
+    '#639',
   ])
 })
 
@@ -224,5 +224,58 @@ test('prefixes of every story can be laid out', () => {
         expect(places.every(Number.isFinite), `${type} ${name}: ${json.slice(0, end)}`).toBe(true)
       }
     }
+  }
+})
+
+test('a goal label stays clear of the values on the bars', () => {
+  const { layout } = draw(
+    'bar',
+    {
+      x: Array.from({ length: 12 }, (_, index) => `${index}`),
+      series: [{ name: 's', values: [10, 20, 30, 40, 50, 60, 70, 80, 85, 90, 95, 98] }],
+      references: [{ label: 'Goal', value: 100 }],
+    },
+    540,
+  )
+  expect(layout.dataLabels).toHaveLength(12)
+  const { text, label } = layout.references[0]!
+  for (const value of layout.dataLabels) {
+    const half = measure(value.label) / 2
+    const apart =
+      !text ||
+      Math.abs(value.y - text.y) >= 14 ||
+      text.x <= value.x - half ||
+      text.x - measure(label) >= value.x + half
+    expect(apart, value.label).toBe(true)
+  }
+})
+
+test('ticks of a numeric x are exact', () => {
+  const { layout } = draw('line', {
+    x: [3600, 3630, 3700],
+    xFormat: 'duration',
+    series: [{ name: 's', values: [1, 2, 3] }],
+  })
+  const labels = layout.xTicks.map((tick) => tick.label)
+  expect(labels.length).toBeGreaterThan(2)
+  expect(new Set(labels).size).toBe(labels.length)
+})
+
+test('a truncated axis is torn at the end closer to zero', () => {
+  const tear = (values: number[]) => {
+    const { layout } = draw('line', { x: ['a', 'b'], series: [{ name: 's', values }] })
+    return { ...layout.tear, top: layout.tear?.at === layout.plot.y }
+  }
+  expect(tear([97, 99])).toMatchObject({ label: '97', below: true, top: false })
+  expect(tear([-99, -97])).toMatchObject({ label: '-97', below: false, top: true })
+})
+
+test('the kind of x does not change while its last value arrives', () => {
+  const x = ['2026-01-01', '2026-01-02', '2026-01-03']
+  const json = JSON.stringify({ series: [{ name: 's', values: [1, 2, 3] }], x })
+  for (let end = json.indexOf('2026-01-02'); end <= json.length; end++) {
+    const props = parsePartialJson(json.slice(0, end)) as Record<string, unknown>
+    const { options } = readSeries('line', props, true)
+    expect(x.slice(0, options.x.length), json.slice(0, end)).toEqual(options.x)
   }
 })

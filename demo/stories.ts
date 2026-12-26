@@ -53,12 +53,12 @@ function common(type: SeriesTypes, x: (string | number)[]): Story[] {
   const n = x.length
   const base = {
     type,
+    title: 'Active subscriptions',
     x,
     series: [
       { name: 'Pro', values: wave(n, 820, 140, 9) },
       { name: 'Starter', values: wave(n, 460, 90, 4, 2) },
     ],
-    title: 'Active subscriptions',
     description: 'Paying customers at the end of each period',
     footnote: 'Source: billing',
   } as ChartSpec
@@ -227,6 +227,27 @@ const line: Story[] = [
     },
   },
   {
+    name: 'truncated axis, milliseconds',
+    chart: {
+      type: 'line',
+      title: 'Latency',
+      format: 'duration',
+      x: days(8),
+      series: [
+        { name: 'p50', values: [0.0102, 0.0108, 0.0121, 0.0119, 0.0124, 0.0113, 0.0106, 0.0111] },
+      ],
+    },
+  },
+  {
+    name: 'truncated axis below zero',
+    chart: {
+      type: 'line',
+      title: 'Temperature of the cold store',
+      x: days(8),
+      series: [{ name: 'Celsius', values: [-98, -97, -99, -96, -95.5, -97, -98, -96] }],
+    },
+  },
+  {
     name: 'cumulative',
     chart: {
       type: 'line',
@@ -327,6 +348,16 @@ const bar: Story[] = [
       title: 'Orders by country',
       x: countries,
       series: [{ name: 'Orders', values: [1840, 1420, 1290, 660, 410, 380, 122] }],
+    },
+  },
+  {
+    name: 'labels under a goal',
+    chart: {
+      type: 'bar',
+      title: 'Orders per month',
+      x: months(12),
+      series: [{ name: 'Orders', values: [61, 58, 70, 74, 72, 80, 85, 83, 90, 88, 94, 98] }],
+      references: [{ label: 'Goal', value: 100 }],
     },
   },
   {

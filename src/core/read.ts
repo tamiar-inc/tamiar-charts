@@ -1,6 +1,8 @@
+import { colorPattern } from './color.ts'
 import type { ValueFormat, XFormat } from './format.ts'
 import type { Issue, Report } from './issue.ts'
 import type { XValue } from './x.ts'
+import { parseDate } from './date.ts'
 import { resolveX } from './x.ts'
 
 /*
@@ -55,12 +57,10 @@ export type NumberOptions = {
 export type Read<Options> = { options: Options; issues: Issue[] }
 
 const show = (value: unknown): string => {
+  if (value === undefined) return 'missing'
   const text = typeof value === 'number' ? String(value) : (JSON.stringify(value) ?? typeof value)
   return text.length > 40 ? `${text.slice(0, 39)}…` : text
 }
-
-const cssColor =
-  /^(#[\da-f]{3,8}|[a-z]+|(rgb|hsl|hwb|lab|lch|oklab|oklch)a?\([\d\s.,%/a-z+-]*\)|var\(--[\w-]+\))$/i
 
 const formats = new Set<unknown>(['number', 'compact', 'percent', 'duration'])
 const isValueFormat = (value: unknown): value is ValueFormat =>
@@ -84,26 +84,29 @@ function createReader(props: Props) {
     if (value != null) report(key, `${key} is ${show(value)}`, 'Use true or false.')
     return undefined
   }
-  const list = (value: unknown, path: string): readonly unknown[] => {
+  const list = (value: unknown, path: string, items: string): readonly unknown[] => {
     if (Array.isArray(value)) return value
-    if (value != null) report(path, `${path} is ${show(value)}`, 'Use an array.')
+    if (value != null) report(path, `${path} is ${show(value)}`, `Use an array of ${items}.`)
     return []
   }
-  const number = (value: unknown, path: string): Value => {
+  const number = (value: unknown, path: string, fix: string): Value => {
     if (typeof value === 'number' && Number.isFinite(value)) return value
     if (value != null) {
+      const quoted = typeof value === 'string' && value.trim() !== '' && Number.isFinite(+value)
       report(
         path,
         `${path} is ${show(value)}`,
-        'Use a finite number, or null where there is no data.',
+        quoted ? `Write the number without quotes: ${+value}.` : fix,
       )
     }
     return null
   }
   const values = (value: unknown, path: string): Value[] =>
-    Array.from(list(value, path), (item, index) => number(item, `${path}[${index}]`))
+    Array.from(list(value, path, 'numbers, with null where there is no data'), (item, index) =>
+      number(item, `${path}[${index}]`, 'Use a finite number, or null where there is no data.'),
+    )
   const xValues = (): XValue[] =>
-    Array.from(list(props.x, 'x'), (item, index) => {
+    Array.from(list(props.x, 'x', 'strings or numbers'), (item, index) => {
       if (typeof item === 'string' || (typeof item === 'number' && Number.isFinite(item))) {
         return item
       }
@@ -117,14 +120,16 @@ function createReader(props: Props) {
       report(
         key,
         `${key} is ${show(value)}`,
-        'Use number, compact, percent, duration or currency:USD (any ISO 4217 code).',
+        `Use number, compact, percent, duration, ${key === 'xFormat' ? 'date ' : ''}or currency:USD (any ISO 4217 code).`,
       )
     }
     return undefined
   }
   const xFormat = (): XFormat | undefined => (props.xFormat === 'date' ? 'date' : format('xFormat'))
   const frame = (): FrameOptions => {
-    const height = number(props.height, 'height')
+    const heightFix = 'Use a number of pixels, e.g. 320, or leave it out.'
+    const height = number(props.height, 'height', heightFix)
+    if (height !== null && height <= 0) report('height', `height is ${height}`, heightFix)
     return {
       title: text('title'),
       description: text('description'),
@@ -141,20 +146,35 @@ export const readFrame = (props: Props): FrameOptions => createReader(props).fra
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
+/** Whether a date at the end is written shorter or longer than the first. */
+const endsOddly = (x: XValue[]): boolean => {
+  const [first, last] = [x[0], x.at(-1)]
+  return (
+    typeof first === 'string' &&
+    typeof last === 'string' &&
+    last.length !== first.length &&
+    parseDate(first) !== null
+  )
+}
+
 export function readSeries(type: SeriesType, props: Props, loading = false): Read<SeriesOptions> {
   const read = createReader(props)
   const { report } = read
 
   let x = read.xValues()
   const series: SeriesInput[] = []
-  read.list(props.series, 'series').forEach((item, index) => {
+  read.list(props.series, 'series', '{name, values}').forEach((item, index) => {
     const path = `series[${index}]`
     if (!isObject(item)) {
       if (item != null) report(path, `${path} is ${show(item)}`, 'Use {name, values}.')
       return
     }
     if (typeof item.name !== 'string' || item.name === '') {
-      report(`${path}.name`, `${path} has no name`, 'Give every series a name.')
+      report(
+        `${path}.name`,
+        `${path}.name is ${show(item.name)}`,
+        'Give every series a name, as a string.',
+      )
     } else if (series.some((other) => other.name === item.name)) {
       report(`${path}.name`, `Two series are named ${show(item.name)}`, 'Make every name unique.')
     }
@@ -168,7 +188,13 @@ export function readSeries(type: SeriesType, props: Props, loading = false): Rea
   })
   if (loading) {
     // The last item may be cut off, e.g. 12 of 1200 or 2026-01 of 2026-01-31.
-    if (series.length === 0) x = x.slice(0, -1)
+    if (
+      series.length === 0 ||
+      series.some((item) => item.values.length > x.length) ||
+      endsOddly(x)
+    ) {
+      x = x.slice(0, -1)
+    }
     for (const item of series) {
       if (item.values.length < x.length) item.values.pop()
       if (item.previous && item.previous.length < x.length) item.previous.pop()
@@ -181,13 +207,13 @@ export function readSeries(type: SeriesType, props: Props, loading = false): Rea
       const valid =
         typeof color === 'number'
           ? Number.isInteger(color) && color >= 1 && color <= 8
-          : typeof color === 'string' && cssColor.test(color)
+          : typeof color === 'string' && colorPattern.test(color)
       if (valid) colors[name] = color as XValue
       else {
         report(
           `colors.${name}`,
           `colors.${name} is ${show(color)}`,
-          'Use a palette color 1 to 8, or a CSS color such as #1971ad.',
+          'Use a palette color 1 to 8, a hex color such as #1971ad, or var(--name).',
         )
       }
     }
@@ -196,27 +222,28 @@ export function readSeries(type: SeriesType, props: Props, loading = false): Rea
   }
 
   const references: Reference[] = []
-  read.list(props.references, 'references').forEach((item, index) => {
-    const path = `references[${index}]`
-    const value = isObject(item) ? read.number(item.value, `${path}.value`) : null
-    const at = isObject(item) ? item.x : undefined
-    const hasX = typeof at === 'string' || (typeof at === 'number' && Number.isFinite(at))
-    if (!isObject(item) || typeof item.label !== 'string' || (value === null) === !hasX) {
-      report(path, `${path} is ${show(item)}`, 'Use {label, value} or {label, x}.')
-    } else {
-      references.push(
-        value === null ? { label: item.label, x: at as XValue } : { label: item.label, value },
-      )
-    }
-  })
+  read
+    .list(props.references, 'references', '{label, value} or {label, x}')
+    .forEach((item, index) => {
+      const path = `references[${index}]`
+      const value = isObject(item)
+        ? read.number(item.value, `${path}.value`, 'Use a finite number.')
+        : null
+      const at = isObject(item) ? item.x : undefined
+      const hasX = typeof at === 'string' || (typeof at === 'number' && Number.isFinite(at))
+      if (!isObject(item) || typeof item.label !== 'string' || (value === null) === !hasX) {
+        report(path, `${path} is ${show(item)}`, 'Use {label, value} or {label, x}.')
+      } else {
+        references.push(
+          value === null ? { label: item.label, x: at as XValue } : { label: item.label, value },
+        )
+      }
+    })
 
-  const incomplete = read.number(props.incomplete, 'incomplete') ?? 0
+  const incompleteFix = 'Use the count of unfinished periods, e.g. 1, or leave it out.'
+  const incomplete = read.number(props.incomplete, 'incomplete', incompleteFix) ?? 0
   if (!Number.isInteger(incomplete) || incomplete < 0) {
-    report(
-      'incomplete',
-      `incomplete is ${incomplete}`,
-      'Use the count of unfinished periods, e.g. 1.',
-    )
+    report('incomplete', `incomplete is ${incomplete}`, incompleteFix)
   }
 
   const options: SeriesOptions = {
@@ -247,12 +274,16 @@ function checkSeries(options: SeriesOptions, report: Report): void {
   const resolved = resolveX(type, x, options.xFormat)
   const ordered = resolved.kind !== 'category'
   if (ordered) {
-    const seen = new Set<XValue>()
-    x.forEach((value, index) => {
-      if (seen.has(value)) {
-        report(`x[${index}]`, `x has ${show(value)} twice`, 'Give every date or number once.')
+    const seen = new Set<number>()
+    resolved.at.forEach((at, index) => {
+      if (seen.has(at)) {
+        report(
+          `x[${index}]`,
+          `x[${index}] is ${show(x[index])}, which x already has`,
+          'Give every date or number once. Time zone offsets are ignored, so write all times in one, e.g. UTC.',
+        )
       }
-      seen.add(value)
+      seen.add(at)
     })
   }
   if (type === 'slope' && x.length > 0 && x.length !== 2) {
@@ -287,15 +318,39 @@ function checkSeries(options: SeriesOptions, report: Report): void {
   })
 }
 
-export function readNumber(props: Props, loading = false): Read<NumberOptions> {
+const reactProps = new Set(['loading', 'error', 'locale', 'actions', 'className', 'onSelect'])
+
+/**
+ * While loading, the last prop may be cut off, e.g. 12 of 1200, and is held back unless it is
+ * what the finished chart showed before.
+ */
+export function readNumber(
+  props: Props,
+  loading = false,
+  finished: Props | null = null,
+): Read<NumberOptions> {
   const read = createReader(props)
+  const last = Object.keys(props).findLast(
+    (key) => props[key] !== undefined && !reactProps.has(key),
+  )
+  const isCut = (key: string, now: unknown, before: unknown) =>
+    loading && key === last && now !== before
+
+  const value =
+    props.value === undefined
+      ? undefined
+      : read.number(props.value, 'value', 'Use a finite number, or null if there is no value.')
+  const previous = read.number(props.previous, 'previous', 'Use a finite number, or leave it out.')
+  const trend = read.values(props.trend, 'trend')
+  if (isCut('trend', trend.at(-1), (finished?.trend as unknown[] | undefined)?.[trend.length - 1]))
+    trend.pop()
   const options: NumberOptions = {
     frame: read.frame(),
-    value: props.value === undefined ? undefined : read.number(props.value, 'value'),
-    previous: read.number(props.previous, 'previous'),
+    value: isCut('value', value, finished?.value) ? undefined : value,
+    previous: isCut('previous', previous, finished?.previous) ? null : previous,
     compareLabel: read.text('compareLabel'),
     format: read.format('format') ?? 'number',
-    trend: read.values(props.trend, 'trend'),
+    trend,
     x: read.xValues(),
     xFormat: read.xFormat(),
   }

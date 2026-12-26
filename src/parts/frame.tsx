@@ -31,6 +31,8 @@ export type FrameProps = Omit<ChartExtras, 'locale' | 'loading' | 'error'> & {
   empty: boolean
   /** Total height unless the spec has one; without it the content decides. */
   defaultHeight?: number | undefined
+  /** Shown while loading instead of empty grid lines. */
+  placeholder?: ReactNode
   legend?: ReactNode
   notes?: string[]
   /** The same data as text; only read when shown. */
@@ -52,6 +54,7 @@ export function Frame({
   problem,
   empty,
   defaultHeight,
+  placeholder,
   legend,
   notes = [],
   table,
@@ -71,7 +74,11 @@ export function Frame({
   let body: ReactNode
   if (problem) body = <ProblemState {...problem} text={text} />
   else if (empty)
-    body = loading ? <Skeleton text={text} /> : <p className="tc-state">{text.empty}</p>
+    body = loading ? (
+      <Skeleton text={text}>{placeholder}</Skeleton>
+    ) : (
+      <p className="tc-state">{text.empty}</p>
+    )
   else if (asTable && table) body = <DataTable {...table()} label={title ?? type} />
   else if (!plotRef) body = children
   else {
@@ -132,13 +139,17 @@ export function Frame({
   )
 }
 
-function Skeleton({ text }: { text: ChartText }): ReactElement {
+function Skeleton({ text, children }: { text: ChartText; children: ReactNode }): ReactElement {
   return (
     <div className="tc-skeleton" role="status" aria-label={text.loading}>
-      <i />
-      <i />
-      <i />
-      <i />
+      {children ?? (
+        <div className="tc-lines">
+          <i />
+          <i />
+          <i />
+          <i />
+        </div>
+      )}
     </div>
   )
 }

@@ -41,8 +41,8 @@ export function Legend({
   const hidden = series.length - shown.length
   return (
     <ul className="tc-legend">
-      {shown.map(({ name, swatch }) => (
-        <li key={name}>
+      {shown.map(({ name, swatch }, index) => (
+        <li key={index}>
           <button
             type="button"
             className="tc-key"

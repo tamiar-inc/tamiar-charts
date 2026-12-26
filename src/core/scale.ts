@@ -15,7 +15,7 @@ const durationSteps = [1, 2, 5, 10, 15, 30]
   .concat([1, 2, 3, 6, 12].map((n) => n * 3600))
   .sort((a, b) => a - b)
 
-function niceStep(low: number, high: number, count: number, format: ValueFormat): number {
+export function niceStep(low: number, high: number, count: number, format: ValueFormat): number {
   const step = tickStep(low, high, count)
   if (format !== 'duration' || step < 1) return step
   const wanted = (high - low) / count

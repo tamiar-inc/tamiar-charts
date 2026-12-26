@@ -1,4 +1,5 @@
 import { max } from 'd3-array'
+import { drawnColor } from './color.ts'
 import { createFormatter, createXFormatter, type Formatter } from './format.ts'
 import type { SeriesOptions, Value } from './read.ts'
 import type { ChartText } from './text.ts'
@@ -89,7 +90,7 @@ export function createSeriesModel(
     })
     return {
       name: item.name,
-      color: typeof color === 'string' ? color : paletteColor(slot),
+      color: typeof color === 'string' ? drawnColor(color) : paletteColor(slot),
       slot,
       values,
       previous: item.previous ? pick(item.previous) : null,

@@ -132,8 +132,8 @@ function SeriesView({
   const showLegend = options.legend ?? items.length > named
   const summary = summarize(model, text)
   const notes = [
-    ...(layout?.scale?.truncated
-      ? [text.axisStart(model.format.short(layout.scale.domain[0]))]
+    ...(layout?.tear
+      ? [(layout.tear.below ? text.axisStart : text.axisEnd)(layout.tear.label)]
       : []),
     ...(layout?.references.flatMap(({ text: place, note }) => (place ? [] : [`${note}.`])) ?? []),
     ...(layout
@@ -273,7 +273,7 @@ function Highlight({
         return (
           span && (
             <circle
-              key={series.name}
+              key={order}
               className="tc-dot"
               cx={middle}
               cy={layout.value(span[1])}

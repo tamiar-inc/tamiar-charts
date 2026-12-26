@@ -4,7 +4,7 @@ import { DataLabel } from './data-label.tsx'
 
 /** Lines across the plot at each value tick. */
 export function Grid({ layout }: { layout: SeriesLayout }): ReactElement {
-  const { plot, horizontal, scale, valueTicks, value } = layout
+  const { plot, horizontal, scale, tear, valueTicks, value } = layout
   const line = (at: number) =>
     horizontal
       ? `M${at} ${plot.y}V${plot.y + plot.height}`
@@ -15,20 +15,19 @@ export function Grid({ layout }: { layout: SeriesLayout }): ReactElement {
       <path className="tc-grid" d={rows.map((y) => `M${plot.x} ${y}h${plot.width}`).join('')} />
     )
   }
-  const base = scale.truncated ? scale.domain[0] : 0
   return (
     <>
       <path className="tc-grid" d={valueTicks.map(({ at }) => line(at)).join('')} />
-      {scale.truncated ? (
-        <path className="tc-baseline" d={zigzag(plot.x, value(base), plot.width)} />
+      {tear ? (
+        <path className="tc-baseline" d={zigzag(plot.x, tear.at, plot.width)} />
       ) : (
-        <path className="tc-baseline" d={line(value(base))} />
+        <path className="tc-baseline" d={line(value(0))} />
       )}
     </>
   )
 }
 
-/** A torn edge: the axis goes on below, down to zero. */
+/** A torn edge: the axis goes on beyond it, to zero. */
 function zigzag(x: number, y: number, width: number): string {
   const teeth = Math.max(1, Math.round(width / 10))
   const step = width / teeth / 2

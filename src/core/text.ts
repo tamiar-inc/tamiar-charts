@@ -17,6 +17,8 @@ export type ChartText = {
   types: Record<'line' | 'area' | 'bar' | 'slope' | 'number', string>
   more: (count: number) => string
   axisStart: (value: string) => string
+  /** For an axis that ends below 0. */
+  axisEnd: (value: string) => string
   partial: (name: string, count: number, expected: number) => string
   missingInTotal: string
   /** One sentence per series for screen readers. */
@@ -52,6 +54,7 @@ export const defaultText: ChartText = {
   },
   more: (count) => `${count} more`,
   axisStart: (value) => `The axis starts at ${value}, not at 0.`,
+  axisEnd: (value) => `The axis ends at ${value}, not at 0.`,
   partial: (name, count, expected) => `${name} has ${count} of ${expected} values.`,
   missingInTotal: 'Totals leave out missing values.',
   summary: ({ name, first, last, low, high }) =>

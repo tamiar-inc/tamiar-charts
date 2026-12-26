@@ -32,10 +32,10 @@ export function LineMarks({ model, layout, emphasis }: MarksProps): ReactElement
 
   return (
     <>
-      {model.series.map((series) => {
+      {model.series.map((series, order) => {
         const ends = series.spans.map((span) => span && span[1])
         return (
-          <SeriesGroup key={series.name} series={series} emphasis={emphasis}>
+          <SeriesGroup key={order} series={series} emphasis={emphasis}>
             {series.previous && (
               <path className="tc-previous" d={path(series.previous) ?? ''} stroke={series.color} />
             )}
@@ -106,8 +106,8 @@ export function AreaMarks({ model, layout, emphasis }: MarksProps): ReactElement
   const fill = options.stacked ? 'tc-area tc-stacked' : 'tc-area'
   return (
     <>
-      {model.series.map((series) => (
-        <SeriesGroup key={series.name} series={series} emphasis={emphasis}>
+      {model.series.map((series, order) => (
+        <SeriesGroup key={order} series={series} emphasis={emphasis}>
           <path
             className={fill}
             d={shape(series.spans.slice(0, firstIncomplete)) ?? ''}

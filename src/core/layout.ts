@@ -1,9 +1,8 @@
-import { tickStep } from 'd3-array'
 import { areYears, createFormatter } from './format.ts'
 import { categoryTicks, dateTicks, numberTicks, type Tick } from './ticks.ts'
 import { DAY, monthIndex } from './date.ts'
 import { type Measure, truncate } from './measure.ts'
-import { seriesScale, type ValueScale } from './scale.ts'
+import { niceStep, seriesScale, type ValueScale } from './scale.ts'
 import type { SeriesModel } from './series.ts'
 import type { ResolvedX } from './x.ts'
 
@@ -35,6 +34,8 @@ export type SeriesLayout = {
   at: number[]
   slot: number
   scale: ValueScale | null
+  /** The end of a truncated axis that is closer to zero. */
+  tear: { at: number; label: string; below: boolean } | null
   /** Pixel of a value along the value axis. */
   value: (value: number) => number
   valueTicks: Tick[]
@@ -175,14 +176,14 @@ export function layoutSeries(
   /** Round numbers between the first and the last x. */
   function scaleTicks(): Tick[] {
     if (range === 0) return numberTicks(along, names, xLength, measure)
+    const xFormat = options.xFormat && options.xFormat !== 'date' ? options.xFormat : 'number'
     const step = Math.max(
       resolved.at.every(Number.isInteger) ? 1 : 0,
-      tickStep(first, first + range, Math.max(2, xLength / 80)),
+      niceStep(first, first + range, Math.max(2, xLength / 80), xFormat),
     )
     const from = Math.ceil(first / step - 1e-9)
     const to = Math.floor((first + range) / step + 1e-9)
     const ticks = Array.from({ length: to - from + 1 }, (_, index) => (from + index) * step)
-    const xFormat = options.xFormat && options.xFormat !== 'date' ? options.xFormat : 'number'
     const label = areYears(options.x)
       ? String
       : createFormatter(xFormat, locale).ticks(
@@ -284,12 +285,17 @@ export function layoutSeries(
     at,
     slot,
     scale,
+    tear: scale?.truncated
+      ? low > 0
+        ? { at: value(low), label: valueLabels[0]!, below: true }
+        : { at: value(high), label: valueLabels.at(-1)!, below: false }
+      : null,
     value,
     valueTicks: direct ? [] : valueTicks,
     topLabel: truncate(topLabel ?? '', width, measure),
     bottomLabel: truncate(bottomLabel ?? '', width, measure),
     xTicks,
-    references: scale ? layoutReferences(model, plot, at, value, measure) : [],
+    references: scale ? layoutReferences(model, plot, at, value, dataLabels, measure) : [],
     dataLabels,
   }
 }
@@ -299,11 +305,16 @@ function layoutReferences(
   plot: Rect,
   pixels: number[],
   value: (value: number) => number,
+  dataLabels: DataLabelMark[],
   measure: Measure,
 ): ReferenceMark[] {
-  const taken: { start: number; end: number; y: number }[] = []
+  const taken = dataLabels.map(({ x, y, anchor, label }) => {
+    const size = measure(label)
+    const start = anchor === 'start' ? x : anchor === 'end' ? x - size : x - size / 2
+    return { start, end: start + size, y }
+  })
   /** Slides a label left past the others on its line; null when it would leave the plot. */
-  const free = (wanted: number, y: number, size: number): number | null => {
+  const free = (wanted: number, y: number, size: number, least: number): number | null => {
     let end = wanted
     for (const other of taken.toSorted((a, b) => b.end - a.end)) {
       const sameLine = Math.abs(other.y - y) < LINE_HEIGHT - 2
@@ -311,7 +322,7 @@ function layoutReferences(
         end = other.start - LABEL_GAP
       }
     }
-    if (end - size < plot.x) return null
+    if (end < least || end - size < plot.x) return null
     taken.push({ start: end - size, end, y })
     return end
   }
@@ -328,7 +339,8 @@ function layoutReferences(
     const upright = (position !== null) !== options.horizontal
     const y = (upright ? plot.y : at) - 5
     const end = upright ? Math.min(Math.max(at + size / 2, plot.x + size), right) : right
-    const x = free(end, y, size)
+    // A label on top of its line has to stay there.
+    const x = free(end, y, size, upright ? at - LABEL_GAP : 0)
     const note = position === null ? label : `${label} ${formatX(reference.x!)}`
     return [{ upright, at, label, text: x === null ? null : { x, y }, note }]
   })

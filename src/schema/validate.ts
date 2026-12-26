@@ -13,10 +13,11 @@ export function validate(input: unknown): Validation {
   if (!result.success) {
     const type = (given as { type?: unknown } | null)?.type
     const known = typeof type === 'string' && type in specSchemas ? (type as ChartType) : null
-    return {
-      ok: false,
-      errors: result.error.issues.flatMap((issue) => explain(issue, given, known)),
-    }
+    const found = known ? readAny(known, given as Props) : []
+    const errors = result.error.issues.flatMap((issue) => explain(issue, given, known, found))
+    // Several parts of one item can lead to the same advice.
+    const paths = errors.map((error) => error.path)
+    return { ok: false, errors: errors.filter((error, at) => paths.indexOf(error.path) === at) }
   }
   const spec = result.data
   const errors =
@@ -25,6 +26,9 @@ export function validate(input: unknown): Validation {
       : checkExact(spec)
   return errors.length > 0 ? { ok: false, errors } : { ok: true, spec }
 }
+
+const readAny = (type: ChartType, props: Props): Issue[] =>
+  (type === 'number' ? readNumber(props) : readSeries(type, props)).issues
 
 /** Models write null for props they leave out; only the value of a number may be null. */
 function withoutNulls(input: unknown, top = true): unknown {
@@ -98,85 +102,71 @@ const pathOf = (path: readonly PropertyKey[]): string =>
     '',
   )
 
-function explain(issue: z.core.$ZodIssue, input: unknown, type: ChartType | null): Issue[] {
+/** What to give for a prop that is needed but missing. */
+const needed: Record<string, string> = {
+  x: 'Give an array of strings or numbers.',
+  series: 'Give an array of {name, values}.',
+  name: 'Give every series a name, as a string.',
+  values: 'Give one number per x, and null where there is no data.',
+  value: 'Give a number, or null if there is no value.',
+}
+
+function explain(
+  issue: z.core.$ZodIssue,
+  input: unknown,
+  type: ChartType | null,
+  found: Issue[],
+): Issue[] {
   const path = pathOf(issue.path)
+  const top = issue.path.length === 0
+  if (issue.code === 'unrecognized_keys') {
+    return issue.keys.map((key) => {
+      const props = top && type ? Object.keys(specSchemas[type].shape) : []
+      const free = props.filter((other) => !(other in (input as object)))
+      const close = free.find((other) => isClose(key, other))
+      return {
+        path: pathOf([...issue.path, key]),
+        message: `${key} is not a prop of ${top ? type : path}`,
+        fix: close ? `Did you mean ${close}?` : 'Remove it.',
+      }
+    })
+  }
+  if (top) {
+    const fix = 'Pass an object such as {"type": "line", "x": [], "series": []}.'
+    return [{ path, message: 'The spec is not an object', fix }]
+  }
+
   const value = issue.path.reduce<unknown>(
     (parent, key) => (parent as Record<PropertyKey, unknown> | null | undefined)?.[key],
     input,
   )
-  const name = path || 'The spec'
-  const found = value === undefined ? 'missing' : (JSON.stringify(value)?.slice(0, 60) ?? 'invalid')
-  const message = `${name} is ${found}`
-
-  if (issue.path[0] === 'colors') return [{ path, message, fix: unionFix(issue.path) }]
-  switch (issue.code) {
-    case 'unrecognized_keys':
-      return issue.keys.map((key) => {
-        const known = issue.path.length === 0 && type ? Object.keys(specSchemas[type].shape) : []
-        const close = known.find((other) => isClose(key, other))
-        return {
-          path: pathOf([...issue.path, key]),
-          message: `${key} is not a prop${issue.path.length === 0 && type ? ` of ${type}` : ` of ${name}`}`,
-          fix: close ? `Did you mean ${close}?` : 'Remove it.',
-        }
-      })
-    case 'invalid_union':
-      if (issue.path.at(-1) === 'type') {
-        const types = Object.keys(specSchemas)
-        const close = types.find((other) => typeof value === 'string' && value.includes(other))
-        return [
-          {
-            path,
-            message,
-            fix: `Use one of ${types.join(', ')}${close ? `, probably ${close}` : ''}.`,
-          },
-        ]
-      }
-      return [{ path, message, fix: unionFix(issue.path) }]
-    case 'invalid_type':
-      return [{ path, message, fix: typeFix(issue.expected, value, issue.path) }]
-    case 'too_small':
-      return [{ path, message, fix: `Use at least ${issue.minimum}.` }]
-    case 'too_big':
-      return [{ path, message, fix: `Use at most ${issue.maximum}.` }]
-    default:
-      return [{ path, message, fix: unionFix(issue.path) }]
+  const message = `${path} is ${JSON.stringify(value)?.slice(0, 60) ?? 'missing'}`
+  if (path === 'type') {
+    const types = Object.keys(specSchemas)
+    const close = types.find(
+      (other) => typeof value === 'string' && value.toLowerCase().includes(other),
+    )
+    return [
+      {
+        path,
+        message,
+        fix: `Use one of ${types.join(', ')}${close ? `, probably ${close}` : ''}.`,
+      },
+    ]
   }
-}
-
-function unionFix(path: readonly PropertyKey[]): string {
-  switch (path[0]) {
-    case 'format':
-    case 'xFormat':
-      return `Use number, compact, percent, duration, currency:USD (any ISO 4217 code)${path[0] === 'xFormat' ? ' or date' : ''}.`
-    case 'colors':
-      return 'Use {"series name": color} with a palette color 1 to 8 or a CSS color.'
-    default:
-      return 'Use a string or a number.'
+  // Charts say the same about their props when they draw.
+  for (let length = issue.path.length; length > 0; length--) {
+    const same = found.find((other) => other.path === pathOf(issue.path.slice(0, length)))
+    if (same) return [same]
   }
+  if (issue.code === 'too_small') return [{ path, message, fix: `Use at least ${issue.minimum}.` }]
+  if (issue.code === 'too_big') return [{ path, message, fix: `Use at most ${issue.maximum}.` }]
+  return [{ path, message, fix: needed[String(issue.path.at(-1))] ?? issue.message }]
 }
 
-const articles: Record<string, string> = {
-  array: 'an array',
-  object: 'an object',
-  int: 'a whole number',
-  record: 'an object',
-}
-
-function typeFix(expected: string, value: unknown, path: readonly PropertyKey[]): string {
-  if (expected === 'number') {
-    const parsed = typeof value === 'string' ? Number(value) : Number.NaN
-    if (Number.isFinite(parsed) && value !== '')
-      return `Write the number without quotes: ${parsed}.`
-    const nullable = path.includes('values') || path.includes('previous') || path[0] === 'trend'
-    return nullable ? 'Use a number, or null where there is no data.' : 'Use a number.'
-  }
-  if (path.length === 0) return 'Pass an object such as {"type": "line", "x": [], "series": []}.'
-  return `Use ${articles[expected] ?? `a ${expected}`}.`
-}
-
-/** Same letters but for case, or one or two edits apart. */
+/** Same letters but for case, or up to two edits apart if long enough to tell. */
 function isClose(a: string, b: string): boolean {
+  if (a.length < 4) return a.toLowerCase() === b.toLowerCase()
   let row = Array.from({ length: b.length + 1 }, (_, index) => index)
   for (let i = 1; i <= a.length; i++) {
     const next = [i]

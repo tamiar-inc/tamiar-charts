@@ -21,7 +21,7 @@ export function BarMarks({ model, layout, emphasis }: MarksProps): ReactElement 
   return (
     <>
       {series.map((item, order) => (
-        <SeriesGroup key={item.name} series={item} emphasis={emphasis}>
+        <SeriesGroup key={order} series={item} emphasis={emphasis}>
           {item.values.map((value, index) => {
             const box = markBox(model, layout, order, index)
             if (!box || value === null) return null

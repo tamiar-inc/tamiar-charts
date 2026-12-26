@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import { colorPattern } from '../core/color.ts'
 
 const valueFormat = z
   .union([
@@ -13,9 +14,11 @@ const xFormat = z
 
 const values = z.array(z.number().nullable())
 
-/** Options of every type. */
+/** First, so that a streamed chart has its title before its data. */
+const title = z.string().optional()
+
+/** The other options of every type. */
 const shared = {
-  title: z.string().optional(),
   description: z.string().optional().describe('One sentence under the title'),
   format: valueFormat.optional(),
   footnote: z.string().optional().describe('Source or caveat, under the chart'),
@@ -29,6 +32,7 @@ const x = z
 const compareLabel = z.string().optional().describe('What previous is, e.g. Last month')
 
 const series = {
+  title,
   x,
   series: z.array(
     z.strictObject({
@@ -43,9 +47,9 @@ const series = {
   yLabel: z.string().optional(),
   legend: z.boolean().optional().describe('Default: shown when there is more than one key'),
   colors: z
-    .record(z.string(), z.union([z.int().min(1).max(8), z.string()]))
+    .record(z.string(), z.union([z.int().min(1).max(8), z.string().regex(colorPattern)]))
     .optional()
-    .describe('By series name: a palette color 1 to 8, or a CSS color'),
+    .describe('By series name: a palette color 1 to 8, a hex color, or var(--name)'),
   references: z
     .array(
       z.strictObject({
@@ -92,6 +96,7 @@ export const specSchemas = {
   number: z
     .strictObject({
       type: z.literal('number'),
+      title,
       value: z.number().nullable(),
       ...shared,
       previous: z
