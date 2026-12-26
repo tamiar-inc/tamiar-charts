@@ -10,6 +10,6 @@ export function isSame(a: unknown, b: unknown, depth = SPEC_DEPTH): boolean {
   const keys = Object.keys(from!)
   return (
     keys.length === Object.keys(to!).length &&
-    keys.every((key) => isSame(from![key], to![key], depth - 1))
+    keys.every((key) => Object.hasOwn(to!, key) && isSame(from![key], to![key], depth - 1))
   )
 }
