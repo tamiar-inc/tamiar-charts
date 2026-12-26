@@ -1,5 +1,6 @@
-import { expect, type Locator, type Page, test } from '@playwright/test'
+import { chromium, expect, type Locator, type Page, test } from '@playwright/test'
 import type { ChartSpec } from '../src/schema/index.ts'
+import { readPrinted } from './printed.ts'
 
 const BLUE = [25, 113, 173]
 const DARK_BLUE = [106, 187, 255]
@@ -263,10 +264,77 @@ test('printing paints every chart, in more detail', async ({ page }) => {
     }),
   )
   await page.pdf()
-  await expect(page.locator('body')).toHaveAttribute('data-printed', 'true 3')
+  await expect(page.locator('body')).toHaveAttribute('data-printed', 'true 4')
   const ratio = () => last.evaluate((node: HTMLCanvasElement) => node.width / node.clientWidth)
   await expect.poll(ratio).toBe(1)
 })
+
+test('paper has its own colors, and every mark at its label', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await open(page, {
+    type: 'line',
+    x: [0, 10],
+    series: [{ name: 's', values: [0, 8] }],
+    references: [{ label: 'Goal', value: 6 }],
+  })
+  await page.addStyleTag({ content: ':root { color-scheme: light dark !important }' })
+  const surface = (await page.locator('.tc-surface').boundingBox())!
+  const { boxes, texts } = readPrinted(await page.pdf({ printBackground: true, width: '1300px' }))
+  const lines = (color: string) =>
+    boxes.filter((box) => box.color === color && box.width > 300 && box.height < 2)
+  // Light gray and nearly black, as in the light theme.
+  const grid = lines('.8941 .8941 .9059')
+  const [goal] = lines('.0941 .0941 .1059')
+  expect(grid.length).toBeGreaterThan(3)
+  for (const { x, y, width, height } of grid) {
+    // A tick label stands 4 pixels under its line.
+    const label = texts.find((text) => text.x < x && Math.abs(text.y - 4 - y - height / 2) < 0.6)
+    expect(label, `a label at ${y}`).toBeDefined()
+    expect(x + width).toBeCloseTo(surface.x + surface.width - 10, 0)
+  }
+  expect(goal).toBeDefined()
+})
+
+// A true scale of the display: an emulated one rounds elements to pixels of the page.
+for (const ratio of [1.25, 1.5]) {
+  test(`lines are sharp on a display of scale ${ratio}, wherever the chart starts`, async () => {
+    const browser = await chromium.launch({ args: [`--force-device-scale-factor=${ratio}`] })
+    const page = await browser.newPage({
+      baseURL: 'http://localhost:5199',
+      viewport: null,
+      deviceScaleFactor: undefined,
+    })
+    await open(page, {
+      type: 'line',
+      x: ['a', 'b'],
+      series: [{ name: 's', values: [0, 0] }],
+      references: [{ label: 'Goal', value: 6 }],
+    })
+    expect(await page.evaluate(() => devicePixelRatio)).toBeCloseTo(ratio)
+    for (const shift of [0, 0.3, 0.5, 0.8]) {
+      await page.evaluate((padding) => (document.body.style.padding = `${padding}px`), 16 + shift)
+      const [from, to] = [await middle(page, '6'), await middle(page, '0')]
+      const picture = (await page.screenshot()).toString('base64')
+      const column = await page.evaluate(
+        async ([source, x, top, bottom]) => {
+          const image = new Image()
+          image.src = `data:image/png;base64,${source}`
+          await image.decode()
+          const canvas = document.createElement('canvas')
+          const height = Math.round(Number(bottom) - Number(top))
+          canvas.height = height
+          const context = canvas.getContext('2d')!
+          context.drawImage(image, -Math.round(Number(x)), -Math.round(Number(top)))
+          return [...context.getImageData(0, 0, 1, height).data].filter((_, at) => at % 4 === 0)
+        },
+        [picture, (from.x + 40) * ratio, (from.y - 6) * ratio, (to.y - 6) * ratio] as const,
+      )
+      // White, the grid and the goal, and nothing in between.
+      expect([...new Set(column)].toSorted((a, b) => a - b)).toEqual([24, 228, 255])
+    }
+    await browser.close()
+  })
+}
 
 test('a tall chart is drawn to its end', async ({ page }) => {
   const count = 300

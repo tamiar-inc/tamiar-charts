@@ -12,7 +12,12 @@ function subscribe(notify: () => void): () => void {
     notify()
   }
   follow()
-  return () => query.removeEventListener('change', change)
+  // In WebKit, zoom changes the ratio but not the query.
+  window.addEventListener('resize', notify)
+  return () => {
+    query.removeEventListener('change', change)
+    window.removeEventListener('resize', notify)
+  }
 }
 
 /** Follows zoom and moves to another screen. */

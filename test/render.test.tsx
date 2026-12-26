@@ -306,6 +306,15 @@ test('paints once per change of the data, and not for the pointer', async () => 
   expect(painted()).not.toEqual([])
 })
 
+test('follows a pixel ratio that only a resize tells of', async () => {
+  await render(<LineChart {...basic} />)
+  const width = () => container.querySelector('canvas')!.width
+  expect(width()).toBe(500)
+  vi.stubGlobal('devicePixelRatio', 2.5)
+  await act(async () => window.dispatchEvent(new Event('resize')))
+  expect(width()).toBe(1250)
+})
+
 test('a chart off the screen is painted when it comes near, or for print', async () => {
   let arrive = () => {}
   vi.stubGlobal(
@@ -328,7 +337,7 @@ test('a chart off the screen is painted when it comes near, or for print', async
   expect(painted()).not.toEqual([])
   window.dispatchEvent(new Event('beforeprint'))
   const width = () => container.querySelector('canvas')!.width
-  expect([painted().length > 0, width()]).toEqual([true, 1500])
+  expect([painted().length > 0, width()]).toEqual([true, 2000])
   window.dispatchEvent(new Event('afterprint'))
   expect([painted().length > 0, width()]).toEqual([true, 500])
 })

@@ -12,10 +12,10 @@ import { usePixelRatio } from './use-pixel-ratio.ts'
 import { whenNear } from './when-near.ts'
 
 /** Browsers limit the size of a canvas, so a tall plot has several. */
-const TILE_HEIGHT = 2048
+const TILE_HEIGHT = 1024
 
-/** Paper shows more detail than most screens. */
-const PRINT_RATIO = 3
+/** More detail than on most screens. A power of two, as Chrome misplaces others on paper. */
+const PRINT_RATIO = 4
 
 type CanvasProps = {
   width: number
@@ -89,8 +89,6 @@ function Tile({
 }): ReactElement {
   const canvas = useRef<HTMLCanvasElement>(null)
   const ratio = usePixelRatio()
-  // Whole pixels of the screen, so that the browser does not scale the picture.
-  const place = (edge: number) => Math.round(edge * ratio) / ratio
 
   useLayoutEffect(() => {
     const node = canvas.current!
@@ -99,6 +97,10 @@ function Tile({
       // Also clears it.
       node.width = Math.ceil(width * scale)
       node.height = Math.round(bottom * scale) - offset
+      // Whole pixels of the screen, so that the browser does not scale the picture.
+      node.style.top = `${offset / scale}px`
+      node.style.width = `${node.width / scale}px`
+      node.style.height = `${node.height / scale}px`
       const context = node.getContext('2d')
       if (!context) return
       const colors = readColors(swatches.current!)
@@ -106,15 +108,20 @@ function Tile({
       paint(context, marks, { ratio: scale, offset, emphasis, resolve })
     }
     const drawForScreen = () => draw(ratio)
-    const drawForPrint = () => draw(Math.max(ratio, PRINT_RATIO))
+    const drawForPrint = () => draw(PRINT_RATIO)
+    // Chrome has the colors of the paper only when this changes, after beforeprint.
+    const print = matchMedia('print')
+    const followPrint = () => (print.matches ? drawForPrint() : drawForScreen())
 
     const stopWaiting = whenNear(node, drawForScreen)
     node.addEventListener('contextrestored', drawForScreen)
+    print.addEventListener('change', followPrint)
     window.addEventListener('beforeprint', drawForPrint)
     window.addEventListener('afterprint', drawForScreen)
     return () => {
       stopWaiting()
       node.removeEventListener('contextrestored', drawForScreen)
+      print.removeEventListener('change', followPrint)
       window.removeEventListener('beforeprint', drawForPrint)
       window.removeEventListener('afterprint', drawForScreen)
     }
@@ -125,11 +132,7 @@ function Tile({
       ref={canvas}
       className="tc-canvas"
       aria-hidden="true"
-      style={{
-        top: place(top),
-        width: Math.ceil(width * ratio) / ratio,
-        height: place(bottom) - place(top),
-      }}
+      style={{ top, width, height: bottom - top }}
     />
   )
 }
