@@ -62,7 +62,7 @@ Only for React, not part of the spec: `loading`, `error`, `locale`, `actions`, `
 
 ## Loading and streaming
 
-With `loading`, a chart without data is a placeholder of the final height, and incomplete props draw what has arrived. A number is as high as its content: give it a `height` to keep room for a trend. A last value that may still be cut off, e.g. 12 of 1200, waits for the next one. Nothing incomplete is an error until `loading` ends. `error` shows a message in place of the chart.
+With `loading`, a chart without data is a placeholder of the final height, and incomplete props draw what has arrived. A number is as high as its content: give it a `height` to keep room for a trend. The end of the last prop may still be cut off, e.g. 12 of 1200, so it waits for what follows, unless the chart showed the same before; pass props in the order they arrive. Nothing incomplete is an error until `loading` ends. `error` shows a message in place of the chart.
 
 ## Specs from a model
 

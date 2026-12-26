@@ -2,7 +2,6 @@ import { colorPattern } from './color.ts'
 import type { ValueFormat, XFormat } from './format.ts'
 import type { Issue, Report } from './issue.ts'
 import type { XValue } from './x.ts'
-import { parseDate } from './date.ts'
 import { resolveX } from './x.ts'
 
 /*
@@ -146,22 +145,62 @@ export const readFrame = (props: Props): FrameOptions => createReader(props).fra
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-/** Whether a date at the end is written shorter or longer than the first. */
-const endsOddly = (x: XValue[]): boolean => {
-  const [first, last] = [x[0], x.at(-1)]
-  return (
-    typeof first === 'string' &&
-    typeof last === 'string' &&
-    last.length !== first.length &&
-    parseDate(first) !== null
-  )
+/** The least a chart can be read at. */
+export const MIN_HEIGHT = 80
+
+const reactProps = new Set(['loading', 'error', 'locale', 'actions', 'className', 'onSelect'])
+
+/** Texts that may be shown while they grow. */
+const growing = new Set([
+  'title',
+  'description',
+  'footnote',
+  'name',
+  'label',
+  'xLabel',
+  'yLabel',
+  'compareLabel',
+])
+
+const child = (parent: unknown, key: string | number): unknown =>
+  (parent as Record<string | number, unknown> | null | undefined)?.[key]
+
+/** Takes off the last number or word, which may be cut off, unless `settled` has the same there. */
+function withoutEnd(value: unknown, settled: unknown, key = ''): unknown {
+  if (value === settled || value === null || typeof value === 'boolean') return value
+  if (typeof value === 'string' && growing.has(key)) return value
+  if (Array.isArray(value)) {
+    const last = value.length - 1
+    const end = withoutEnd(value[last], child(settled, last))
+    return end === undefined ? value.slice(0, -1) : [...value.slice(0, -1), end]
+  }
+  if (!isObject(value)) return undefined
+  const last = Object.keys(value).findLast((name) => value[name] !== undefined)
+  if (last === undefined) return value
+  const { [last]: item, ...rest } = value
+  const end = withoutEnd(item, child(settled, last), last)
+  return end === undefined ? rest : { ...rest, [last]: end }
 }
 
-export function readSeries(type: SeriesType, props: Props, loading = false): Read<SeriesOptions> {
+/** The props without the end of the one that is still arriving, e.g. 12 of 1200. */
+const withoutCutEnd = (props: Props, settled: Props): Props =>
+  withoutEnd(
+    Object.fromEntries(Object.entries(props).filter(([key]) => !reactProps.has(key))),
+    settled,
+  ) as Props
+
+/** `settled`: props known to be complete, e.g. of the chart before it loads again. */
+export function readSeries(
+  type: SeriesType,
+  given: Props,
+  loading = false,
+  settled: Props = {},
+): Read<SeriesOptions> {
+  const props = loading ? withoutCutEnd(given, settled) : given
   const read = createReader(props)
   const { report } = read
 
-  let x = read.xValues()
+  const x = read.xValues()
   const series: SeriesInput[] = []
   read.list(props.series, 'series', '{name, values}').forEach((item, index) => {
     const path = `series[${index}]`
@@ -186,20 +225,6 @@ export function readSeries(type: SeriesType, props: Props, loading = false): Rea
       ...(previous.length > 0 && { previous }),
     })
   })
-  if (loading) {
-    // The last item may be cut off, e.g. 12 of 1200 or 2026-01 of 2026-01-31.
-    if (
-      series.length === 0 ||
-      series.some((item) => item.values.length > x.length) ||
-      endsOddly(x)
-    ) {
-      x = x.slice(0, -1)
-    }
-    for (const item of series) {
-      if (item.values.length < x.length) item.values.pop()
-      if (item.previous && item.previous.length < x.length) item.previous.pop()
-    }
-  }
 
   const colors: Record<string, XValue> = {}
   if (isObject(props.colors)) {
@@ -318,40 +343,27 @@ function checkSeries(options: SeriesOptions, report: Report): void {
   })
 }
 
-const reactProps = new Set(['loading', 'error', 'locale', 'actions', 'className', 'onSelect'])
-
-/**
- * While loading, the last prop may be cut off, e.g. 12 of 1200, and is held back unless it is
- * what the finished chart showed before.
- */
 export function readNumber(
-  props: Props,
+  given: Props,
   loading = false,
-  finished: Props | null = null,
+  settled: Props = {},
 ): Read<NumberOptions> {
+  const props = loading ? withoutCutEnd(given, settled) : given
   const read = createReader(props)
-  const last = Object.keys(props).findLast(
-    (key) => props[key] !== undefined && !reactProps.has(key),
-  )
-  const isCut = (key: string, now: unknown, before: unknown) =>
-    loading && key === last && now !== before
-
-  const value =
-    props.value === undefined
-      ? undefined
-      : read.number(props.value, 'value', 'Use a finite number, or null if there is no value.')
-  const previous = read.number(props.previous, 'previous', 'Use a finite number, or leave it out.')
   const trend = read.values(props.trend, 'trend')
-  if (isCut('trend', trend.at(-1), (finished?.trend as unknown[] | undefined)?.[trend.length - 1]))
-    trend.pop()
+  const x = read.xValues()
   const options: NumberOptions = {
     frame: read.frame(),
-    value: isCut('value', value, finished?.value) ? undefined : value,
-    previous: isCut('previous', previous, finished?.previous) ? null : previous,
+    value:
+      props.value === undefined
+        ? undefined
+        : read.number(props.value, 'value', 'Use a finite number, or null if there is no value.'),
+    previous: read.number(props.previous, 'previous', 'Use a finite number, or leave it out.'),
     compareLabel: read.text('compareLabel'),
     format: read.format('format') ?? 'number',
     trend,
-    x: read.xValues(),
+    // An x that is still arriving would hide the rest of the trend.
+    x: loading && x.length < trend.length ? [] : x,
     xFormat: read.xFormat(),
   }
   return { options, issues: loading ? [] : read.issues }

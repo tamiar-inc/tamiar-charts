@@ -158,9 +158,17 @@ test('times that differ by less than a second are different', () => {
   expect(validate({ ...line, x })).toMatchObject({ ok: true })
 })
 
-test('the title comes first, before the data', () => {
+test('what decides the look of a chart comes before its data', () => {
+  const look = ['format', 'height', 'xFormat', 'incomplete', 'stacked', 'horizontal', 'cumulative']
   for (const type of Object.keys(stories) as ChartType[]) {
     const { properties } = jsonSchema(type) as { properties: object }
-    expect(Object.keys(properties).slice(0, 2)).toEqual(['type', 'title'])
+    const keys = Object.keys(properties)
+    const data = keys.indexOf(type === 'number' ? 'value' : 'x')
+    expect(keys.slice(0, 2)).toEqual(['type', 'title'])
+    for (const key of look) {
+      // The x of a number only names the points of its trend.
+      if (type === 'number' && key === 'xFormat') continue
+      expect(keys.indexOf(key), `${type}: ${key}`).toBeLessThan(data)
+    }
   }
 })

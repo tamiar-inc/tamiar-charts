@@ -1,5 +1,5 @@
 import { extent } from 'd3-array'
-import { type ReactElement, useMemo, useState } from 'react'
+import { type ReactElement, useMemo } from 'react'
 import { describeMark, tabulate } from '../core/describe.ts'
 import { createFormatter, formatChange } from '../core/format.ts'
 import { type Active, findMark, moveMark } from '../core/geometry.ts'
@@ -14,14 +14,16 @@ import { useChartConfig } from '../parts/provider.tsx'
 import { type Size, useSize } from '../parts/use-size.ts'
 import type { NumberSpec } from '../schema/specs.ts'
 import { LineMarks } from './line-marks.tsx'
+import { useSettled } from './use-settled.ts'
 
 export type NumberChartProps = Omit<NumberSpec, 'type'> & ChartExtras
 
 export function NumberChart(props: NumberChartProps): ReactElement {
   const config = useChartConfig(props.locale)
+  const settled = useSettled(props)
   return (
     <Guard type="number" props={props} text={config.text}>
-      <NumberBody props={props} {...config} />
+      <NumberBody props={props} settled={settled} {...config} />
     </Guard>
   )
 }
@@ -44,17 +46,17 @@ const trendOptions = ({ frame, trend, x, xFormat, format }: NumberOptions): Seri
 
 function NumberBody({
   props,
+  settled,
   locale,
   text,
 }: {
   props: ChartExtras
+  settled: Props
   locale: string
   text: ChartText
 }): ReactElement {
   const loading = props.loading === true
-  const [finished, setFinished] = useState<ChartExtras | null>(null)
-  if (!loading && finished !== props) setFinished(props)
-  const { options, issues } = readNumber(props as Props, loading, finished as Props | null)
+  const { options, issues } = readNumber(props as Props, loading, settled)
   const { value, previous, format } = options
   const { full } = createFormatter(format, locale)
   const shown = value == null ? null : full(value)

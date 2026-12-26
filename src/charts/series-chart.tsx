@@ -22,6 +22,7 @@ import { Plot } from '../parts/plot.tsx'
 import { useChartConfig } from '../parts/provider.tsx'
 import { useSize } from '../parts/use-size.ts'
 import type { MarksProps } from './line-marks.tsx'
+import { useSettled } from './use-settled.ts'
 
 export type Selection = { x: XValue; series: string; value: number | null }
 
@@ -49,9 +50,10 @@ type SeriesChartProps = {
 /** Line, area, bar and slope are this chart with different marks. */
 export function SeriesChart({ type, Marks, props }: SeriesChartProps): ReactElement {
   const config = useChartConfig(props.locale)
+  const settled = useSettled(props)
   return (
     <Guard type={type} props={props} text={config.text} defaultHeight={DEFAULT_HEIGHT}>
-      <SeriesBody type={type} Marks={Marks} props={props} {...config} />
+      <SeriesBody type={type} Marks={Marks} props={props} settled={settled} {...config} />
     </Guard>
   )
 }
@@ -60,11 +62,12 @@ function SeriesBody({
   type,
   Marks,
   props,
+  settled,
   locale,
   text,
-}: SeriesChartProps & { locale: string; text: ChartText }): ReactElement {
+}: SeriesChartProps & { settled: Props; locale: string; text: ChartText }): ReactElement {
   const loading = props.loading === true
-  const { options, issues } = readSeries(type, props as Props, loading)
+  const { options, issues } = readSeries(type, props as Props, loading, settled)
   const model = createSeriesModel(options, locale, text, loading)
   return (
     <SeriesView

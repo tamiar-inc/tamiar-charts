@@ -110,6 +110,27 @@ test('a number that may be cut off is held back, but not one that was shown', as
   expect(texts('.tc-number')).toEqual([])
 })
 
+test('the height of a streamed chart is the default or the final one', async () => {
+  const minHeight = () => container.querySelector('figure')!.style.minHeight
+  const json = JSON.stringify({ ...basic, height: 1000 })
+  const seen = new Set<string>()
+  for (let end = 1; end <= json.length; end++) {
+    const partial = parsePartialJson(json.slice(0, end)) as Parameters<typeof LineChart>[0]
+    await render(<LineChart {...partial} loading />)
+    seen.add(minHeight())
+  }
+  await render(<LineChart {...basic} height={1000} />)
+  seen.add(minHeight())
+  expect([...seen]).toEqual(['320px', '1000px'])
+})
+
+test('a height given from the start holds while loading', async () => {
+  await render(<LineChart {...({} as typeof basic)} height={200} loading />)
+  expect(container.querySelector('figure')!.style.minHeight).toBe('200px')
+  await render(<LineChart {...basic} height={200} loading />)
+  expect(container.querySelector('figure')!.style.minHeight).toBe('200px')
+})
+
 test('names that begin alike can be streamed', async () => {
   const json = JSON.stringify({
     x: ['a'],

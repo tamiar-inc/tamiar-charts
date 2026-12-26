@@ -1,5 +1,6 @@
 import * as z from 'zod'
 import { colorPattern } from '../core/color.ts'
+import { MIN_HEIGHT } from '../core/read.ts'
 
 const valueFormat = z
   .union([
@@ -14,16 +15,19 @@ const xFormat = z
 
 const values = z.array(z.number().nullable())
 
-/** First, so that a streamed chart has its title before its data. */
-const title = z.string().optional()
-
-/** The other options of every type. */
-const shared = {
-  description: z.string().optional().describe('One sentence under the title'),
+/** Before the data, so that a streamed chart does not change its look at the end. */
+const first = {
+  title: z.string().optional(),
   format: valueFormat.optional(),
-  footnote: z.string().optional().describe('Source or caveat, under the chart'),
-  height: z.number().min(80).max(4000).optional().describe('Total height in pixels'),
+  height: z.number().min(MIN_HEIGHT).max(4000).optional().describe('Total height in pixels'),
 }
+
+const texts = {
+  description: z.string().optional().describe('One sentence under the title'),
+  footnote: z.string().optional().describe('Source or caveat, under the chart'),
+}
+
+const stacked = z.boolean().optional()
 
 const x = z
   .array(z.union([z.string(), z.number()]))
@@ -32,7 +36,12 @@ const x = z
 const compareLabel = z.string().optional().describe('What previous is, e.g. Last month')
 
 const series = {
-  title,
+  xFormat: xFormat.optional(),
+  incomplete: z
+    .int()
+    .min(0)
+    .optional()
+    .describe('How many of the last x are periods that have not ended yet; drawn dashed'),
   x,
   series: z.array(
     z.strictObject({
@@ -41,8 +50,7 @@ const series = {
       previous: values.optional().describe('Same length: the values of the period to compare with'),
     }),
   ),
-  ...shared,
-  xFormat: xFormat.optional(),
+  ...texts,
   xLabel: z.string().optional(),
   yLabel: z.string().optional(),
   legend: z.boolean().optional().describe('Default: shown when there is more than one key'),
@@ -64,41 +72,38 @@ const series = {
     .optional()
     .describe('Reference lines, each with either value or x'),
   compareLabel,
-  incomplete: z
-    .int()
-    .min(0)
-    .optional()
-    .describe('How many of the last x are periods that have not ended yet; drawn dashed'),
 }
 
 export const specSchemas = {
   line: z
     .strictObject({
       type: z.literal('line'),
-      ...series,
+      ...first,
       cumulative: z.boolean().optional().describe('Draw the running total of values'),
+      ...series,
     })
     .describe('Change over an ordered x'),
   area: z
-    .strictObject({ type: z.literal('area'), ...series, stacked: z.boolean().optional() })
+    .strictObject({ type: z.literal('area'), ...first, stacked, ...series })
     .describe('Volume over an ordered x; stacked: parts of a total over time'),
   bar: z
     .strictObject({
       type: z.literal('bar'),
-      ...series,
-      stacked: z.boolean().optional(),
+      ...first,
+      stacked,
       horizontal: z.boolean().optional().describe('For long category names or rankings'),
+      ...series,
     })
     .describe('Compare categories or periods'),
   slope: z
-    .strictObject({ type: z.literal('slope'), ...series })
+    .strictObject({ type: z.literal('slope'), ...first, ...series })
     .describe('Change of several series between exactly two x'),
   number: z
     .strictObject({
       type: z.literal('number'),
-      title,
+      ...first,
       value: z.number().nullable(),
-      ...shared,
+      ...texts,
       previous: z
         .number()
         .nullable()
