@@ -81,7 +81,7 @@ export function Frame({
     ) : (
       <p className="tc-state">{text.empty}</p>
     )
-  else if (asTable && table) body = <DataTable {...table()} label={title ?? type} />
+  else if (asTable && table) body = <DataTable data={table} label={title ?? type} />
   else if (!plotRef) body = children
   else {
     body = (

@@ -1,20 +1,22 @@
 import { extent } from 'd3-array'
 import { type ReactElement, useMemo } from 'react'
-import { describeMark, tabulate } from '../core/describe.ts'
+import { describeMark, type TableData, tabulate } from '../core/describe.ts'
 import { createFormatter, formatChange } from '../core/format.ts'
 import { type Active, findMark, moveMark } from '../core/geometry.ts'
 import type { SeriesLayout } from '../core/layout.ts'
-import { type NumberOptions, type Props, readNumber, type SeriesOptions } from '../core/read.ts'
+import { type NumberOptions, readNumber, type SeriesOptions } from '../core/read.ts'
 import { createSeriesModel, hasValues, type SeriesModel } from '../core/series.ts'
 import type { ChartText } from '../core/text.ts'
 import { resolveX } from '../core/x.ts'
 import { type ChartExtras, Frame } from '../parts/frame.tsx'
 import { Guard } from '../parts/guard.tsx'
 import { Plot } from '../parts/plot.tsx'
+import { PlotFallback } from '../parts/plot-fallback.tsx'
 import { useChartConfig } from '../parts/provider.tsx'
 import { type Size, useSize } from '../parts/use-size.ts'
+import { useSpec } from '../parts/use-spec.ts'
 import type { NumberSpec } from '../schema/specs.ts'
-import { LineMarks } from './line-marks.tsx'
+import { lineMarks } from './line-marks.ts'
 
 export type NumberChartProps = Omit<NumberSpec, 'type'> & ChartExtras
 
@@ -58,12 +60,20 @@ function NumberBody({
   text: ChartText
 }): ReactElement {
   const loading = props.loading === true
-  const { options, issues } = readNumber(props as Props, loading)
+  const spec = useSpec(props)
+  const { options, issues, model } = useMemo(() => {
+    const { options, issues } = readNumber(spec, loading)
+    return {
+      options,
+      issues,
+      model: createSeriesModel(trendOptions(options), locale, text, loading),
+    }
+  }, [spec, locale, text, loading])
   const { value, previous, format } = options
   const { full } = createFormatter(format, locale)
   const shown = value == null ? null : full(value)
-  const model = createSeriesModel(trendOptions(options), locale, text, loading)
   const hasTrend = hasValues(model)
+  const table = hasTrend && options.x.length > 0 ? () => tabulate(model, text) : null
   return (
     <Frame
       options={options.frame}
@@ -73,7 +83,7 @@ function NumberBody({
       problem={issues.length > 0 ? { message: text.error, fixes: issues } : null}
       empty={value === undefined && !hasTrend}
       placeholder={<div className="tc-number-placeholder" />}
-      table={hasTrend && options.x.length > 0 ? () => tabulate(model, text) : null}
+      table={table}
       notes={model.notes}
       actions={props.actions}
       className={props.className}
@@ -97,7 +107,15 @@ function NumberBody({
           </span>
         )}
       </div>
-      {hasTrend && <Trend model={model} hasX={options.x.length > 0} locale={locale} text={text} />}
+      {hasTrend && (
+        <Trend
+          model={model}
+          table={table}
+          label={options.frame.title ?? text.types.number}
+          locale={locale}
+          text={text}
+        />
+      )}
     </Frame>
   )
 }
@@ -152,17 +170,21 @@ function layoutTrend(model: SeriesModel, { width, height }: Size): SeriesLayout 
 
 function Trend({
   model,
-  hasX,
+  table,
+  label,
   locale,
   text,
 }: {
   model: SeriesModel
-  hasX: boolean
+  /** Null when the values have no x. */
+  table: (() => TableData) | null
+  label: string
   locale: string
   text: ChartText
 }): ReactElement {
   const [ref, size] = useSize()
   const layout = useMemo(() => size && layoutTrend(model, size), [model, size])
+  const marks = useMemo(() => (layout ? lineMarks(model, layout) : []), [model, layout])
   const [low = 0, high = 0] = extent(model.series[0]!.values.filter((value) => value !== null))
   const range = `${text.low} ${model.format.full(low)} · ${text.high} ${model.format.full(high)}`
   const y = (active: Active) => {
@@ -172,10 +194,12 @@ function Trend({
   return (
     <>
       <div className="tc-trend" ref={ref}>
+        {!layout && table && <PlotFallback label={label} table={table} />}
         {layout && (
           <Plot
             width={layout.width}
             height={layout.height}
+            marks={marks}
             label={range}
             text={text}
             find={(x, at) => findMark(model, layout, x, at)}
@@ -183,7 +207,7 @@ function Trend({
             describe={(active) => {
               if (active.index >= model.x.length) return null
               const content = describeMark(model, active, locale, text)
-              return hasX ? content : { ...content, title: '' }
+              return table ? content : { ...content, title: '' }
             }}
             anchor={(active) => ({ x: layout.at[active.index]!, y: y(active) ?? 0 })}
             highlight={(active) => {
@@ -200,9 +224,7 @@ function Trend({
                 )
               )
             }}
-          >
-            <LineMarks model={model} layout={layout} emphasis={null} />
-          </Plot>
+          />
         )}
       </div>
       <p className="tc-note">{range}</p>

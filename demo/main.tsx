@@ -10,7 +10,7 @@ import {
 import '../src/styles.css'
 import './demo.css'
 import { parsePartialJson } from './partial-json.ts'
-import { stories, type Story } from './stories.ts'
+import { large, stories, type Story } from './stories.ts'
 
 const query = new URLSearchParams(location.search)
 const type = (query.get('type') ?? 'line') as ChartType
@@ -18,6 +18,14 @@ const theme = query.get('theme') ?? 'light'
 const locale = query.get('locale') ?? 'en-US'
 document.documentElement.dataset.theme = theme
 if (query.has('shadcn')) document.documentElement.classList.add('shadcn')
+
+/** One chart of its own, for tests: ?spec={"type":"line",...} */
+const spec = query.get('spec')
+const shown: Story[] = spec
+  ? [{ name: 'spec', chart: JSON.parse(spec) as ChartProps }]
+  : query.has('large')
+    ? large
+    : stories[type]
 
 const link = (changes: Record<string, string>) => {
   const next = new URLSearchParams(query)
@@ -69,9 +77,10 @@ function Gallery() {
           {theme === 'dark' ? 'light theme' : 'dark theme'}
         </a>
         <a href={link({ play: '1' })}>play streaming</a>
+        <a href="?large">large</a>
       </nav>
       <main>
-        {stories[type].map((story) => (
+        {shown.map((story) => (
           <Card key={story.name} story={story} />
         ))}
       </main>

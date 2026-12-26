@@ -582,3 +582,39 @@ const number: Story[] = [
 ]
 
 export const stories: Record<ChartType, Story[]> = { line, area, bar, slope, number }
+
+/** A repeatable random walk with one spike and one gap, which have to stay visible. */
+function walk(count: number, seed: number): (number | null)[] {
+  let random = seed
+  let value = 1000 * seed + 2000
+  const values = Array.from({ length: count }, (): number | null => {
+    random = (random * 16_807) % 2_147_483_647
+    value += (random / 2_147_483_647 - 0.5) * 60
+    return Math.round(value * 100) / 100
+  })
+  values[Math.floor(count * 0.3)] = value * 2
+  return values.fill(null, Math.floor(count * 0.6), Math.floor(count * 0.63))
+}
+
+/** More points than pixels. Not part of `stories`, as streaming them by character takes forever. */
+export const large: Story[] = (
+  [
+    { type: 'line' },
+    { type: 'area' },
+    { type: 'area', stacked: true },
+    { type: 'bar' },
+    { type: 'bar', stacked: true },
+  ] as const
+).map((props) => ({
+  name: `${'stacked' in props ? 'stacked ' : ''}${props.type}`,
+  width: 900,
+  chart: {
+    ...props,
+    title: '5 series of 10,000 points',
+    x: Array.from({ length: 10_000 }, (_, index) => new Date(START + index * 60_000).toISOString()),
+    series: Array.from({ length: 5 }, (_, index) => ({
+      name: plans[index]!,
+      values: walk(10_000, index + 1),
+    })),
+  },
+}))

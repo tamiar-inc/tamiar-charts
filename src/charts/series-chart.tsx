@@ -1,4 +1,4 @@
-import { type ComponentType, type ReactElement, useCallback, useMemo } from 'react'
+import { type ReactElement, useCallback, useMemo } from 'react'
 import {
   describeMark,
   previousSwatch,
@@ -6,22 +6,25 @@ import {
   summarize,
   tabulate,
 } from '../core/describe.ts'
+import { axisMarks, gridMarks } from '../core/axis-marks.ts'
 import { type Active, findMark, markBox, moveMark } from '../core/geometry.ts'
 import { isDirect, layoutSeries, type SeriesLayout } from '../core/layout.ts'
 import { createMeasure } from '../core/measure.ts'
-import { type Props, readSeries, type SeriesType } from '../core/read.ts'
+import { readSeries, type SeriesType } from '../core/read.ts'
 import { createSeriesModel, hasValues, type SeriesModel } from '../core/series.ts'
 import type { ChartText } from '../core/text.ts'
 import type { XValue } from '../core/x.ts'
-import { Axes, Grid, ReferenceLines } from '../parts/axes.tsx'
+import { Axes, ReferenceLabels } from '../parts/axes.tsx'
 import { DataLabel } from '../parts/data-label.tsx'
 import { type ChartExtras, Frame, type Problem } from '../parts/frame.tsx'
 import { Guard } from '../parts/guard.tsx'
 import { Legend, type LegendItem, useEmphasis } from '../parts/legend.tsx'
 import { Plot } from '../parts/plot.tsx'
+import { PlotFallback } from '../parts/plot-fallback.tsx'
 import { useChartConfig } from '../parts/provider.tsx'
 import { useSize } from '../parts/use-size.ts'
-import type { MarksProps } from './line-marks.tsx'
+import { useSpec } from '../parts/use-spec.ts'
+import type { MarksOf } from './line-marks.ts'
 
 export type Selection = { x: XValue; series: string; value: number | null }
 
@@ -42,34 +45,37 @@ function defaultHeight({ options }: SeriesModel): number {
 
 type SeriesChartProps = {
   type: SeriesType
-  Marks: ComponentType<MarksProps>
+  marksOf: MarksOf
   props: SeriesExtras
 }
 
 /** Line, area, bar and slope are this chart with different marks. */
-export function SeriesChart({ type, Marks, props }: SeriesChartProps): ReactElement {
+export function SeriesChart({ type, marksOf, props }: SeriesChartProps): ReactElement {
   const config = useChartConfig(props.locale)
   return (
     <Guard type={type} props={props} text={config.text} defaultHeight={DEFAULT_HEIGHT}>
-      <SeriesBody type={type} Marks={Marks} props={props} {...config} />
+      <SeriesBody type={type} marksOf={marksOf} props={props} {...config} />
     </Guard>
   )
 }
 
 function SeriesBody({
   type,
-  Marks,
+  marksOf,
   props,
   locale,
   text,
 }: SeriesChartProps & { locale: string; text: ChartText }): ReactElement {
   const loading = props.loading === true
-  const { options, issues } = readSeries(type, props as Props, loading)
-  const model = createSeriesModel(options, locale, text, loading)
+  const spec = useSpec(props)
+  const { model, issues } = useMemo(() => {
+    const { options, issues } = readSeries(type, spec, loading)
+    return { model: createSeriesModel(options, locale, text, loading), issues }
+  }, [type, spec, locale, text, loading])
   return (
     <SeriesView
       model={model}
-      Marks={Marks}
+      marksOf={marksOf}
       text={text}
       locale={locale}
       extras={props}
@@ -102,7 +108,7 @@ function legendItems(model: SeriesModel, text: ChartText): LegendItem[] {
 
 function SeriesView({
   model,
-  Marks,
+  marksOf,
   text,
   locale,
   extras,
@@ -110,7 +116,7 @@ function SeriesView({
   empty,
 }: {
   model: SeriesModel
-  Marks: ComponentType<MarksProps>
+  marksOf: MarksOf
   text: ChartText
   locale: string
   extras: SeriesExtras
@@ -130,7 +136,9 @@ function SeriesView({
   const loading = extras.loading === true
   const named = isDirect(model) ? options.series.length : options.frame.title ? 1 : 0
   const showLegend = options.legend ?? items.length > named
-  const summary = summarize(model, text)
+  const type = text.types[options.type]
+  const table = () => tabulate(model, text)
+  const summary = useMemo(() => summarize(model, text), [model, text])
   const notes = [
     ...(layout?.tear
       ? [(layout.tear.below ? text.axisStart : text.axisEnd)(layout.tear.label)]
@@ -147,7 +155,7 @@ function SeriesView({
   return (
     <Frame
       options={options.frame}
-      type={text.types[options.type]}
+      type={type}
       text={text}
       loading={loading}
       problem={problem}
@@ -155,22 +163,24 @@ function SeriesView({
       defaultHeight={defaultHeight(model)}
       legend={showLegend && <Legend items={items} text={text} {...legend} />}
       notes={notes}
-      table={() => tabulate(model, text)}
+      table={table}
       actions={extras.actions}
       className={extras.className}
       plotRef={plotRef}
     >
-      {layout && (
+      {layout ? (
         <SeriesPlot
           model={model}
           layout={layout}
-          Marks={Marks}
+          marksOf={marksOf}
           emphasis={emphasis}
           label={options.frame.title ? `${options.frame.title}. ${summary}` : summary}
           text={text}
           locale={locale}
           onSelect={extras.onSelect}
         />
+      ) : (
+        <PlotFallback summary={summary} label={options.frame.title ?? type} table={table} />
       )}
     </Frame>
   )
@@ -179,15 +189,18 @@ function SeriesView({
 function SeriesPlot({
   model,
   layout,
-  Marks,
+  marksOf,
   emphasis,
   label,
   text,
   locale,
   onSelect,
-}: MarksProps & {
+}: {
+  model: SeriesModel
   layout: SeriesLayout
-  Marks: ComponentType<MarksProps>
+  marksOf: MarksOf
+  /** The series to bring forward, if any. */
+  emphasis: string | null
   label: string
   text: ChartText
   locale: string
@@ -208,16 +221,17 @@ function SeriesPlot({
     return { x: middle, y: box ? box.y : plot.y + plot.height / 2 }
   }
 
-  // Hovering changes nothing here, so the marks are not drawn again.
   const marks = useMemo(
-    () => <Marks model={model} layout={layout} emphasis={emphasis} />,
-    [Marks, model, layout, emphasis],
+    () => [...gridMarks(layout), ...marksOf(model, layout), ...axisMarks(layout)],
+    [marksOf, model, layout],
   )
 
   return (
     <Plot
       width={layout.width}
       height={layout.height}
+      marks={marks}
+      emphasis={emphasis}
       label={label}
       text={text}
       find={(x, y) => findMark(model, layout, x, y)}
@@ -231,10 +245,8 @@ function SeriesPlot({
       highlight={(active) => <Highlight model={model} layout={layout} active={active} />}
       onSelect={onSelect && select}
     >
-      <Grid layout={layout} />
-      {marks}
       <Axes layout={layout} />
-      <ReferenceLines layout={layout} />
+      <ReferenceLabels layout={layout} />
       {layout.dataLabels.map(({ series, label: value, ...place }, index) => (
         <g
           key={index}

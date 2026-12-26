@@ -7,6 +7,7 @@
   --tc-bg: var(--tc-background, var(--card, var(--background, light-dark(#fff, #18181b))));
   --tc-dim: var(--tc-muted, var(--muted-foreground, light-dark(#6b6b74, #a1a1aa)));
   --tc-rule: var(--tc-border, var(--border, light-dark(#e4e4e7, #ffffff1f)));
+  --tc-axis: color-mix(in oklab, var(--tc-dim) 70%, var(--tc-bg));
   --tc-focus: var(--tc-ring, var(--ring, light-dark(#8b8b94, #8b8b94)));
 
   /* Told apart with any color vision, and 3:1 against the background; see test/palette.test.ts. */
@@ -57,7 +58,7 @@
   cursor: pointer;
 }
 
-.tc :where(button, .tc-canvas, .tc-table):focus-visible {
+.tc :where(button, .tc-surface, .tc-table):focus-visible {
   border-radius: 4px;
   outline: 2px solid var(--tc-focus);
   outline-offset: 1px;
@@ -151,20 +152,36 @@
   flex: 1 0 0;
 }
 
-.tc-canvas {
+.tc-surface {
   position: absolute;
   inset: 0;
   touch-action: pan-y;
   -webkit-tap-highlight-color: transparent;
 }
 
-.tc-canvas[data-selectable] {
+.tc-surface[data-selectable] {
   cursor: pointer;
 }
 
-.tc-canvas > svg {
-  display: block;
+.tc-canvas {
+  position: absolute;
+  inset-inline-start: 0;
+}
+
+.tc-surface > svg {
+  position: absolute;
+  inset: 0;
   overflow: visible;
+}
+
+/* The colors on the canvas. Not `display: none`, which has no transitions. */
+.tc-colors {
+  position: absolute;
+  visibility: hidden;
+}
+
+.tc .tc-colors i {
+  transition: color 1ms step-start !important;
 }
 
 .tc-state {
@@ -271,98 +288,16 @@ button.tc-key[aria-pressed='true'] {
   flex: none;
 }
 
-/* Marks */
-
-.tc-line,
-.tc-previous {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 2;
-}
-
-.tc-previous {
-  opacity: 0.6;
-  stroke-width: 1;
-}
-
-.tc-dashed {
-  stroke-dasharray: 4 5;
-}
-
-.tc-marker:not(.tc-hollow) {
-  stroke: var(--tc-bg);
-  stroke-width: 1;
-}
-
-.tc-hollow {
-  fill: var(--tc-bg);
-  stroke-width: 1.5;
-}
-
-.tc-area {
-  fill-opacity: 0.14;
-}
-
-.tc-stacked {
-  fill-opacity: 0.55;
-}
-
-.tc-area.tc-partial {
-  fill-opacity: 0.06;
-}
-
-.tc-stacked.tc-partial {
-  fill-opacity: 0.2;
-}
-
-.tc-bar:not(.tc-partial) {
-  stroke: none;
-}
-
-.tc-bar.tc-partial {
-  fill-opacity: 0.2;
-  stroke-dasharray: 3 3;
-}
-
-.tc-target {
-  fill: none;
-  stroke: var(--tc-fg);
-  stroke-width: 2;
-}
-
-.tc-series,
-.tc-dimmed {
-  transition: opacity 0.12s;
-}
-
 .tc-dimmed {
   opacity: 0.15;
 }
 
-/* Axes, reference lines and labels */
-
-.tc-grid,
-.tc-tick,
-.tc-baseline,
-.tc-crosshair,
-.tc-reference path {
-  fill: none;
-  stroke: var(--tc-rule);
-  shape-rendering: crispEdges;
-}
-
-.tc-baseline {
-  stroke: color-mix(in oklab, var(--tc-dim) 70%, var(--tc-bg));
-  shape-rendering: auto;
-}
+/* Over the canvas: labels and what is pointed at */
 
 .tc-crosshair {
+  fill: none;
   stroke: var(--tc-dim);
-}
-
-.tc-reference path {
-  stroke: var(--tc-fg);
+  shape-rendering: crispEdges;
 }
 
 .tc-axis text,
@@ -458,6 +393,12 @@ button.tc-key[aria-pressed='true'] {
   overflow: auto;
 }
 
+noscript > .tc-table {
+  position: absolute;
+  inset: 0;
+  height: auto;
+}
+
 .tc-table table {
   width: 100%;
   border-collapse: collapse;
@@ -541,5 +482,23 @@ button.tc-key[aria-pressed='true'] {
   .tc * {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* Texts and lines in the colors the reader chose. The palette stays, as it tells series apart. */
+@media (forced-colors: active) {
+  .tc {
+    /* The scheme of those colors, not of the page. */
+    color-scheme: light dark !important;
+    --tc-fg: CanvasText;
+    --tc-bg: Canvas;
+    --tc-dim: CanvasText;
+    --tc-rule: color-mix(in oklab, CanvasText 30%, Canvas);
+    --tc-focus: Highlight;
+  }
+
+  .tc-colors,
+  .tc svg {
+    forced-color-adjust: none;
   }
 }

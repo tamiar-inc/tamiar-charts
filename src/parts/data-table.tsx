@@ -2,7 +2,15 @@ import type { ReactElement } from 'react'
 import type { TableData } from '../core/describe.ts'
 
 /** The data of a chart as text; the first column names the row. */
-export function DataTable({ columns, rows, label }: TableData & { label: string }): ReactElement {
+export function DataTable({
+  data,
+  label,
+}: {
+  /** Only called when the table is shown, which a server does and a browser rarely. */
+  data: () => TableData
+  label: string
+}): ReactElement {
+  const { columns, rows } = data()
   return (
     // Scrolls by keyboard too.
     <div className="tc-table" role="region" aria-label={label} tabIndex={0}>

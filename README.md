@@ -1,6 +1,6 @@
 # Tamiar Charts
 
-Charts for React from one plain JSON spec: easy to write by hand for a dashboard, and by a model for generative UI. SVG, light and dark, accessible, responsive from 280 px.
+Charts for React from one plain JSON spec: easy to write by hand for a dashboard, and by a model for generative UI. Fast with 50,000 points, light and dark, accessible, responsive from 280 px.
 
 ```sh
 npm install @tamiar/charts
@@ -57,12 +57,15 @@ Only for React, not part of the spec: `loading`, `error`, `locale`, `actions`, `
 - `null` is a gap, never 0. Totals that leave out missing values say so.
 - Bars, areas, slopes and running totals start at 0. A line whose values are close together far from 0 does not; its axis is then torn and a note says where it starts.
 - Missing dates leave a space between bars.
+- With more points than pixels, the lowest and highest value of every pixel column are drawn. Tooltip and table have every value.
 - Lines are straight between points. After the eighth, series are gray.
 - What cannot be drawn truthfully, e.g. a negative part of a stacked area, is an error with the reason.
 
 ## Loading and streaming
 
 With `loading`, a chart without data is a placeholder of the final height, and missing parts are not errors yet. What is given is drawn as it is, so a dashboard can keep its data on the page while it loads new data. A number is as high as its content: give it a `height` to keep room for a trend. `error` shows a message in place of the chart.
+
+A server sends the title, legend and a summary, and a table for pages without scripts. The browser adds the plot.
 
 While a model still writes a spec, its last value may be cut off, e.g. 12 of 1200. `trimPartialSpec` leaves that end out:
 
@@ -92,7 +95,7 @@ A chart checks its props too, so bad input shows an error instead of throwing.
 
 ## Theme and language
 
-Colors come from the shadcn tokens `--foreground`, `--muted-foreground`, `--border`, `--card`, `--popover` and `--ring` if they exist. These variables win over them: `--tc-foreground`, `--tc-muted`, `--tc-border`, `--tc-background`, `--tc-popover`, `--tc-popover-foreground`, `--tc-ring`, and for the series `--tc-color-1` to `--tc-color-8` and `--tc-color-other`. `--chart-*` is not used, because hosts often define grays there. Dark mode follows `color-scheme`, `.dark` or `data-theme="dark"`.
+Colors come from the shadcn tokens `--foreground`, `--muted-foreground`, `--border`, `--card`, `--popover` and `--ring` if they exist. These variables win over them: `--tc-foreground`, `--tc-muted`, `--tc-border`, `--tc-background`, `--tc-popover`, `--tc-popover-foreground`, `--tc-ring`, and for the series `--tc-color-1` to `--tc-color-8` and `--tc-color-other`. `--chart-*` is not used, because hosts often define grays there. Dark mode follows `color-scheme`, `.dark` or `data-theme="dark"`. Charts on the page follow every change.
 
 ```tsx
 <ChartProvider locale="de-DE" text={{ empty: 'Keine Daten' }}>
@@ -100,13 +103,17 @@ Colors come from the shadcn tokens `--foreground`, `--muted-foreground`, `--bord
 </ChartProvider>
 ```
 
+## How it works
+
+A chart type turns data into marks: lines, areas, boxes and paths in pixels, as plain data ([`marks.ts`](src/core/marks.ts), e.g. [`bar-marks.ts`](src/charts/bar-marks.ts)). [`paint.ts`](src/core/paint.ts) is the only code that draws them on a `<canvas>`. Texts, tooltip and highlights are React elements over it ([`plot.tsx`](src/parts/plot.tsx)), and pointer, touch and keyboard find values in the data ([`geometry.ts`](src/core/geometry.ts)).
+
 ## Development
 
 Requires [Bun](https://bun.sh).
 
 ```sh
 bun install
-bun run dev          # gallery on localhost:5199
+bun run dev          # gallery on localhost:5199, ?large for 50,000 points
 bun run check        # tsc
 bun run lint         # oxlint
 bun run fmt          # oxfmt

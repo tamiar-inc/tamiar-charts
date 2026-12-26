@@ -12,7 +12,7 @@ const findLayoutProblems = (page: Page) =>
       const card = section.querySelector('.card')!
       const bounds = card.getBoundingClientRect()
       if (card.scrollWidth > card.clientWidth) problems.push(`${story}: wider than its card`)
-      const texts = [...section.querySelectorAll('.tc-canvas text')].map((node) => ({
+      const texts = [...section.querySelectorAll('.tc-surface text')].map((node) => ({
         name: node.textContent,
         box: node.getBoundingClientRect(),
       }))
@@ -41,7 +41,7 @@ for (const type of types) {
         await page.setViewportSize({ width, height: 900 })
         await page.goto(`/?type=${type}&locale=${locale}`)
         await expect(page.locator('.tc').first()).toBeVisible()
-        await expect(page.locator('.tc-canvas').first()).toBeVisible()
+        await expect(page.locator('.tc-surface').first()).toBeVisible()
         expect(await findLayoutProblems(page)).toEqual([])
       }
       expect(errors).toEqual([])
@@ -55,7 +55,7 @@ const story = (page: Page, name: string) =>
 test('the tooltip stays inside a narrow window and leaves with the pointer', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 })
   await page.goto('/?type=line')
-  const plot = story(page, 'eight series').locator('.tc-canvas')
+  const plot = story(page, 'eight series').locator('.tc-surface')
   await plot.scrollIntoViewIfNeeded()
   const box = (await plot.boundingBox())!
   for (const share of [0.02, 0.5, 0.98]) {
@@ -72,9 +72,12 @@ test('the tooltip stays inside a narrow window and leaves with the pointer', asy
 
 test('bars are found under the pointer', async ({ page }) => {
   await page.goto('/?type=bar')
-  const plot = story(page, 'stacked').locator('.tc-canvas')
-  const bar = plot.locator('.tc-series').nth(1).locator('path').nth(3)
-  await bar.hover()
+  const card = story(page, 'stacked')
+  await card.scrollIntoViewIfNeeded()
+  const [april, tick] = await Promise.all(
+    ['Apr', '150'].map((label) => card.locator('.tc-axis text', { hasText: label }).boundingBox()),
+  )
+  await page.mouse.move(april!.x + april!.width / 2, tick!.y + tick!.height / 2)
   const tooltip = page.locator('.tc-tooltip')
   await expect(tooltip).toContainText('Apr 2025')
   await expect(tooltip.locator('[data-active]')).toContainText('Team')
@@ -84,7 +87,7 @@ test('bars are found under the pointer', async ({ page }) => {
 test('one tab stop per plot, arrow keys read it', async ({ page }) => {
   await page.goto('/?type=line')
   const card = story(page, 'two series')
-  await card.locator('.tc-canvas').focus()
+  await card.locator('.tc-surface').focus()
   await page.keyboard.press('ArrowRight')
   await expect(card.getByRole('status')).toHaveText(/Jan 1, 2026\. Web 5,\d+\. Mobile/)
   await page.keyboard.press('ArrowDown')
@@ -100,7 +103,7 @@ test('the table shows the same data', async ({ page }) => {
   await card.getByRole('button', { name: 'Show as table' }).click()
   await expect(card.getByRole('row', { name: 'Mobile 2.1% 2.9%' })).toBeVisible()
   await card.getByRole('button', { name: 'Show as chart' }).click()
-  await expect(card.locator('.tc-bar')).toHaveCount(6)
+  await expect(card.locator('canvas')).toBeVisible()
 })
 
 test.describe('touch', () => {
@@ -108,7 +111,7 @@ test.describe('touch', () => {
 
   test('a tap opens the tooltip and a tap elsewhere closes it', async ({ page }) => {
     await page.goto('/?type=line')
-    await story(page, 'two series').locator('.tc-canvas').tap()
+    await story(page, 'two series').locator('.tc-surface').tap()
     await expect(page.locator('.tc-tooltip')).toBeVisible()
     await page.locator('h2').first().tap()
     await expect(page.locator('.tc-tooltip')).toHaveCount(0)

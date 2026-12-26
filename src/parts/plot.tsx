@@ -10,12 +10,18 @@ import {
 } from 'react'
 import { speak, type TooltipContent } from '../core/describe.ts'
 import type { Active } from '../core/geometry.ts'
+import type { Mark } from '../core/marks.ts'
 import type { ChartText } from '../core/text.ts'
+import { Canvas } from './canvas.tsx'
 import { Tooltip } from './tooltip.tsx'
 
 export type PlotProps = {
   width: number
   height: number
+  /** Painted once per change; what the pointer does is drawn over it. */
+  marks: Mark[]
+  /** The series to bring forward, if any. */
+  emphasis?: string | null
   /** Name and summary for screen readers. */
   label: string
   text: ChartText
@@ -28,13 +34,16 @@ export type PlotProps = {
   /** Marks the active place. */
   highlight: (active: Active) => ReactNode
   onSelect?: ((active: Active) => void) | undefined
-  children: ReactNode
+  /** Texts, as SVG. */
+  children?: ReactNode
 }
 
 /** The drawing area: one tab stop, with the same pointer, touch and keyboard use in every type. */
 export function Plot({
   width,
   height,
+  marks,
+  emphasis = null,
   label,
   text,
   find,
@@ -88,7 +97,7 @@ export function Plot({
   return (
     <div
       ref={root}
-      className="tc-canvas"
+      className="tc-surface"
       role="application"
       aria-label={label}
       aria-describedby={help}
@@ -105,6 +114,7 @@ export function Plot({
       onKeyDown={press}
       onBlur={() => setState(null)}
     >
+      <Canvas width={width} height={height} marks={marks} emphasis={emphasis} />
       <svg width={width} height={height} aria-hidden="true">
         {children}
         {active && highlight(active)}

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { act, type ReactNode } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { parsePartialJson } from '../demo/partial-json.ts'
@@ -15,15 +15,20 @@ import {
   NumberChart,
   trimPartialSpec,
 } from '../src/index.ts'
+import { type Drawn, recordedContext } from './recorded-canvas.ts'
 
 let root: Root
 let container: HTMLElement
 let logged: ReturnType<typeof vi.spyOn>
+let drawn: Drawn[]
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(500)
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(260)
+  const canvas = recordedContext()
+  drawn = canvas.drawn
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(canvas.context as never)
   logged = vi.spyOn(console, 'error')
   container = document.body.appendChild(document.createElement('div'))
   root = createRoot(container)
@@ -40,10 +45,12 @@ afterEach(async () => {
 const render = (node: ReactNode) => act(async () => root.render(node))
 const texts = (selector: string) =>
   [...container.querySelectorAll(selector)].map((node) => node.textContent)
+/** What was painted since the last time. */
+const painted = () => drawn.splice(0)
 const press = (key: string) =>
   act(async () => {
     container
-      .querySelector('.tc-canvas')!
+      .querySelector('.tc-surface')!
       .dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
   })
 
@@ -73,16 +80,19 @@ test('prefixes of a streamed spec render, and never as an error', async () => {
     const { chart } = list[0]!
     const json = JSON.stringify(chart)
     const step = Math.max(1, Math.floor(json.length / 50))
-    let drawn = 0
+    let marks = 0
     for (let end = 1; end <= json.length; end += step) {
       const partial = parsePartialJson(json.slice(0, end)) as ChartProps
       await render(<Chart {...trimPartialSpec(partial)} loading />)
       expect(container.querySelector('[role=alert]'), json.slice(0, end)).toBeNull()
-      // Marks only ever get more.
-      const marks = container.querySelectorAll('.tc-bar, .tc-marker, .tc-line').length
-      if (chart.type === 'bar') expect(marks).toBeGreaterThanOrEqual(drawn)
-      drawn = marks
+      // Nothing new, nothing painted; and bars only ever get more.
+      const bars = painted().filter(({ steps }) => steps[0]?.[0] === 'roundRect').length
+      if (chart.type === 'bar' && bars > 0) {
+        expect(bars).toBeGreaterThanOrEqual(marks)
+        marks = bars
+      }
     }
+    if (chart.type === 'bar') expect(marks).toBeGreaterThan(5)
   }
 })
 
@@ -164,7 +174,9 @@ test('an unknown type does not hide the error and actions of the host', async ()
 test('keeps drawn data while it loads again', async () => {
   await render(<LineChart {...basic} loading />)
   expect(container.querySelector('figure')!.getAttribute('aria-busy')).toBe('true')
-  expect(container.querySelectorAll('.tc-series')).toHaveLength(2)
+  expect(painted().filter(({ by, lineWidth }) => by === 'stroke' && lineWidth === 2)).toHaveLength(
+    2,
+  )
 })
 
 test('garbage shows a reason instead of throwing', async () => {
@@ -201,7 +213,7 @@ test('a chart that throws is contained and recovers with new props', async () =>
 test('the keyboard walks x and series, and selects', async () => {
   const onSelect = vi.fn()
   await render(<LineChart {...basic} title="Visits" onSelect={onSelect} />)
-  const plot = container.querySelector('.tc-canvas')!
+  const plot = container.querySelector('.tc-surface')!
   expect(plot.getAttribute('tabindex')).toBe('0')
   expect(plot.getAttribute('aria-label')).toMatch(/^Visits\. Line chart\. Mon – Wed\. Web: from 1/)
   const status = () => texts('[role=status]')[0]
@@ -231,11 +243,16 @@ test('an active place that data no longer has is dropped', async () => {
 test('the legend brings a series forward', async () => {
   await render(<LineChart {...basic} />)
   const button = container.querySelector<HTMLElement>('.tc-legend button')!
+  painted()
   await act(async () => button.click())
   expect(button.getAttribute('aria-pressed')).toBe('true')
-  expect(container.querySelectorAll('.tc-dimmed')).toHaveLength(1)
+  const lines = () =>
+    painted()
+      .filter(({ by, lineWidth }) => by === 'stroke' && lineWidth === 2)
+      .map(({ alpha }) => alpha)
+  expect(lines()).toEqual([1, 0.15])
   await act(async () => button.click())
-  expect(container.querySelectorAll('.tc-dimmed')).toHaveLength(0)
+  expect(lines()).toEqual([1, 1])
 })
 
 test('the legend shows when it says something new', async () => {
@@ -271,9 +288,75 @@ test('the provider sets language and words', async () => {
   expect(texts('.tc-state')).toEqual(['Keine Daten'])
 })
 
-test('renders on a server, with the plot left for the browser', () => {
+test('paints once per change of the data, and not for the pointer', async () => {
+  const spec = () => structuredClone(basic)
+  const App = ({ data = spec() }) => <LineChart {...data} onSelect={() => {}} />
+  await render(<App />)
+  expect(painted()).not.toEqual([])
+  await render(<App />)
+  const plot = container.querySelector('.tc-surface')!
+  await act(async () => {
+    const at = { clientX: 200, clientY: 50, bubbles: true }
+    plot.dispatchEvent(new PointerEvent('pointermove', { ...at, pointerType: 'mouse' }))
+  })
+  expect(container.querySelector('.tc-tooltip')).not.toBeNull()
+  await press('ArrowRight')
+  expect(painted()).toEqual([])
+  await render(<App data={{ ...spec(), x: ['Mon', 'Tue', 'Thu'] }} />)
+  expect(painted()).not.toEqual([])
+})
+
+test('a chart off the screen is painted when it comes near, or for print', async () => {
+  let arrive = () => {}
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(notify: (entries: { isIntersecting: boolean }[]) => void) {
+        arrive = () => notify([{ isIntersecting: true }])
+      }
+      observe() {}
+      disconnect() {}
+    },
+  )
+  vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, 5000, 500, 260),
+  )
+  await render(<LineChart {...basic} />)
+  expect(texts('.tc-axis text')).toContain('Mon')
+  expect(painted()).toEqual([])
+  arrive()
+  expect(painted()).not.toEqual([])
+  window.dispatchEvent(new Event('beforeprint'))
+  const width = () => container.querySelector('canvas')!.width
+  expect([painted().length > 0, width()]).toEqual([true, 1500])
+  window.dispatchEvent(new Event('afterprint'))
+  expect([painted().length > 0, width()]).toEqual([true, 500])
+})
+
+test('a server sends the title, summary, legend and data', () => {
   const html = renderToString(<LineChart {...basic} title="Visits" />)
-  expect(html).toContain('Visits')
   expect(html).toContain('min-height:320px')
-  expect(html).not.toContain('tc-canvas')
+  expect(html).not.toContain('<canvas')
+  const page = new DOMParser().parseFromString(html, 'text/html')
+  const read = (selector: string) =>
+    [...page.querySelectorAll(selector)].map((node) => node.textContent)
+  expect(read('.tc-title')).toEqual(['Visits'])
+  expect(read('.tc-legend li')).toEqual(['Web', 'App'])
+  expect(read('.tc-hidden')[0]).toMatch(/^Line chart\. Mon – Wed\. Web: from 1 to 3/)
+  expect(html).toMatch(/<noscript>.*<th scope="row">Tue<\/th><td>–<\/td><td>5<\/td>/)
+
+  const number = renderToString(<NumberChart value={3} trend={[1, 3]} x={['a', 'b']} />)
+  expect(number).toMatch(/Low 1 · High 3/)
+  expect(number).toMatch(/<noscript>.*<th scope="row">b<\/th><td>3<\/td>/)
+})
+
+test('the page from a server is taken over without a mismatch', async () => {
+  const chart = <LineChart {...basic} title="Visits" />
+  await act(async () => root.unmount())
+  container.innerHTML = renderToString(chart)
+  await act(async () => {
+    root = hydrateRoot(container, chart)
+  })
+  expect(container.querySelector('canvas')).not.toBeNull()
+  expect(container.querySelector('noscript')).toBeNull()
 })

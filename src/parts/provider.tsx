@@ -1,5 +1,6 @@
 import { createContext, type ReactElement, type ReactNode, useContext, useMemo } from 'react'
 import { type ChartText, defaultText } from '../core/text.ts'
+import { useUnchanged } from './use-spec.ts'
 
 type Config = { locale: string; text: ChartText }
 
@@ -17,9 +18,10 @@ export type ChartProviderProps = {
 /** Sets the language of all charts inside. */
 export function ChartProvider({ locale, text, children }: ChartProviderProps): ReactElement {
   const outer = useContext(ConfigContext)
+  const words = useUnchanged(text)
   const config = useMemo(
-    () => ({ locale: locale ?? outer.locale, text: { ...outer.text, ...text } }),
-    [locale, text, outer],
+    () => ({ locale: locale ?? outer.locale, text: { ...outer.text, ...words } }),
+    [locale, words, outer],
   )
   return <ConfigContext.Provider value={config}>{children}</ConfigContext.Provider>
 }
