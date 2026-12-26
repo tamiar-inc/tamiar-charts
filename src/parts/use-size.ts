@@ -1,6 +1,9 @@
-import { type RefCallback, useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { type RefCallback, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 export type Size = { width: number; height: number; font: string }
+
+/** React 18 warns about layout effects on a server, where no effect runs anyway. */
+const useBrowserLayoutEffect = typeof document === 'undefined' ? useEffect : useLayoutEffect
 
 /** Follows the size and font of an element; null until it is on the page. */
 export function useSize(): [RefCallback<HTMLElement>, Size | null] {
@@ -38,7 +41,7 @@ export function useSize(): [RefCallback<HTMLElement>, Size | null] {
   // What was just rendered may take space, e.g. a note under the plot. The next render is for
   // that, before anything is seen. Only one, because a note can depend on the space.
   const again = useRef(false)
-  useLayoutEffect(() => {
+  useBrowserLayoutEffect(() => {
     again.current = !again.current && measure()
   })
 
