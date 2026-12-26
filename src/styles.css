@@ -1,0 +1,521 @@
+/*
+ * A host changes the look with the --tc-* variables on any element around the charts. They
+ * default to shadcn tokens, and to plain values where a host has none.
+ */
+.tc {
+  --tc-fg: var(--tc-foreground, var(--foreground, light-dark(#18181b, #fafafa)));
+  --tc-bg: var(--tc-background, var(--card, var(--background, light-dark(#fff, #18181b))));
+  --tc-dim: var(--tc-muted, var(--muted-foreground, light-dark(#6b6b74, #a1a1aa)));
+  --tc-rule: var(--tc-border, var(--border, light-dark(#e4e4e7, #ffffff1f)));
+  --tc-focus: var(--tc-ring, var(--ring, light-dark(#8b8b94, #8b8b94)));
+
+  /* Told apart with any color vision, and 3:1 against the background; see test/palette.test.ts. */
+  --tc-c1: var(--tc-color-1, light-dark(#1971ad, #6abbff));
+  --tc-c2: var(--tc-color-2, light-dark(#b94403, #ea7b3b));
+  --tc-c3: var(--tc-color-3, light-dark(#532d56, #ab83a3));
+  --tc-c4: var(--tc-color-4, light-dark(#6e9d86, #b2e9d8));
+  --tc-c5: var(--tc-color-5, light-dark(#7b4e64, #845978));
+  --tc-c6: var(--tc-color-6, light-dark(#cb7f13, #febe48));
+  --tc-c7: var(--tc-color-7, light-dark(#3239a4, #4d69cd));
+  --tc-c8: var(--tc-color-8, light-dark(#7b2409, #b74700));
+  --tc-c-other: var(--tc-color-other, light-dark(#8b8b94, #7c7c86));
+
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  color: var(--tc-fg);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: start;
+}
+
+.dark .tc,
+[data-theme='dark'] .tc {
+  color-scheme: dark;
+}
+
+.tc :where(*, *::before, *::after) {
+  box-sizing: border-box;
+}
+
+.tc :where(p, ul, li, table) {
+  margin: 0;
+  padding: 0;
+}
+
+.tc :where(button) {
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.tc :where(button, .tc-canvas, .tc-table):focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--tc-focus);
+  outline-offset: 1px;
+}
+
+.tc-muted,
+.tc-description,
+.tc-note {
+  color: var(--tc-dim);
+}
+
+.tc-hidden {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Frame */
+
+.tc-header {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.tc-heading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tc-title {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.tc-tools {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+  align-self: flex-start;
+  height: 20px;
+}
+
+.tc :where(.tc-tool) {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-inline-end: -4px;
+  border-radius: 4px;
+  color: var(--tc-dim);
+}
+
+.tc-tool:hover {
+  color: var(--tc-fg);
+}
+
+.tc-tool svg {
+  fill: none;
+  stroke: currentColor;
+}
+
+.tc-loading {
+  width: 6px;
+  height: 6px;
+  margin-inline: 4px;
+  border-radius: 50%;
+  background: var(--tc-dim);
+  animation: tc-pulse 1.2s ease-in-out infinite alternate;
+}
+
+.tc-plot {
+  position: relative;
+  flex: 1 0 0;
+}
+
+.tc-canvas {
+  position: absolute;
+  inset: 0;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tc-canvas[data-selectable] {
+  cursor: pointer;
+}
+
+.tc-canvas > svg {
+  display: block;
+  overflow: visible;
+}
+
+.tc-state {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  min-height: 80px;
+  color: var(--tc-dim);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.tc-state strong {
+  color: var(--tc-fg);
+  font-weight: 500;
+}
+
+.tc-skeleton {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 80px;
+  padding: 8px 0 24px;
+  opacity: 0.4;
+  animation: tc-pulse 1.2s ease-in-out infinite alternate;
+}
+
+.tc-skeleton i {
+  height: 1px;
+  background: var(--tc-dim);
+}
+
+@keyframes tc-pulse {
+  from {
+    opacity: 0.2;
+  }
+  to {
+    opacity: 0.6;
+  }
+}
+
+/* Legend */
+
+.tc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  margin-inline-start: -4px;
+  list-style: none;
+}
+
+.tc-legend > li {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.tc :where(.tc-key) {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  max-width: min(100%, 320px);
+  height: 24px;
+  padding: 0 4px;
+  border-radius: 4px;
+  color: var(--tc-dim);
+}
+
+.tc-key span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.tc-key:hover,
+button.tc-key[aria-pressed='true'] {
+  color: var(--tc-fg);
+}
+
+button.tc-key[aria-pressed='true'] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.tc-swatch {
+  flex: none;
+}
+
+/* Marks */
+
+.tc-line,
+.tc-previous {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.tc-previous {
+  opacity: 0.6;
+  stroke-width: 1;
+}
+
+.tc-dashed {
+  stroke-dasharray: 4 5;
+}
+
+.tc-marker:not(.tc-hollow) {
+  stroke: var(--tc-bg);
+  stroke-width: 1;
+}
+
+.tc-hollow {
+  fill: var(--tc-bg);
+  stroke-width: 1.5;
+}
+
+.tc-area {
+  fill-opacity: 0.14;
+}
+
+.tc-stacked {
+  fill-opacity: 0.55;
+}
+
+.tc-area.tc-partial {
+  fill-opacity: 0.06;
+}
+
+.tc-stacked.tc-partial {
+  fill-opacity: 0.2;
+}
+
+.tc-bar:not(.tc-partial) {
+  stroke: none;
+}
+
+.tc-bar.tc-partial {
+  fill-opacity: 0.2;
+  stroke-dasharray: 3 3;
+}
+
+.tc-target {
+  fill: none;
+  stroke: var(--tc-fg);
+  stroke-width: 2;
+}
+
+.tc-series,
+.tc-dimmed {
+  transition: opacity 0.12s;
+}
+
+.tc-dimmed {
+  opacity: 0.15;
+}
+
+/* Axes, reference lines and labels */
+
+.tc-grid,
+.tc-tick,
+.tc-baseline,
+.tc-crosshair,
+.tc-reference path {
+  fill: none;
+  stroke: var(--tc-rule);
+  shape-rendering: crispEdges;
+}
+
+.tc-baseline {
+  stroke: color-mix(in oklab, var(--tc-dim) 70%, var(--tc-bg));
+  shape-rendering: auto;
+}
+
+.tc-crosshair {
+  stroke: var(--tc-dim);
+}
+
+.tc-reference path {
+  stroke: var(--tc-fg);
+}
+
+.tc-axis text,
+.tc-label {
+  fill: var(--tc-dim);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tc-label {
+  fill: var(--tc-fg);
+  paint-order: stroke;
+  stroke: var(--tc-bg);
+  stroke-linejoin: round;
+  stroke-width: 3;
+}
+
+.tc-band {
+  fill: var(--tc-fg);
+  opacity: 0.07;
+}
+
+.tc-dot {
+  stroke: var(--tc-bg);
+  stroke-width: 2;
+}
+
+/* Tooltip */
+
+.tc-tooltip {
+  position: fixed;
+  inset: auto;
+  z-index: 50;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 16px));
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--tc-rule);
+  border-radius: 8px;
+  background: var(--tc-popover, var(--popover, var(--tc-bg)));
+  color: var(--tc-popover-foreground, var(--popover-foreground, var(--tc-fg)));
+  font-size: 12px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.tc-tooltip-title {
+  margin-bottom: 4px;
+  font-weight: 500;
+}
+
+.tc-tooltip-title:empty {
+  display: none;
+}
+
+.tc-tooltip table {
+  border-collapse: collapse;
+}
+
+.tc-tooltip :where(td, th) {
+  padding: 1px 6px 1px 0;
+  font-weight: 400;
+  text-align: start;
+  vertical-align: top;
+}
+
+.tc-tooltip tr > :last-child {
+  padding-inline-end: 0;
+}
+
+.tc-tooltip .tc-swatch {
+  display: block;
+  margin-top: 2px;
+}
+
+.tc-tooltip .tc-value {
+  padding-inline-start: 6px;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.tc-tooltip [data-active] > * {
+  font-weight: 600;
+}
+
+/* Table */
+
+.tc-table {
+  flex: 1 1 150px;
+  height: 0;
+  overflow: auto;
+}
+
+.tc-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.tc-table :where(td, th) {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--tc-rule);
+  font-weight: 400;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.tc-table :where(td, th):first-child {
+  max-width: 200px;
+  padding-inline-start: 0;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+}
+
+.tc-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--tc-bg);
+  color: var(--tc-dim);
+}
+
+/* Number */
+
+.tc-number {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+}
+
+.tc-number strong {
+  font-size: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 34px;
+  overflow-wrap: anywhere;
+}
+
+.tc-number strong:where(.tc-long) {
+  font-size: 20px;
+  line-height: 26px;
+}
+
+.tc-number strong:where(.tc-muted) {
+  color: var(--tc-dim);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.tc-change {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+}
+
+.tc-delta {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.tc-delta svg {
+  margin-inline-end: 4px;
+  fill: currentColor;
+}
+
+.tc-trend {
+  position: relative;
+  flex: 1 0 48px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tc,
+  .tc * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

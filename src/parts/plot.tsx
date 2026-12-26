@@ -1,0 +1,121 @@
+import {
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactElement,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react'
+import { speak, type TooltipContent } from '../core/describe.ts'
+import type { Active } from '../core/geometry.ts'
+import type { ChartText } from '../core/text.ts'
+import { Tooltip } from './tooltip.tsx'
+
+export type PlotProps = {
+  width: number
+  height: number
+  /** Name and summary for screen readers. */
+  label: string
+  text: ChartText
+  find: (x: number, y: number) => Active | null
+  move: (active: Active | null, key: string) => Active | null
+  /** Null when the place has no data anymore. */
+  describe: (active: Active) => TooltipContent | null
+  /** Where the tooltip points to. */
+  anchor: (active: Active) => { x: number; y: number }
+  /** Marks the active place. */
+  highlight: (active: Active) => ReactNode
+  onSelect?: ((active: Active) => void) | undefined
+  children: ReactNode
+}
+
+/** The drawing area: one tab stop, with the same pointer, touch and keyboard use in every type. */
+export function Plot({
+  width,
+  height,
+  label,
+  text,
+  find,
+  move,
+  describe,
+  anchor,
+  highlight,
+  onSelect,
+  children,
+}: PlotProps): ReactElement {
+  const root = useRef<HTMLDivElement>(null)
+  const [state, setState] = useState<{ active: Active; by: 'pointer' | 'key' } | null>(null)
+  const help = useId()
+  const content = state && describe(state.active)
+  const active = content && state.active
+  const point = active && anchor(active)
+
+  // Touch has no leave: a tap elsewhere closes the tooltip.
+  const open = active !== null
+  useEffect(() => {
+    if (!open) return
+    const close = (event: Event) => {
+      if (!root.current?.contains(event.target as Node)) setState(null)
+    }
+    document.addEventListener('pointerdown', close)
+    return () => document.removeEventListener('pointerdown', close)
+  }, [open])
+
+  const at = (event: { clientX: number; clientY: number }): Active | null => {
+    const box = root.current!.getBoundingClientRect()
+    return find(event.clientX - box.left, event.clientY - box.top)
+  }
+  const track = (event: PointerEvent) => {
+    const found = at(event)
+    setState((old) =>
+      old && found && old.active.index === found.index && old.active.series === found.series
+        ? old
+        : found && { active: found, by: 'pointer' },
+    )
+  }
+  const press = (event: KeyboardEvent) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return
+    const next = move(active, event.key)
+    if (next) setState({ active: next, by: 'key' })
+    else if (event.key === 'Escape' && active) setState(null)
+    else if ((event.key === 'Enter' || event.key === ' ') && active && onSelect) onSelect(active)
+    else return
+    event.preventDefault()
+  }
+
+  return (
+    <div
+      ref={root}
+      className="tc-canvas"
+      role="application"
+      aria-label={label}
+      aria-describedby={help}
+      tabIndex={0}
+      data-selectable={onSelect ? true : undefined}
+      onPointerDown={track}
+      onPointerMove={track}
+      onPointerLeave={(event) => event.pointerType === 'mouse' && setState(null)}
+      onPointerCancel={() => setState(null)}
+      onClick={(event) => {
+        const found = at(event)
+        if (found) onSelect?.(found)
+      }}
+      onKeyDown={press}
+      onBlur={() => setState(null)}
+    >
+      <svg width={width} height={height} aria-hidden="true">
+        {children}
+        {active && highlight(active)}
+      </svg>
+      {content && point && <Tooltip content={content} {...point} />}
+      <div className="tc-hidden" role="status">
+        {state?.by === 'key' && content ? speak(content) : ''}
+      </div>
+      <span id={help} className="tc-hidden">
+        {text.help}
+      </span>
+    </div>
+  )
+}
