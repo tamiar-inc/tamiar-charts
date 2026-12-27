@@ -9,6 +9,15 @@ const types = Object.keys(stories)
 const findLayoutProblems = (page: Page) =>
   page.evaluate(() => {
     const problems: string[] = []
+    /** Without the outline and the space around letters, which only Firefox has in its boxes. */
+    const boxOf = (node: SVGTextElement) => {
+      const { left, right } = node.getBoundingClientRect()
+      const { y, height } = node.getBBox()
+      const top = node.ownerSVGElement!.getBoundingClientRect().top + y
+      const middle = (left + right) / 2
+      const half = node.getComputedTextLength() / 2
+      return { left: middle - half, right: middle + half, top, bottom: top + height }
+    }
     for (const section of document.querySelectorAll('section')) {
       const story = section.dataset.story
       const card = section.querySelector('.card')!
@@ -23,9 +32,10 @@ const findLayoutProblems = (page: Page) =>
           }
         }
       }
-      const texts = [...section.querySelectorAll('.tc-surface text')].map((node) => ({
+      const labels = section.querySelectorAll<SVGTextElement>('.tc-surface text')
+      const texts = [...labels].map((node) => ({
         name: node.textContent,
-        box: node.getBoundingClientRect(),
+        box: boxOf(node),
         scrolls: node.closest('.tc-scroll') !== null,
       }))
       texts.forEach(({ name, box, scrolls }, index) => {
@@ -43,20 +53,28 @@ const findLayoutProblems = (page: Page) =>
     return problems
   })
 
+/** The charts are drawn again when it is done. */
+async function widen(page: Page) {
+  await page.setViewportSize({ width: 1200, height: 900 })
+  await page.waitForFunction(() => innerWidth === 1200)
+  await page.evaluate(async () => {
+    for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame)
+  })
+}
+
 for (const type of types) {
   for (const locale of ['en-US', 'zh-TW', 'de-DE']) {
     test(`${type} in ${locale}: no text overlaps or leaves its card`, async ({ page }) => {
       const errors: string[] = []
       page.on('console', (message) => message.type() === 'error' && errors.push(message.text()))
       page.on('pageerror', (error) => errors.push(error.message))
-      for (const width of [320, 1200]) {
-        await page.setViewportSize({ width, height: 900 })
-        await page.goto(`?type=${type}&locale=${locale}`)
-        await expect(page.locator('.tc').first()).toBeVisible()
-        const content = type === 'table' ? '.tc-table' : '.tc-surface'
-        await expect(page.locator(content).first()).toBeVisible()
-        expect(await findLayoutProblems(page)).toEqual([])
-      }
+      await page.setViewportSize({ width: 320, height: 900 })
+      await page.goto(`?type=${type}&locale=${locale}`)
+      const content = type === 'table' ? '.tc-table' : '.tc-surface'
+      await expect(page.locator(content).first()).toBeVisible()
+      expect(await findLayoutProblems(page)).toEqual([])
+      await widen(page)
+      expect(await findLayoutProblems(page)).toEqual([])
       expect(errors).toEqual([])
     })
   }
@@ -121,7 +139,7 @@ test('the table shows the same data', async ({ page }) => {
 
 for (const [format, { write }] of Object.entries(formats)) {
   test(`a chart streamed as ${format} stands next to its text`, async ({ page }, { project }) => {
-    test.skip(format !== 'JSON' && project.name !== 'react', 'OpenUI is only for React')
+    test.skip(format !== 'JSON' && !project.name.startsWith('react'), 'OpenUI is only for React')
     await page.setViewportSize({ width: 1200, height: 900 })
     await page.goto('?type=line')
     const { chart, streamed } = stories.line.find(({ name }) => name === 'streaming, late')!
@@ -177,7 +195,7 @@ test.describe('touch', () => {
 })
 
 test('charts have the same pixels as those of React, in every type', async ({ page }, info) => {
-  test.skip(info.project.name === 'react', 'It is the one the others are compared with')
+  test.skip(info.project.name.startsWith('react'), 'It is the one the others are compared with')
   test.setTimeout(180_000)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   // As high as the longest page, because charts far off the screen are not painted.

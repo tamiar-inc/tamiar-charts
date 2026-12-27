@@ -8,6 +8,10 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // Keeps the inspector away that OpenUI shows in development. It takes Escape from the charts.
+      globalThis[Symbol.for('openui.devtools.autoMount')] = true
+    </script>
     <script type="module" src="./main.tsx"></script>
   </body>
 </html>

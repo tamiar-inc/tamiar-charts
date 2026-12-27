@@ -95,7 +95,7 @@ test('data under actions in a spec is no element, and what React can show is', a
     { label: 'Export' },
     [{ label: 'Export' }],
     [['a', {}]],
-    { $$typeof: 'react.element', then: true },
+    { $$typeof: 'react.element' },
     new Date(0),
   ]) {
     await show(data)

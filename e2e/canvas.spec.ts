@@ -5,6 +5,9 @@ import type { ChartSpec } from '../src/schema/index.ts'
 import { BLUE, middle, pixel } from './pixels.ts'
 import { readPrinted } from './printed.ts'
 
+/** In others, tests cannot print or change the pixel ratio, and a node that goes has no blur. */
+const onlyChromium = { tag: '@chromium' }
+
 const open = async (page: Page, spec: ChartSpec) => {
   await page.goto(`?spec=${encodeURIComponent(JSON.stringify(spec))}`)
   await expect(page.locator('canvas').first()).toBeAttached()
@@ -62,7 +65,7 @@ for (const ratio of [1, 2]) {
   })
 }
 
-test('is sharp again when the pixel ratio changes', async ({ page }) => {
+test('is sharp again when the pixel ratio changes', onlyChromium, async ({ page }) => {
   await open(page, bars)
   const size = () =>
     page
@@ -237,7 +240,7 @@ test('a chart off the screen is painted when it comes near', async ({ page }) =>
   await expect.poll(() => isEmpty(last)).toBe(false)
 })
 
-test('printing paints every chart, in more detail', async ({ page }) => {
+test('printing paints every chart, in more detail', onlyChromium, async ({ page }) => {
   await page.goto('?type=line')
   const last = page.locator('canvas').last()
   await expect(page.locator('canvas').first()).toBeAttached()
@@ -256,7 +259,7 @@ test('printing paints every chart, in more detail', async ({ page }) => {
   await expect.poll(ratio).toBe(1)
 })
 
-test('paper has its own colors, and every mark at its label', async ({ page }) => {
+test('paper has its own colors, and every mark at its label', onlyChromium, async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await open(page, {
     type: 'line',
@@ -286,7 +289,7 @@ test('paper has its own colors, and every mark at its label', async ({ page }) =
   }
 })
 
-test('a dark page is printed without a box behind its charts', async ({ page }) => {
+test('a dark page is printed without a box behind its charts', onlyChromium, async ({ page }) => {
   await open(page, bars)
   await page.addStyleTag({ content: ':root { color-scheme: dark !important }' })
   const canvas = (await page.locator('canvas').boundingBox())!
@@ -297,7 +300,7 @@ test('a dark page is printed without a box behind its charts', async ({ page }) 
   expect(boxes.filter(cleared)).toEqual([])
 })
 
-test('a dark page can be read on white paper', async ({ page }) => {
+test('a dark page can be read on white paper', onlyChromium, async ({ page }) => {
   await open(page, { ...bars, references: [{ label: 'Goal', value: 4 }] })
   await page.addStyleTag({ content: ':root { color-scheme: dark !important }' })
   // As browsers print by default.
@@ -316,78 +319,87 @@ test('a dark page can be read on white paper', async ({ page }) => {
   }
 })
 
-test('the shapes of a chart on paper are not nested, so that every reader opens it', async ({
-  page,
-}) => {
-  const count = 400
-  const charts: ChartSpec[] = [
-    { type: 'line', x: ['a', 'b', 'c'], incomplete: 2, series: [{ name: 's', values: [1, 3, 2] }] },
-    {
-      type: 'scatter',
-      series: [
-        { name: 's', points: Array.from({ length: 60 }, (_, x) => ({ x, y: (x * 7) % 9 })) },
-      ],
-    },
-    {
-      type: 'bar',
-      x: Array.from({ length: count }, (_, index) => `n${index}`),
-      series: [{ name: 's', values: Array.from({ length: count }, (_, index) => index % 50) }],
-    } as ChartSpec,
-  ]
-  for (const chart of charts) {
-    await open(page, chart)
-    // As in most pages, so that it has another width on paper and is laid out again while printing.
-    await page.addStyleTag({ content: 'section { width: 100% }' })
-    const pdf = (await page.pdf({ printBackground: true })).toString('latin1')
-    // Chrome makes a form of every group; those of the page itself are always there.
-    expect(pdf.match(/\/Subtype \/Form/g)?.length ?? 0, chart.type).toBeLessThan(10)
-  }
-})
+test(
+  'the shapes of a chart on paper are not nested, so that every reader opens it',
+  onlyChromium,
+  async ({ page }) => {
+    const count = 400
+    const charts: ChartSpec[] = [
+      {
+        type: 'line',
+        x: ['a', 'b', 'c'],
+        incomplete: 2,
+        series: [{ name: 's', values: [1, 3, 2] }],
+      },
+      {
+        type: 'scatter',
+        series: [
+          { name: 's', points: Array.from({ length: 60 }, (_, x) => ({ x, y: (x * 7) % 9 })) },
+        ],
+      },
+      {
+        type: 'bar',
+        x: Array.from({ length: count }, (_, index) => `n${index}`),
+        series: [{ name: 's', values: Array.from({ length: count }, (_, index) => index % 50) }],
+      } as ChartSpec,
+    ]
+    for (const chart of charts) {
+      await open(page, chart)
+      // As in most pages, so that it has another width on paper and is laid out again while printing.
+      await page.addStyleTag({ content: 'section { width: 100% }' })
+      const pdf = (await page.pdf({ printBackground: true })).toString('latin1')
+      // Chrome makes a form of every group; those of the page itself are always there.
+      expect(pdf.match(/\/Subtype \/Form/g)?.length ?? 0, chart.type).toBeLessThan(10)
+    }
+  },
+)
 
 // A true scale of the display: an emulated one rounds elements to pixels of the page.
 for (const ratio of [1.25, 1.5]) {
-  test(`lines are sharp on a display of scale ${ratio}, wherever the chart starts`, async ({
-    baseURL,
-  }) => {
-    const browser = await chromium.launch({ args: [`--force-device-scale-factor=${ratio}`] })
-    const page = await browser.newPage({
-      baseURL,
-      viewport: null,
-      deviceScaleFactor: undefined,
-    })
-    await open(page, {
-      type: 'line',
-      x: ['a', 'b'],
-      series: [{ name: 's', values: [0, 0] }],
-      references: [{ label: 'Goal', value: 6 }],
-    })
-    expect(await page.evaluate(() => devicePixelRatio)).toBeCloseTo(ratio)
-    for (const shift of [0, 0.3, 0.5, 0.8]) {
-      await page.evaluate((padding) => (document.body.style.padding = `${padding}px`), 16 + shift)
-      const [from, to] = [await middle(page, '6'), await middle(page, '0')]
-      const picture = (await page.screenshot()).toString('base64')
-      const column = await page.evaluate(
-        async ([source, x, top, bottom]) => {
-          const image = new Image()
-          image.src = `data:image/png;base64,${source}`
-          await image.decode()
-          const canvas = document.createElement('canvas')
-          const height = Math.round(Number(bottom) - Number(top))
-          canvas.height = height
-          const context = canvas.getContext('2d')!
-          context.drawImage(image, -Math.round(Number(x)), -Math.round(Number(top)))
-          return [...context.getImageData(0, 0, 1, height).data].filter((_, at) => at % 4 === 0)
-        },
-        [picture, (from.x + 40) * ratio, (from.y - 6) * ratio, (to.y - 6) * ratio] as const,
-      )
-      // White, the grid and the goal, and nothing in between.
-      expect([...new Set(column)].toSorted((a, b) => a - b)).toEqual([24, 222, 255])
-    }
-    await browser.close()
-  })
+  test(
+    `lines are sharp on a display of scale ${ratio}, wherever the chart starts`,
+    onlyChromium,
+    async ({ baseURL }) => {
+      const browser = await chromium.launch({ args: [`--force-device-scale-factor=${ratio}`] })
+      const page = await browser.newPage({
+        baseURL,
+        viewport: null,
+        deviceScaleFactor: undefined,
+      })
+      await open(page, {
+        type: 'line',
+        x: ['a', 'b'],
+        series: [{ name: 's', values: [0, 0] }],
+        references: [{ label: 'Goal', value: 6 }],
+      })
+      expect(await page.evaluate(() => devicePixelRatio)).toBeCloseTo(ratio)
+      for (const shift of [0, 0.3, 0.5, 0.8]) {
+        await page.evaluate((padding) => (document.body.style.padding = `${padding}px`), 16 + shift)
+        const [from, to] = [await middle(page, '6'), await middle(page, '0')]
+        const picture = (await page.screenshot()).toString('base64')
+        const column = await page.evaluate(
+          async ([source, x, top, bottom]) => {
+            const image = new Image()
+            image.src = `data:image/png;base64,${source}`
+            await image.decode()
+            const canvas = document.createElement('canvas')
+            const height = Math.round(Number(bottom) - Number(top))
+            canvas.height = height
+            const context = canvas.getContext('2d')!
+            context.drawImage(image, -Math.round(Number(x)), -Math.round(Number(top)))
+            return [...context.getImageData(0, 0, 1, height).data].filter((_, at) => at % 4 === 0)
+          },
+          [picture, (from.x + 40) * ratio, (from.y - 6) * ratio, (to.y - 6) * ratio] as const,
+        )
+        // White, the grid and the goal, and nothing in between.
+        expect([...new Set(column)].toSorted((a, b) => a - b)).toEqual([24, 222, 255])
+      }
+      await browser.close()
+    },
+  )
 }
 
-test('a chart that goes while it is updated leaves nothing', async ({ page }) => {
+test('a chart that goes while it is updated leaves nothing', onlyChromium, async ({ page }) => {
   const errors: string[] = []
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()))
   await page.goto('?type=line')

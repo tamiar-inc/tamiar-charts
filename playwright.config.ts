@@ -4,17 +4,23 @@ import { defineConfig, devices } from '@playwright/test'
 const port = Number(process.env.PORT ?? 5199)
 const url = `http://localhost:${port}`
 
+/** What runs on the gallery. The rest is the same for all frameworks, or only for React. */
+const gallery = ['gallery.spec.ts', 'canvas.spec.ts']
+
 export default defineConfig({
   testDir: 'e2e',
   reporter: 'list',
-  use: devices['Desktop Chrome'],
   projects: [
-    { name: 'react', use: { baseURL: url } },
-    // What runs on the gallery. The rest is the same for all frameworks, or only for React.
+    { name: 'react', use: { ...devices['Desktop Chrome'], baseURL: url } },
     ...['vue', 'svelte', 'solid'].map((name) => ({
       name,
-      use: { baseURL: `${url}/${name}/` },
-      testMatch: ['gallery.spec.ts', 'canvas.spec.ts'],
+      use: { ...devices['Desktop Chrome'], baseURL: `${url}/${name}/` },
+      testMatch: gallery,
+    })),
+    ...['Firefox', 'Safari'].map((name) => ({
+      name: `react in ${name}`,
+      use: { ...devices[`Desktop ${name}`], deviceScaleFactor: 1, baseURL: url },
+      grepInvert: /@chromium/,
     })),
   ],
   webServer: {

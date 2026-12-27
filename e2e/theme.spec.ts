@@ -149,24 +149,27 @@ test.describe('the canvas follows', () => {
   }
 })
 
-test('the colors the reader forces win over a theme, but not over the palette', async ({
-  page,
-  browserName,
-}) => {
-  test.skip(browserName !== 'chromium', 'WebKit has none, and Firefox takes the light ones then')
-  const theme = { foreground: '#ff0000', border: '#ff0000', surface: '#ff0000' } as const
-  await show(page, bars, { theme })
-  expect((await axisColor(page))!.slice(0, 3)).toEqual([255, 0, 0])
-  await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' })
-  // The page is light, but the forced background is not.
-  await expect.poll(() => barColor(page)).toEqual(DARK_BLUE)
-  const [red, green, blue] = (await axisColor(page))!
-  expect(green).toBe(red)
-  expect(blue).toBe(red)
-  await page.locator('.tc-surface').focus()
-  await page.keyboard.press('ArrowRight')
-  expect(await colorOf(page, '.tc-tooltip', 'background-color')).not.toBe('rgb(255, 0, 0)')
-})
+// WebKit has none, and Firefox takes the light ones then.
+const onlyChromium = { tag: '@chromium' }
+
+test(
+  'the colors the reader forces win over a theme, but not over the palette',
+  onlyChromium,
+  async ({ page }) => {
+    const theme = { foreground: '#ff0000', border: '#ff0000', surface: '#ff0000' } as const
+    await show(page, bars, { theme })
+    expect((await axisColor(page))!.slice(0, 3)).toEqual([255, 0, 0])
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' })
+    // The page is light, but the forced background is not.
+    await expect.poll(() => barColor(page)).toEqual(DARK_BLUE)
+    const [red, green, blue] = (await axisColor(page))!
+    expect(green).toBe(red)
+    expect(blue).toBe(red)
+    await page.locator('.tc-surface').focus()
+    await page.keyboard.press('ArrowRight')
+    expect(await colorOf(page, '.tc-tooltip', 'background-color')).not.toBe('rgb(255, 0, 0)')
+  },
+)
 
 test('another theme or mode paints once, and keeps the drawing and what the reader did', async ({
   page,
