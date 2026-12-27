@@ -638,8 +638,11 @@ noscript > .tc-table {
   white-space: nowrap;
 }
 
+/* Hosts with Tailwind make every svg a block. */
 .tc-delta svg {
+  display: inline;
   margin-inline-end: 4px;
+  vertical-align: baseline;
   fill: currentColor;
 }
 
