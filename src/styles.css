@@ -14,6 +14,8 @@
   --tc-surface: Canvas;
   --tc-ink: CanvasText;
   --tc-ground: var(--tc-surface);
+  /* Marks in the color of the text, e.g. reference lines. */
+  --tc-mark: var(--tc-fg);
 }
 
 /* The paper of a dark page can be white, and browsers only darken the texts of HTML then. */
@@ -22,6 +24,7 @@
     --tc-dim: color-mix(in oklab, currentColor 20%, #777);
     --tc-rule: color-mix(in oklab, #777 35%, transparent);
     --tc-axis: color-mix(in oklab, #777 80%, transparent);
+    --tc-mark: var(--tc-dim);
   }
 }
 
@@ -669,6 +672,7 @@ noscript > .tc-table {
     color-scheme: light dark !important;
     --tc-fg: CanvasText !important;
     --tc-ink: CanvasText !important;
+    --tc-mark: CanvasText !important;
     --tc-surface: Canvas !important;
     --tc-ground: Canvas !important;
     --tc-dim: CanvasText !important;

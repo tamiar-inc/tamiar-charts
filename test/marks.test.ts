@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { barMarks } from '../src/charts/bar-marks.ts'
 import { areaMarks, lineMarks, type MarksOf } from '../src/charts/line-marks.ts'
 import { gridMarks, referenceMarks } from '../src/core/axis-marks.ts'
-import { CUT_OUT } from '../src/core/marks.ts'
+import { colors, CUT_OUT } from '../src/core/marks.ts'
 import { markBox } from '../src/core/geometry.ts'
 import { layoutSeries } from '../src/core/layout.ts'
 import { type Props, readSeries, type SeriesType } from '../src/core/read.ts'
@@ -145,7 +145,7 @@ test('the previous period is a mark across each bar, also where the bar is missi
       { name: 'b', values: [1, 1] },
     ],
   })
-  const targets = only(marks, 'box').filter(({ fill }) => fill === 'var(--tc-fg)')
+  const targets = only(marks, 'box').filter(({ fill }) => fill === colors.text)
   expect(targets.map(({ y, height }) => y + height / 2)).toEqual([4, 3].map(layout.value))
   expect(targets[0]!.x).toBeCloseTo(markBox(model, layout, 0, 0)!.x)
   expect(targets[1]!.x + targets[1]!.width).toBeCloseTo(markBox(model, layout, 1, 1)!.x)

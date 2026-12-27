@@ -119,6 +119,8 @@ function drawTile(
   ground?: string,
 ): void {
   const offset = Math.round(top * scale)
+  // Chrome tells of printing twice. What is only cleared in between is a white box in a PDF.
+  if (ground) canvas.width = 0
   // Also clears it.
   canvas.width = Math.ceil(width * scale)
   canvas.height = Math.round(bottomOf(top, height) * scale) - offset

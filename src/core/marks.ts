@@ -46,7 +46,7 @@ export const CUT_OUT = 'cut-out'
 export const colors = {
   /** What is most likely behind a chart. */
   ground: 'var(--tc-ground)',
-  text: 'var(--tc-fg)',
+  text: 'var(--tc-mark)',
   muted: 'var(--tc-dim)',
   rule: 'var(--tc-rule)',
   axis: 'var(--tc-axis)',

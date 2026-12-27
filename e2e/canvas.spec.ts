@@ -266,8 +266,8 @@ test('paper has its own colors, and every mark at its label', async ({ page }) =
   const lines = (color: string) =>
     boxes.filter((box) => box.color === color && box.width > 300 && box.height < 2)
   const grid = lines('.4667 .4667 .4667')
-  // The text is nearly black, as on a light page.
-  const [goal] = lines('.0941 .0941 .1059')
+  // Between the nearly black text of a light page and the gray of the grid.
+  const [goal] = lines('.3855 .3855 .3884')
   expect(grid.length).toBeGreaterThan(3)
   // The name of the goal stands 8 pixels beside its line, up to the edge.
   const name = texts.find(
@@ -282,21 +282,31 @@ test('paper has its own colors, and every mark at its label', async ({ page }) =
   }
 })
 
-test('a dark page can be read on white paper', async ({ page }) => {
+test('a dark page is printed without a box behind its charts', async ({ page }) => {
   await open(page, bars)
-  await page.addStyleTag({
-    content: ':root { color-scheme: dark !important } section { width: 100% }',
-  })
+  await page.addStyleTag({ content: ':root { color-scheme: dark !important }' })
+  const canvas = (await page.locator('canvas').boundingBox())!
+  const { boxes } = readPrinted(await page.pdf({ printBackground: true }))
+  // What clears a canvas is in the file as a black box of its size, which readers show in white.
+  const cleared = ({ color, width, height }: (typeof boxes)[number]) =>
+    color === '0 0 0' && width > canvas.width - 5 && height > canvas.height - 5
+  expect(boxes.filter(cleared)).toEqual([])
+})
+
+test('a dark page can be read on white paper', async ({ page }) => {
+  await open(page, { ...bars, references: [{ label: 'Goal', value: 4 }] })
+  await page.addStyleTag({ content: ':root { color-scheme: dark !important }' })
   // As browsers print by default.
   const { boxes, texts } = readPrinted(await page.pdf({ printBackground: false }))
-  const grays = boxes.filter(({ width, height }) => width > 300 && height < 2)
-  expect(grays.length).toBeGreaterThan(3)
-  expect(new Set(grays.map(({ color }) => color))).toEqual(new Set(['.4667 .4667 .4667']))
+  const lines = boxes.filter(({ width, height }) => width > 300 && height < 2)
+  // The goal has another color than grid and axis.
+  expect(new Set(lines.map(({ color }) => color)).size).toBe(2)
   // A tick label stands 4 pixels under the line it belongs to, at its left.
   const labels = texts.filter((text) =>
-    grays.some(({ x, y, height }) => text.x < x && Math.abs(text.y - 4 - y - height / 2) < 0.6),
+    lines.some(({ x, y, height }) => text.x < x && Math.abs(text.y - 4 - y - height / 2) < 0.6),
   )
-  for (const { color } of labels) {
+  expect(labels.length).toBeGreaterThan(3)
+  for (const { color } of [...lines, ...labels]) {
     // Neither white nor black, so that it can be read on both.
     expect(Math.abs(Number(color.split(' ')[0]) - 0.5), color).toBeLessThan(0.1)
   }
