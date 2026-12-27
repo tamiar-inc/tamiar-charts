@@ -23,7 +23,7 @@ export const Revenue = () => (
 In Vue:
 
 ```vue
-<script setup>
+<script setup lang="ts">
 import { LineChart } from '@tamiar/charts/vue'
 import '@tamiar/charts/styles.css'
 
