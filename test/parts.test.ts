@@ -31,6 +31,27 @@ test('slices are as large as their share, and the pointer finds them', () => {
   ])
 })
 
+test('the tooltip of a part is in the middle of its slice or ring', () => {
+  const halves = [
+    { label: 'a', value: 1 },
+    { label: 'b', value: 1 },
+  ]
+  for (const [type, share] of [
+    ['pie', 1 / 2],
+    ['donut', (1 + 0.62) / 2],
+  ] as const) {
+    const { drawing } = draw(pieKind(type), { parts: halves })
+    const [mark] = only(drawing.marks, 'path')
+    const radius = Number(/^M0 -([\d.]+)/.exec(mark!.path)![1])
+    const places = [0, 1].map((index) => drawing.anchor({ index, series: 0 }))
+    expect(places.map(({ x }) => (x - 300) / radius)).toEqual([
+      expect.closeTo(share),
+      expect.closeTo(-share),
+    ])
+    expect(places.map(({ y }) => y)).toEqual([expect.closeTo(150), expect.closeTo(150)])
+  }
+})
+
 test('what the parts leave of the total is there, gray and named', () => {
   const { model, drawing } = draw(proportion, { total: 200, parts })
   expect(model.table().rows.at(-1)).toEqual(['Not listed', '100', '50%'])

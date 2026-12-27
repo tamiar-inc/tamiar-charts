@@ -97,6 +97,13 @@ test('a missing month leaves its place between boxes', () => {
   expect(at[2]! - at[1]!).toBeCloseTo(2 * (at[1]! - at[0]!))
 })
 
+test('the pointer finds the nearest of many boxes', () => {
+  const boxes = Array.from({ length: 150_000 }, (_, index) => ({ label: `${index}`, ...quartiles }))
+  const { drawing } = draw(box, { boxes })
+  expect(drawing.find(0, 100)).toEqual({ index: 0, series: 0 })
+  expect(drawing.find(600, 100)).toEqual({ index: 149_999, series: 0 })
+})
+
 test('boxes of dates are put in order', () => {
   const boxes = ['2026-03', '2026-01', '2026-02'].map((label) => ({ label, ...quartiles }))
   const { model, drawing } = draw(box, { boxes })
