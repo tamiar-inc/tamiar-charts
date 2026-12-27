@@ -162,14 +162,11 @@ export function placeLayers({ layers, sizes, edges, edgeSizes, gap, length }: La
   // The order is found without any sizes, so that it is the same in a chart of any height.
   const ranks = settle(byLayer, 0, (wanted) => spread(level(wanted), 1, -Infinity, Infinity))
   const ordered = byLayer.map((layer) => layer.toSorted((a, b) => ranks[a]! - ranks[b]!))
+  const spaces = new Map(
+    ordered.map((layer) => [layer, layer.map((place) => places[place]!.size + gap)]),
+  )
   const centers = settle(ordered, length / 2, (wanted, layer) =>
-    spread(
-      wanted,
-      layer.map((place) => places[place]!.size + gap),
-      -gap / 2,
-      length + gap / 2,
-      true,
-    ),
+    spread(wanted, spaces.get(layer)!, -gap / 2, length + gap / 2, true),
   )
   // In the middle of the space, wherever the rounds have moved it all.
   const top = min(places, ({ size }, place) => centers[place]! - size / 2) ?? 0
