@@ -1,0 +1,29 @@
+---
+title: Journey
+---
+
+Nodes with a `step` are the funnel; the others are what people did in between.
+
+```json chart
+{
+  "type": "journey",
+  "title": "From the trial to a plan",
+  "nodes": [
+    { "id": "trial", "label": "Trial", "value": 4200, "step": 1 },
+    { "id": "docs", "label": "Read the docs" },
+    { "id": "invite", "label": "Invited a colleague" },
+    { "id": "plan", "label": "Chose a plan", "value": 1650, "step": 2 }
+  ],
+  "links": [
+    { "source": "trial", "target": "plan", "value": 520 },
+    { "source": "trial", "target": "docs", "value": 1400 },
+    { "source": "trial", "target": "invite", "value": 900 },
+    { "source": "docs", "target": "plan", "value": 450 },
+    { "source": "invite", "target": "plan", "value": 680 }
+  ]
+}
+```
+
+## Props
+
+<Props type="journey" />

@@ -1,0 +1,23 @@
+---
+title: Retention curve
+---
+
+The data is that of [Retention](/docs/charts/retention), but the names can be any groups.
+
+```json chart
+{
+  "type": "retention-curve",
+  "title": "Retention by platform",
+  "interval": "week",
+  "x": [0, 1, 2, 3, 4, 5],
+  "series": [
+    { "name": "iOS", "size": 2400, "values": [2400, 1490, 1220, 1080, 1010, 980] },
+    { "name": "Android", "size": 3100, "values": [3100, 1610, 1180, 960, 850, 790] },
+    { "name": "Web", "size": 5200, "values": [5200, 2030, 1350, 1040, 880, 780] }
+  ]
+}
+```
+
+## Props
+
+<Props type="retention-curve" />

@@ -1,0 +1,43 @@
+---
+title: Graph
+---
+
+Nodes and links are those of [Tree](/docs/charts/tree), but a node can have several targets, also in a circle.
+
+```json chart
+{
+  "type": "graph",
+  "title": "What moves retention",
+  "nodes": [
+    {
+      "id": "speed",
+      "label": "Load time",
+      "value": 2.4,
+      "previous": 1.9,
+      "format": "duration",
+      "status": "bad"
+    },
+    { "id": "use", "label": "Features used", "value": 3.4, "previous": 3.1, "status": "good" },
+    { "id": "invites", "label": "Invites", "value": 820, "previous": 690, "status": "good" },
+    {
+      "id": "retention",
+      "label": "Retention, week 4",
+      "value": 0.31,
+      "previous": 0.29,
+      "format": "percent"
+    },
+    { "id": "mrr", "label": "MRR", "value": 48200, "previous": 45100, "format": "currency:USD" }
+  ],
+  "links": [
+    { "source": "speed", "target": "use", "kind": "driver", "label": "−0.4" },
+    { "source": "use", "target": "retention", "kind": "driver", "label": "+0.6" },
+    { "source": "use", "target": "invites", "kind": "driver", "label": "+0.3" },
+    { "source": "invites", "target": "retention", "kind": "driver" },
+    { "source": "retention", "target": "mrr", "kind": "component" }
+  ]
+}
+```
+
+## Props
+
+<Props type="graph" />

@@ -1,0 +1,39 @@
+---
+title: Proportion
+---
+
+```json chart
+{
+  "type": "proportion",
+  "title": "Storage used",
+  "format": "compact",
+  "total": 1000000000,
+  "parts": [
+    { "label": "Images", "value": 420000000 },
+    { "label": "Videos", "value": 260000000 },
+    { "label": "Documents", "value": 70000000 }
+  ]
+}
+```
+
+## Parts that overlap
+
+With `additive: false`, something can be in several parts, so each is drawn on its own.
+
+```json chart
+{
+  "type": "proportion",
+  "title": "Features used by active people",
+  "total": 5200,
+  "additive": false,
+  "parts": [
+    { "label": "Reports", "value": 4100 },
+    { "label": "Alerts", "value": 2650 },
+    { "label": "Export", "value": 940 }
+  ]
+}
+```
+
+## Props
+
+<Props type="proportion" />

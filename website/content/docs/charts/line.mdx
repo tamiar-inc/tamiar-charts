@@ -1,0 +1,67 @@
+---
+title: Line
+---
+
+```json chart
+{
+  "type": "line",
+  "title": "Monthly recurring revenue",
+  "format": "currency:USD",
+  "x": ["2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06"],
+  "series": [
+    { "name": "Pro", "values": [31000, 32500, 34100, 33800, 36200, 38900] },
+    { "name": "Team", "values": [18200, 19100, 21400, 24800, 26100, 29700] }
+  ]
+}
+```
+
+## Compare with the period before
+
+`previous` is drawn as a second line, `incomplete` dashes the periods that have not ended yet, and `references` mark a goal or an event.
+
+```json chart
+{
+  "type": "line",
+  "title": "Signups",
+  "x": ["2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08"],
+  "series": [
+    {
+      "name": "Signups",
+      "values": [820, 870, 910, 1040, 1110, 1090, 1240, 610],
+      "previous": [610, 640, 700, 690, 760, 820, 810, 880]
+    }
+  ],
+  "compareLabel": "2025",
+  "incomplete": 1,
+  "references": [
+    { "label": "Goal", "value": 1200 },
+    { "label": "New pricing", "x": "2026-04" }
+  ]
+}
+```
+
+## Running total
+
+`cumulative` adds up the values, so give them as they are.
+
+```json chart
+{
+  "type": "line",
+  "title": "Orders this week",
+  "cumulative": true,
+  "x": [
+    "2026-03-02",
+    "2026-03-03",
+    "2026-03-04",
+    "2026-03-05",
+    "2026-03-06",
+    "2026-03-07",
+    "2026-03-08"
+  ],
+  "series": [{ "name": "Orders", "values": [120, 142, 98, 167, 203, 88, 74] }]
+}
+```
+
+## Props
+
+<Props type="line" />

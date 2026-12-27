@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tamiar-charts-website",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "dist/client",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    // Markdown negotiation and Content-Type; other paths skip the Worker.
+    "run_worker_first": ["/docs", "/docs/*", "/llms.txt", "/llms-full.txt"],
+  },
+  "routes": [{ "pattern": "charts.tamiar.com", "custom_domain": true }],
+}

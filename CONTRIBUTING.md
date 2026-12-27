@@ -25,3 +25,5 @@ bun run build        # tsdown, then publint, attw and what each entry imports
 bun run size         # gzip size per import, after build
 bun run world        # borders of the map, from Natural Earth
 ```
+
+The site of the docs is in [`website/`](website/README.md). It includes sections of the README by their heading.

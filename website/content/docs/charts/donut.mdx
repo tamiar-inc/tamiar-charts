@@ -1,0 +1,39 @@
+---
+title: Donut
+---
+
+```json chart
+{
+  "type": "donut",
+  "title": "Signups by channel",
+  "parts": [
+    { "label": "Search", "value": 4120 },
+    { "label": "Direct", "value": 2710 },
+    { "label": "Referral", "value": 1430 },
+    { "label": "Ads", "value": 880 },
+    { "label": "Other", "value": 310, "other": true }
+  ]
+}
+```
+
+## Part of a total
+
+With `total`, the rest of the whole is shown as not listed.
+
+```json chart
+{
+  "type": "donut",
+  "title": "Revenue of the three largest customers",
+  "format": "currency:USD",
+  "total": 182000,
+  "parts": [
+    { "label": "Acme", "value": 41500 },
+    { "label": "Globex", "value": 22100 },
+    { "label": "Initech", "value": 9800 }
+  ]
+}
+```
+
+## Props
+
+<Props type="donut" />

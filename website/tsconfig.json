@@ -1,0 +1,14 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["bun", "vite/client"],
+    "erasableSyntaxOnly": false,
+    "paths": {
+      "@/*": ["./src/*"],
+      "collections/*": ["./.source/*"],
+      "@tamiar/charts": ["../src/index.ts"],
+      "@tamiar/charts/*": ["../src/*/index.ts"]
+    }
+  },
+  "include": ["src", "e2e", "scripts", "*.ts"]
+}

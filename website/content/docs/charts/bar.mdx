@@ -1,0 +1,50 @@
+---
+title: Bar
+---
+
+```json chart
+{
+  "type": "bar",
+  "title": "Orders by channel",
+  "x": ["2026-01", "2026-02", "2026-03", "2026-04"],
+  "series": [
+    { "name": "Web", "values": [420, 460, 510, 495] },
+    { "name": "App", "values": [310, 365, 420, 520] }
+  ]
+}
+```
+
+## Ranking
+
+`horizontal` gives long names room.
+
+```json chart
+{
+  "type": "bar",
+  "title": "Revenue by country",
+  "format": "currency:USD",
+  "horizontal": true,
+  "x": ["United States", "Germany", "Taiwan", "Japan", "Brazil"],
+  "series": [{ "name": "Revenue", "values": [84200, 51800, 47300, 39100, 18600] }]
+}
+```
+
+## Stacked
+
+```json chart
+{
+  "type": "bar",
+  "title": "Tickets by priority",
+  "stacked": true,
+  "x": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+  "series": [
+    { "name": "High", "values": [4, 7, 3, 6, 2] },
+    { "name": "Normal", "values": [18, 22, 17, 25, 14] },
+    { "name": "Low", "values": [9, 6, 11, 8, 5] }
+  ]
+}
+```
+
+## Props
+
+<Props type="bar" />

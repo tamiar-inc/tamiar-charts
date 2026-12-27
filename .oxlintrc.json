@@ -44,5 +44,5 @@
       }
     }
   ],
-  "ignorePatterns": ["**/dist"]
+  "ignorePatterns": ["**/dist", "website/src/components/ui"]
 }

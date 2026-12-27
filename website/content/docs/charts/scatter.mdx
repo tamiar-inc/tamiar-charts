@@ -1,0 +1,39 @@
+---
+title: Scatter
+---
+
+`size` adds a third number, drawn as area.
+
+```json chart
+{
+  "type": "scatter",
+  "title": "Price and rating",
+  "xFormat": "currency:USD",
+  "xLabel": "Price",
+  "yLabel": "Rating",
+  "sizeLabel": "Reviews",
+  "series": [
+    {
+      "name": "Laptops",
+      "points": [
+        { "x": 799, "y": 3.9, "size": 420, "label": "Air 13" },
+        { "x": 1099, "y": 4.3, "size": 980, "label": "Pro 14" },
+        { "x": 1499, "y": 4.6, "size": 1240, "label": "Pro 16" },
+        { "x": 1999, "y": 4.4, "size": 310, "label": "Studio" }
+      ]
+    },
+    {
+      "name": "Tablets",
+      "points": [
+        { "x": 329, "y": 4.1, "size": 1510, "label": "Tab 10" },
+        { "x": 599, "y": 4.5, "size": 870, "label": "Tab 11" },
+        { "x": 899, "y": 4.2, "size": 260, "label": "Tab 13" }
+      ]
+    }
+  ]
+}
+```
+
+## Props
+
+<Props type="scatter" />

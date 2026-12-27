@@ -1,0 +1,24 @@
+---
+title: Retention
+---
+
+Give people, not shares, and leave out the periods of a cohort that have not begun.
+
+```json chart
+{
+  "type": "retention",
+  "title": "Weekly retention",
+  "interval": "week",
+  "x": [0, 1, 2, 3, 4],
+  "series": [
+    { "name": "2026-01-05", "size": 1240, "values": [1240, 682, 521, 446, 409] },
+    { "name": "2026-01-12", "size": 1310, "values": [1310, 747, 576, 498] },
+    { "name": "2026-01-19", "size": 1180, "values": [1180, 696, 543] },
+    { "name": "2026-01-26", "size": 1420, "values": [1420, 880], "incomplete": 1 }
+  ]
+}
+```
+
+## Props
+
+<Props type="retention" />

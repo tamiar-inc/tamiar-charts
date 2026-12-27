@@ -1,0 +1,49 @@
+---
+title: Box
+---
+
+```json chart
+{
+  "type": "box",
+  "title": "Response time by region",
+  "format": "duration",
+  "boxes": [
+    {
+      "label": "Tokyo",
+      "min": 0.08,
+      "q1": 0.12,
+      "median": 0.15,
+      "q3": 0.21,
+      "max": 0.34,
+      "mean": 0.17,
+      "count": 4200,
+      "outliers": [0.52, 0.61]
+    },
+    {
+      "label": "Frankfurt",
+      "min": 0.11,
+      "q1": 0.17,
+      "median": 0.22,
+      "q3": 0.29,
+      "max": 0.45,
+      "mean": 0.24,
+      "count": 3800
+    },
+    {
+      "label": "São Paulo",
+      "min": 0.19,
+      "q1": 0.28,
+      "median": 0.36,
+      "q3": 0.47,
+      "max": 0.7,
+      "mean": 0.39,
+      "count": 1100,
+      "outliers": [0.95]
+    }
+  ]
+}
+```
+
+## Props
+
+<Props type="box" />

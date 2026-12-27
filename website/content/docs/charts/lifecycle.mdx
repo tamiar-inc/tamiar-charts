@@ -1,0 +1,23 @@
+---
+title: Lifecycle
+---
+
+The names of the series are `new`, `returning`, `resurrecting` and `dormant`. Give `dormant` as a positive number; it is drawn below 0.
+
+```json chart
+{
+  "type": "lifecycle",
+  "title": "Weekly active people",
+  "x": ["2026-01-05", "2026-01-12", "2026-01-19", "2026-01-26", "2026-02-02", "2026-02-09"],
+  "series": [
+    { "name": "new", "values": [320, 348, 310, 372, 395, 410] },
+    { "name": "returning", "values": [640, 672, 715, 731, 780, 822] },
+    { "name": "resurrecting", "values": [90, 84, 102, 97, 110, 121] },
+    { "name": "dormant", "values": [280, 295, 271, 310, 288, 302] }
+  ]
+}
+```
+
+## Props
+
+<Props type="lifecycle" />

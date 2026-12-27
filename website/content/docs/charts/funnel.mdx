@@ -1,0 +1,22 @@
+---
+title: Funnel
+---
+
+Give how many people did a step and all before it; the conversion is computed.
+
+```json chart
+{
+  "type": "funnel",
+  "title": "Checkout in the last 30 days",
+  "steps": [
+    { "label": "Product page", "value": 12400 },
+    { "label": "Cart", "value": 5310 },
+    { "label": "Payment", "value": 3020 },
+    { "label": "Order", "value": 2480 }
+  ]
+}
+```
+
+## Props
+
+<Props type="funnel" />

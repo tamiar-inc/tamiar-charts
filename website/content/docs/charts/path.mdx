@@ -1,0 +1,32 @@
+---
+title: Path
+---
+
+A page that comes again later is a node of its own, so ids can carry the step, e.g. `1:/pricing` and `3:/pricing`.
+
+```json chart
+{
+  "type": "path",
+  "title": "From the home page",
+  "nodes": [
+    { "id": "1:/", "label": "Home" },
+    { "id": "2:/pricing", "label": "Pricing", "stopped": 640 },
+    { "id": "2:/docs", "label": "Docs", "stopped": 910 },
+    { "id": "2:other", "label": "Other pages", "other": true },
+    { "id": "3:/signup", "label": "Sign up" },
+    { "id": "3:/docs", "label": "Docs" }
+  ],
+  "links": [
+    { "source": "1:/", "target": "2:/pricing", "value": 2100 },
+    { "source": "1:/", "target": "2:/docs", "value": 1700 },
+    { "source": "1:/", "target": "2:other", "value": 600 },
+    { "source": "2:/pricing", "target": "3:/signup", "value": 980 },
+    { "source": "2:/pricing", "target": "3:/docs", "value": 480 },
+    { "source": "2:/docs", "target": "3:/signup", "value": 790 }
+  ]
+}
+```
+
+## Props
+
+<Props type="path" />

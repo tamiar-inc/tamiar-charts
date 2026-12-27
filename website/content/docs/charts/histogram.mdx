@@ -1,0 +1,28 @@
+---
+title: Histogram
+---
+
+Bins may differ in width; they are then as high as their count per width.
+
+```json chart
+{
+  "type": "histogram",
+  "title": "Order value",
+  "xFormat": "currency:USD",
+  "xLabel": "Order value",
+  "bins": [
+    { "from": 0, "to": 20, "count": 84 },
+    { "from": 20, "to": 40, "count": 212 },
+    { "from": 40, "to": 60, "count": 341 },
+    { "from": 60, "to": 80, "count": 298 },
+    { "from": 80, "to": 100, "count": 187 },
+    { "from": 100, "to": 120, "count": 96 },
+    { "from": 120, "to": 140, "count": 41 },
+    { "from": 140, "to": 160, "count": 18 }
+  ]
+}
+```
+
+## Props
+
+<Props type="histogram" />

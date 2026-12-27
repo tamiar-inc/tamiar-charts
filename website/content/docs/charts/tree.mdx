@@ -1,0 +1,50 @@
+---
+title: Tree
+---
+
+Links go from a part or cause to the whole. A `component` is a part of its target, a `driver` has an effect on it.
+
+```json chart
+{
+  "type": "tree",
+  "title": "What makes the revenue",
+  "compareLabel": "Last month",
+  "nodes": [
+    {
+      "id": "revenue",
+      "label": "Revenue",
+      "value": 128400,
+      "previous": 119800,
+      "format": "currency:USD",
+      "status": "good"
+    },
+    { "id": "orders", "label": "Orders", "value": 2140, "previous": 2210, "status": "warning" },
+    {
+      "id": "aov",
+      "label": "Order value",
+      "value": 60,
+      "previous": 54.2,
+      "format": "currency:USD"
+    },
+    { "id": "visitors", "label": "Visitors", "value": 71300, "previous": 66900, "status": "good" },
+    {
+      "id": "conversion",
+      "label": "Conversion",
+      "value": 0.03,
+      "previous": 0.033,
+      "format": "percent",
+      "status": "bad"
+    }
+  ],
+  "links": [
+    { "source": "orders", "target": "revenue", "kind": "component", "label": "×" },
+    { "source": "aov", "target": "revenue", "kind": "component", "label": "×" },
+    { "source": "visitors", "target": "orders", "kind": "component", "label": "×" },
+    { "source": "conversion", "target": "orders", "kind": "component", "label": "×" }
+  ]
+}
+```
+
+## Props
+
+<Props type="tree" />

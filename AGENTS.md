@@ -15,3 +15,4 @@ Target architecture: marks, grid and lines are painted on a `<canvas>`, so large
 ## Documentations
 
 - [README.md](README.md)
+- [website/README.md](website/README.md)

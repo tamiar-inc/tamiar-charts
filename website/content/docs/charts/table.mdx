@@ -1,0 +1,28 @@
+---
+title: Table
+---
+
+Columns can have a format of their own. Years are numbers with the format `year`.
+
+```json chart
+{
+  "type": "table",
+  "title": "Largest customers",
+  "columns": [
+    { "label": "Customer" },
+    { "label": "Since", "format": "year" },
+    { "label": "Last order" },
+    { "label": "Revenue", "format": "currency:USD" },
+    { "label": "Change", "format": "percent" }
+  ],
+  "rows": [
+    ["Acme", 2021, "2026-03-02", 41500, 0.12],
+    ["Globex", 2023, "2026-02-27", 22100, -0.04],
+    ["Initech", 2022, "2026-01-19", 9800, null]
+  ]
+}
+```
+
+## Props
+
+<Props type="table" />
