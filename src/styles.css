@@ -29,6 +29,8 @@
 }
 
 .tc {
+  /* See view/size.ts. */
+  --tc-contain: none;
   position: relative;
   box-sizing: border-box;
   display: flex;

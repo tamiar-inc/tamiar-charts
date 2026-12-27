@@ -7,6 +7,7 @@ import type { Host } from './chart.ts'
 import { dataTable } from './data-table.ts'
 import { type Child, type Element, h } from './element.ts'
 import { memo } from './memo.ts'
+import { KEEPS_SIZE } from './size.ts'
 
 export type Problem = { message: string; fixes?: Issue[] }
 
@@ -102,7 +103,7 @@ export function createFrame(host: Host): (props: FrameProps) => Element {
     else if (asTable && table) body = tableOf(table, title ?? type)
     else if (!plotRef) body = content
     else {
-      const style = { 'min-height': minPlotHeight(height) }
+      const style = { ...KEEPS_SIZE, 'min-height': minPlotHeight(height) }
       body = h('div', { key: 'plot', class: 'tc-plot', style, ref: plotRef }, content)
     }
 

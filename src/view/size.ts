@@ -45,5 +45,11 @@ export function createSize(refresh: () => void) {
   }
 }
 
+/**
+ * For an element whose content is drawn at its size. Without styles.css, which takes this away, the
+ * content would make it larger, and so itself, without end.
+ */
+export const KEEPS_SIZE = { contain: 'var(--tc-contain, size)' }
+
 /** Not displayed, or not on the page. */
 export const isHidden = (node: Element): boolean => node.getClientRects().length === 0

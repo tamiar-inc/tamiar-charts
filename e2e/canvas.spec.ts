@@ -483,3 +483,21 @@ for (const [direction, side] of [
     expect(await scroller.evaluate((node, side) => node[side], side)).toBe(0)
   })
 }
+
+test('charts without styles.css keep their size', async ({ page }) => {
+  await page.route('**/src/styles.css*', (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: '' }),
+  )
+  const heights = () =>
+    page.locator('.tc').evaluateAll((all) => all.map((node) => node.scrollHeight))
+  for (const type of Object.keys(stories)) {
+    await page.goto(`?type=${type}`)
+    await expect(page.locator('.tc canvas, .tc-table, .tc-number').first()).toBeAttached()
+    const before = await heights()
+    // Every growth would be a frame of its own.
+    await page.evaluate(async () => {
+      for (let frame = 0; frame < 10; frame++) await new Promise(requestAnimationFrame)
+    })
+    expect(await heights(), type).toEqual(before)
+  }
+})

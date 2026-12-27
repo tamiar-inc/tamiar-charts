@@ -15,7 +15,7 @@ import { type Child, type Element, h } from '../view/element.ts'
 import { createFrame } from '../view/frame.ts'
 import { createUnchanged, memo } from '../view/memo.ts'
 import { createPlot } from '../view/plot.ts'
-import { createSize, type Size } from '../view/size.ts'
+import { createSize, KEEPS_SIZE, type Size } from '../view/size.ts'
 import { changeText } from '../view/texts.ts'
 import { lineMarks } from './line-marks.ts'
 
@@ -214,7 +214,11 @@ function createTrend(host: Host) {
       let content: Child
       if (space) content = surface(model, space, table !== null, config)
       else if (table) content = plotFallback(label, table, host.isLive())
-      return h('div', { key: 'trend', class: 'tc-trend', ref: size.ref }, content)
+      return h(
+        'div',
+        { key: 'trend', class: 'tc-trend', style: KEEPS_SIZE, ref: size.ref },
+        content,
+      )
     },
     measure: size.measure,
     settle() {
