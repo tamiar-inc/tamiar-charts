@@ -3,6 +3,7 @@ import { stories } from '../demo/stories.ts'
 import { flowKind } from '../src/charts/flow-kind.tsx'
 import { LINKS, NODES } from '../src/charts/graph.tsx'
 import { metricKind } from '../src/charts/metric-kind.tsx'
+import { speak } from '../src/core/describe.ts'
 import {
   assignLayers,
   type Edge,
@@ -51,6 +52,26 @@ test('a link over several layers passes beside the nodes in between', () => {
   })
   expect(ways[2]).toHaveLength(1)
   expect(Math.abs(ways[2]![0]! - centers[1]!)).toBeGreaterThanOrEqual(20 + 12 + 5 - 1e-6)
+})
+
+test('nodes keep their order in a chart of any height, and equal ones the given order', () => {
+  const values = [420, 310, 240, 130, 60, 60, 7]
+  const ranked = {
+    nodes: ['home', ...values.keys()].map((id) => ({ id: `${id}` })),
+    links: values.map((value, index) => ({ source: 'home', target: `${index}`, value })),
+  }
+  const orderAt = (spec: { nodes: object[] }, height: number) => {
+    const { drawing } = draw(flowKind('path'), spec, 600, height)
+    const at = spec.nodes.map((_, index) => drawing.anchor({ index, series: NODES }))
+    return at.map((_, index) => index).sort((a, b) => at[a]!.x - at[b]!.x || at[a]!.y - at[b]!.y)
+  }
+  const paths = stories.path.filter(({ name }) => /^(three|five) pages$/.test(name))
+  expect(paths).toHaveLength(2)
+  const charts = paths.map(({ chart }) => chart as unknown as typeof ranked)
+  for (let height = 180; height < 520; height += 7) {
+    expect(orderAt(ranked, height), `${height}`).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
+    for (const chart of charts) expect(orderAt(chart, height)).toEqual(orderAt(chart, 320))
+  }
 })
 
 const flow = {
@@ -170,14 +191,17 @@ test('a tree grows from its root, and says value, change, status and kind of lin
   expect(cards[1]).toMatchObject({ value: 'No data', quiet: true })
   expect(only(marks, 'path').filter(({ dash }) => dash)).toHaveLength(1)
   expect(model.table()).toEqual({
-    columns: ['', 'Value', 'Previous period', 'Change', 'Status', 'Next'],
+    columns: ['', 'Value', 'Previous period', 'Change', 'Status', 'Next', 'Description'],
     rows: [
-      ['revenue', '$110', '$100', '+10%', 'On track', '–'],
-      ['orders', 'No data', '–', '–', '–', 'Component of revenue'],
-      ['speed', '20%', '25%', '−5 pp', '–', 'Driver of orders (+0.4)'],
+      ['revenue', '$110', '$100', '+10%', 'On track', '–', '–'],
+      ['orders', 'No data', '–', '–', '–', 'Component of revenue', '–'],
+      ['speed', '20%', '25%', '−5 pp', '–', 'Driver of orders (+0.4)', 'At the 95th percentile'],
     ],
   })
-  expect(model.describe({ index: 2, series: NODES })!.more).toBe('At the 95th percentile')
+  // What the tooltip shows is spoken too.
+  expect(speak(model.describe({ index: 2, series: NODES })!)).toBe(
+    'speed. Value 20%. Previous period 25% −5 pp. At the 95th percentile',
+  )
   // From the root, right goes to what it is made of.
   const link = drawing.move({ index: 0, series: NODES }, 'ArrowRight')!
   expect(drawing.move(link, 'ArrowRight')).toEqual({ index: 1, series: NODES })

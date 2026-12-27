@@ -45,6 +45,7 @@ export type ChartText = {
   /** Who was at the step before but not at this one. */
   lost: string
   change: string
+  description: string
   status: string
   statuses: Record<Status, string>
   linkKinds: Record<LinkKind, string>
@@ -154,6 +155,7 @@ export const defaultText: ChartText = {
   ofPreviousStep: 'Of the step before',
   lost: 'Lost since the step before',
   change: 'Change',
+  description: 'Description',
   status: 'Status',
   statuses: { good: 'On track', warning: 'At risk', bad: 'Off track' },
   linkKinds: { component: 'Component', driver: 'Driver' },

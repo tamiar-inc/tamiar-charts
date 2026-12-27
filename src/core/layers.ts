@@ -67,6 +67,7 @@ export function assignLayers(count: number, edges: readonly Edge[]): number[] {
 }
 
 type Place = { layer: number; size: number }
+type Neighbor = { place: number; weight: number }
 
 export type LayerRequest = {
   layers: number[]
@@ -79,6 +80,31 @@ export type LayerRequest = {
 }
 
 const ROUNDS = 12
+
+/** Where the neighbors of a place are on average; null without any. */
+function meanOf(neighbors: Neighbor[], centers: number[]): number | null {
+  if (neighbors.length === 0) return null
+  let [sum, total] = [0, 0]
+  for (const { place, weight } of neighbors) {
+    sum += centers[place]! * weight
+    total += weight
+  }
+  return sum / total
+}
+
+/** Places closer than this are the same, and differ by rounding only. */
+const SAME = 0.01
+
+/** Makes places that are the same equal, so that what stands there keeps the order it is given in. */
+function level(places: number[]): number[] {
+  const leveled = [...places]
+  let last = -Infinity
+  for (const index of places.map((_, index) => index).sort((a, b) => places[a]! - places[b]!)) {
+    if (places[index]! - last < SAME) leveled[index] = last
+    else last = places[index]!
+  }
+  return leveled
+}
 
 /**
  * Puts the nodes of each layer in an order with few crossings, close to what they are linked to.
@@ -93,7 +119,8 @@ export function placeLayers({ layers, sizes, edges, edgeSizes, gap, length }: La
   const between = edges.map(([from, to], edge) => {
     const passed: number[] = []
     let last = from
-    const weight = Math.max(1, edgeSizes[edge]!)
+    // Edges for nobody still pull a little.
+    const weight = edgeSizes[edge]! || 1e-6
     for (let layer = layers[from]! + 1; layer < layers[to]!; layer++) {
       const place = places.push({ layer, size: edgeSizes[edge]! }) - 1
       segments.push({ from: last, to: place, weight })
@@ -104,34 +131,45 @@ export function placeLayers({ layers, sizes, edges, edgeSizes, gap, length }: La
     return passed
   })
 
+  const before = places.map((): Neighbor[] => [])
+  const after = places.map((): Neighbor[] => [])
+  for (const { from, to, weight } of segments) {
+    after[from]!.push({ place: to, weight })
+    before[to]!.push({ place: from, weight })
+  }
   const byLayer: number[][] = []
   places.forEach(({ layer }, place) => (byLayer[layer] ??= []).push(place))
-  const centers = places.map(() => length / 2)
-  const before = places.map((): typeof segments => [])
-  const after = places.map((): typeof segments => [])
-  for (const segment of segments) {
-    after[segment.from]!.push(segment)
-    before[segment.to]!.push(segment)
+  /** Moves the places of each layer towards their neighbors, forth and back. */
+  const settle = (
+    layerings: number[][],
+    start: number,
+    arrange: (wanted: number[], layer: number[]) => number[],
+  ): number[] => {
+    const centers = places.map(() => start)
+    const move = (layer: number[], neighbors: Neighbor[][]) => {
+      const wanted = layer.map((place) => meanOf(neighbors[place]!, centers) ?? centers[place]!)
+      const arranged = arrange(wanted, layer)
+      layer.forEach((place, index) => (centers[place] = arranged[index]!))
+    }
+    for (let round = 0; round < ROUNDS; round++) {
+      for (const layer of layerings) move(layer, before)
+      for (const layer of layerings.toReversed()) move(layer, after)
+    }
+    return centers
   }
-  const settle = (layer: number[], neighbors: (typeof segments)[], end: 'from' | 'to') => {
-    const wanted = layer.map((place) => {
-      const linked = neighbors[place]!
-      if (linked.length === 0) return centers[place]!
-      const weight = linked.reduce((sum, item) => sum + item.weight, 0)
-      return linked.reduce((sum, item) => sum + centers[item[end]]! * item.weight, 0) / weight
-    })
-    const placed = spread(
+
+  // The order is found without any sizes, so that it is the same in a chart of any height.
+  const ranks = settle(byLayer, 0, (wanted) => spread(level(wanted), 1, -Infinity, Infinity))
+  const ordered = byLayer.map((layer) => layer.toSorted((a, b) => ranks[a]! - ranks[b]!))
+  const centers = settle(ordered, length / 2, (wanted, layer) =>
+    spread(
       wanted,
       layer.map((place) => places[place]!.size + gap),
       -gap / 2,
       length + gap / 2,
-    )
-    layer.forEach((place, index) => (centers[place] = placed[index]!))
-  }
-  for (let round = 0; round < ROUNDS; round++) {
-    for (const layer of byLayer) settle(layer, before, 'from')
-    for (const layer of byLayer.toReversed()) settle(layer, after, 'to')
-  }
+      true,
+    ),
+  )
   // In the middle of the space, wherever the rounds have moved it all.
   const top = Math.min(...places.map(({ size }, place) => centers[place]! - size / 2))
   const bottom = Math.max(...places.map(({ size }, place) => centers[place]! + size / 2))

@@ -154,6 +154,12 @@ test.each<[string, object, string, RegExp]>([
     /not a share/,
   ],
   [
+    'shares instead of people',
+    { type: 'retention', x: [0, 1], series: [{ name: 'a', size: 1200, values: [1, 0.46] }] },
+    'series[0].values',
+    /not a share/,
+  ],
+  [
     'a cohort without a size',
     { type: 'retention', x: [0], series: [{ name: 'a', values: [6] }] },
     'series[0].size',
@@ -171,4 +177,10 @@ test.each<[string, object, string, RegExp]>([
   const errors = result.ok ? [] : result.errors
   expect(errors.map((error) => error.path)).toContain(path)
   expect(errors.find((error) => error.path === path)!.fix).toMatch(fix)
+})
+
+test('few people are not taken for shares', () => {
+  const read = (size: number, values: (number | null)[]) =>
+    validate({ type: 'retention', x: [0, 1, 2], series: [{ name: 'a', size, values }] }).ok
+  expect([read(1, [1, 0, 1]), read(9, [1, 0]), read(9, [null])]).toEqual([true, true, true])
 })

@@ -46,6 +46,11 @@ export const histogram: Kind<BinsModel, Bin> = {
     // Of a sum that still grows, no share is known yet.
     const share = (count: number) => (all > 0 && !loading ? formatShare(count, all, locale) : '–')
     const range = ({ from, to }: Bin) => `${formatX(from)} – ${formatX(to)}`
+    // The width of a date is a time, in milliseconds.
+    const widthOf = (width: number) =>
+      options.xFormat === 'date'
+        ? createFormatter('duration', locale).full(width / 1000)
+        : createFormatter(options.xFormat ?? 'number', locale).full(width)
     const model: BinsModel = {
       options,
       heights: bins.map(({ count }, index) => (isEven ? count : (count * narrow) / widths[index]!)),
@@ -56,7 +61,7 @@ export const histogram: Kind<BinsModel, Bin> = {
       empty: bins.length === 0,
       legend: [],
       showLegend: false,
-      notes: isEven ? [] : [text.countPer(formatX(narrow))],
+      notes: isEven ? [] : [text.countPer(widthOf(narrow))],
       summary: listValues(
         bins
           .toSorted((a, b) => b.count - a.count)

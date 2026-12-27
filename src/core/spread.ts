@@ -7,9 +7,12 @@ export function spread(
   sizes: number | number[],
   low: number,
   high: number,
+  /** Keeps the order in which they are given, wherever their centers are. */
+  inOrder = false,
 ): number[] {
   const sizeOf = (index: number) => (typeof sizes === 'number' ? sizes : sizes[index]!)
-  const order = centers.map((_, index) => index).sort((a, b) => centers[a]! - centers[b]!)
+  const order = centers.map((_, index) => index)
+  if (!inOrder) order.sort((a, b) => centers[a]! - centers[b]!)
   // Less the sizes before it, a place only has to be no lower than the one before it.
   const before: number[] = []
   const groups: { mean: number; count: number }[] = []

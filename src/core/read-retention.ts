@@ -35,6 +35,8 @@ export type RetentionOptions = {
   references: Reference[]
 }
 
+const PEOPLE = 'Give how many people of the cohort came back, not a share.'
+
 export function readRetention(props: Props, loading = false): Read<RetentionOptions> {
   const read = createReader(props, loading)
   const { report, reportMissing } = read
@@ -64,9 +66,20 @@ export function readRetention(props: Props, loading = false): Read<RetentionOpti
         report(
           `${path}.values[${index}]`,
           `${path}.values[${index}] is ${value}, but the cohort has ${size} people`,
-          'Give how many people of the cohort came back, not a share.',
+          PEOPLE,
         )
       })
+      const known = values.filter((value) => value !== null)
+      const areShares =
+        known.some((value) => value % 1 !== 0) && known.every((value) => value >= 0 && value <= 1)
+      if (areShares && size !== null && size > 1) {
+        // While they arrive, a larger one may still come.
+        reportMissing(
+          `${path}.values`,
+          `${path}.values has only values up to 1, but the cohort has ${size} people`,
+          PEOPLE,
+        )
+      }
       if (values.length > given.length) {
         reportMissing(
           `${path}.values`,

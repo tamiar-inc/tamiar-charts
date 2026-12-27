@@ -63,6 +63,7 @@ export const metricKind = (type: 'tree' | 'graph'): MetricKind => ({
     const leaves = group(links, ({ source }) => source)
     const hasPrevious = nodes.some(({ previous }) => previous !== null)
     const hasStatus = nodes.some(({ status }) => status)
+    const isDescribed = nodes.some(({ description }) => description)
     const compareLabel = options.compareLabel ?? text.previous
 
     const model: MetricModel = {
@@ -98,6 +99,7 @@ export const metricKind = (type: 'tree' | 'graph'): MetricKind => ({
           ...(hasPrevious ? [compareLabel, text.change] : []),
           ...(hasStatus ? [text.status] : []),
           text.next,
+          ...(isDescribed ? [text.description] : []),
         ],
         rows: nodes.map((node, index) => [
           node.label,
@@ -113,6 +115,7 @@ export const metricKind = (type: 'tree' | 'graph'): MetricKind => ({
                 .join(' '),
             )
             .join('; ') || '–',
+          ...(isDescribed ? [node.description ?? '–'] : []),
         ]),
       }),
       describe({ index, series }) {

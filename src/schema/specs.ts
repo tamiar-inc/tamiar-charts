@@ -124,7 +124,7 @@ const retention = {
         name: z.string().describe('The period in which these people started, as an ISO date'),
         size: z.number().min(0).describe('How many people started'),
         values: people.describe(
-          'How many of them came back, per x. Leave out periods that have not begun',
+          'How many of them came back, per x; people, not shares. Leave out periods that have not begun',
         ),
         incomplete: z
           .int()

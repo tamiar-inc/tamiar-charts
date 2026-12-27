@@ -99,12 +99,13 @@ export function describeMark(
   }
 }
 
-export const speak = ({ title, note, rows }: TooltipContent): string => {
+export const speak = ({ title, note, rows, more }: TooltipContent): string => {
   const active = rows.find((row) => row.active)
   const read = active ? [active, ...rows.filter((row) => row !== active)] : rows
   return [
     ...(title ? [note ? `${title}, ${note}` : title] : []),
     ...read.map((row) => [row.name, row.value, row.change].filter(Boolean).join(' ')),
+    ...(more ? [more] : []),
   ].join('. ')
 }
 

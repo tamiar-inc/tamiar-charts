@@ -128,6 +128,17 @@ test('the area of a bin is true to its count, whatever its width', () => {
   expect(draw(histogram, { bins: bins.slice(0, 1) }).model.notes).toEqual([])
 })
 
+test('months differ in width, which is a time and not a date', () => {
+  const edges = [0, 1, 2, 3].map((month) => Date.UTC(2026, month, 1))
+  const bins = [310, 280, 310].map((count, index) => ({
+    from: edges[index]!,
+    to: edges[index + 1]!,
+    count,
+  }))
+  const { model } = draw(histogram, { xFormat: 'date', bins })
+  expect(model.notes).toEqual(['The bins differ in width, so the height is the count per 28d.'])
+})
+
 test.each<[string, object, string, RegExp]>([
   [
     'a point without y',
