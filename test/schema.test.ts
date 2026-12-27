@@ -264,3 +264,18 @@ test('what decides the look of a chart comes before its data', () => {
     }
   }
 })
+
+test('a spec with very many errors is answered at once', () => {
+  const points = Array.from({ length: 40_000 }, () => ({}))
+  const x = Array.from({ length: 40_000 }, () => 1)
+  const specs = [
+    { type: 'scatter', title: 'a', format: 'number', series: [{ name: 'a', points }] },
+    { type: 'line', title: 'a', format: 'number', x, series: [{ name: 'a', values: x }] },
+  ]
+  for (const spec of specs) {
+    const start = performance.now()
+    const result = validate(spec)
+    expect(performance.now() - start).toBeLessThan(1000)
+    expect(result.ok || result.errors.length).toBeGreaterThan(39_000)
+  }
+})

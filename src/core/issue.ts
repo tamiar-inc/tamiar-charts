@@ -9,8 +9,11 @@ export type Issue = {
 export type Report = (path: string, message: string, fix: string) => void
 
 /** Adds to the issues, once per place. */
-export const reporter =
-  (issues: Issue[]): Report =>
-  (path, message, fix) => {
-    if (!issues.some((issue) => issue.path === path)) issues.push({ path, message, fix })
+export const reporter = (issues: Issue[]): Report => {
+  const paths = new Set(issues.map(({ path }) => path))
+  return (path, message, fix) => {
+    if (paths.has(path)) return
+    paths.add(path)
+    issues.push({ path, message, fix })
   }
+}

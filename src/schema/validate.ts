@@ -14,7 +14,8 @@ export function validate(input: unknown): Validation {
   if (!result.success) {
     const type = (given as { type?: unknown } | null)?.type
     const known = typeof type === 'string' && type in specSchemas ? (type as ChartType) : null
-    const found = known ? adviceOf(known, given as Props) : []
+    const advice = onePerPath(known ? adviceOf(known, given as Props) : [])
+    const found = new Map(advice.map((issue) => [issue.path, issue]))
     const errors = result.error.issues.flatMap((issue) => explain(issue, given, known, found))
     return { ok: false, errors: onePerPath(errors) }
   }
@@ -38,8 +39,8 @@ function adviceOf(type: ChartType, given: Props): Issue[] {
 
 /** Several rules can lead to advice about the same place. */
 function onePerPath(errors: Issue[]): Issue[] {
-  const paths = errors.map((error) => error.path)
-  return errors.filter((error, index) => paths.indexOf(error.path) === index)
+  const paths = new Set<string>()
+  return errors.filter(({ path }) => !paths.has(path) && paths.add(path))
 }
 
 /** Models write null for props they leave out; it only says something as a value of these. */
@@ -200,7 +201,7 @@ function explain(
   issue: z.core.$ZodIssue,
   input: unknown,
   type: ChartType | null,
-  found: Issue[],
+  found: Map<string, Issue>,
 ): Issue[] {
   const path = pathOf(issue.path)
   const top = issue.path.length === 0
@@ -241,7 +242,7 @@ function explain(
   }
   // Charts say the same about their props when they draw.
   for (let length = issue.path.length; length > 0; length--) {
-    const same = found.find((other) => other.path === pathOf(issue.path.slice(0, length)))
+    const same = found.get(pathOf(issue.path.slice(0, length)))
     if (same) return [same]
   }
   if (issue.code === 'too_small') return [{ path, message, fix: `Use at least ${issue.minimum}.` }]
