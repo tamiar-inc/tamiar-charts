@@ -6,7 +6,8 @@ import { nameOf, shapeOf } from './arrange.ts'
 const calls = [
   'Title and format come first, then the data, then one object with only the options you need.',
   'Give longer data statements of their own, after the chart.',
-  'Put dates in quotes, and spaces around operators: "2026-01", 4500 - 30.',
+  'Charts take finished values: write results, not @functions, operators, fields, a Query or $variables.',
+  'Write numbers in plain digits (48200, -5, 0.12 for 12%) and dates in quotes ("2026-01").',
 ]
 
 const example = (name: string) => `Example:

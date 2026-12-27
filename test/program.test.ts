@@ -1,47 +1,33 @@
-import { createParser, createStreamingParser, defineComponent } from '@openuidev/react-lang'
 import { expect, test } from 'vitest'
-import * as z from 'zod'
-import { createDemoLibrary } from '../demo/openui/library.tsx'
 import { questions } from '../demo/openui/questions.ts'
 import { writeProgram } from '../demo/openui/write-program.ts'
 import { stories } from '../demo/stories.ts'
-import { nameOf } from '../src/openui/arrange.ts'
-import { functions, rangeOf } from '../src/openui/functions.ts'
-import { readProgram } from '../src/openui/program.ts'
-import { CUT } from '../src/openui/statement.ts'
-import { type ChartSpec, type ChartType, specSchemas, validate } from '../src/schema/index.ts'
+import { type ChartSpec, validate } from '../src/schema/index.ts'
+import { leaves, read, readCharts } from './read-charts.ts'
 
-const library = createDemoLibrary()
-const parser = createParser(library.toJSONSchema(), library.root)
-const typeOf = new Map(Object.keys(specSchemas).map((type) => [nameOf(type as ChartType), type]))
-
-/** The specs of the charts in a program, as the parser gives them to the components. */
-function specsOf(text: string): Record<string, unknown>[] {
-  const { root, meta } = parser.parse(text)
-  // A call that has only begun misses its first argument.
-  expect(meta.errors.filter(({ code }) => !/missing|root/.test(code))).toEqual([])
-  const children = (root?.props.children ?? []) as { typeName: string; props: object }[]
-  return children.flatMap(({ typeName, props }) => {
-    const { options, ...rest } = props as Record<string, unknown>
-    return typeOf.has(typeName)
-      ? [{ type: typeOf.get(typeName), ...rest, ...(options as object) }]
-      : []
-  })
+/** A chart with one value, and what else the program has. */
+const programOf = (value: string, rest = '') =>
+  `root = Stack([a])\na = NumberChart("A", "number", ${value})${rest}`
+const problemOf = (source: string, isStreaming = false) => {
+  const { problem } = readCharts(source, isStreaming)[0]!
+  return problem && `${problem.message}. ${problem.fix}`
 }
-
-const read = (text: string, isStreaming = true) => {
-  const { progressOf, ...program } = readProgram(text, isStreaming)
-  return { ...program, text: program.text.replaceAll(CUT, '|'), ...progressOf('a') }
+const specOf = (source: string, isStreaming = false) => {
+  const [chart] = readCharts(source, isStreaming)
+  expect(chart!.problem, source).toBeUndefined()
+  return chart!.spec
 }
-const issuesOf = (value: string) =>
-  read(`root = Stack([a])\na = ${value}`, false).issues.map(({ message }) => message)
+/** The items of a list that is not complete. */
+const partOf = (list: string) =>
+  specOf(`a = LineChart("A", "number", x, [])\nx = ${list}`, true).x as unknown[]
 
 test('answers to ten questions of product people are right', () => {
   expect(questions).toHaveLength(10)
   for (const { question, answer } of questions) {
-    const { issues, unused, text } = readProgram(answer, false)
-    expect([issues, unused], question).toEqual([[], []])
-    for (const spec of specsOf(text)) {
+    const charts = readCharts(answer)
+    expect(charts.length, question).toBeGreaterThan(0)
+    for (const { spec, problem, isComplete } of charts) {
+      expect([problem, isComplete], question).toEqual([undefined, true])
       expect(validate(spec), `${question} ${JSON.stringify(spec)}`).toMatchObject({ ok: true })
     }
   }
@@ -52,19 +38,11 @@ test('every type can be written with short calls, wherever its data stands', () 
     const result = validate(chart)
     if (!result.ok || JSON.stringify(chart).length > 20_000) continue
     for (const style of ['inline', 'after', 'backwards'] as const) {
-      const { text, issues } = readProgram(writeProgram(chart as ChartSpec, style), false)
-      expect(issues).toEqual([])
-      const [spec] = specsOf(text)
+      const spec = specOf(writeProgram(chart as ChartSpec, style))
       expect(validate(spec), `${chart.type} ${name} ${style}`).toEqual(result)
     }
   }
 })
-
-/** Numbers and texts by their place. */
-function* leaves(value: unknown, path = ''): Generator<[string, unknown]> {
-  if (typeof value !== 'object' || value === null) yield [path, value]
-  else for (const [key, item] of Object.entries(value)) yield* leaves(item, `${path}/${key}`)
-}
 
 test('a value that may be cut off is never there, wherever it stands in the program', () => {
   for (const [type, list] of Object.entries(stories)) {
@@ -73,478 +51,229 @@ test('a value that may be cut off is never there, wherever it stands in the prog
     const chart = charts[sizes.indexOf(Math.min(...sizes))]!.chart as ChartSpec
     for (const style of ['inline', 'after', 'backwards'] as const) {
       const source = writeProgram(chart, style)
-      const complete = new Map(leaves(specsOf(source)[0]))
+      const complete = new Map(leaves(specOf(source)))
       let known = 0
       for (let end = 1; end < source.length; end++) {
-        const { text, progressOf } = readProgram(source.slice(0, end), true)
-        const { isComplete, mustWait, issue } = progressOf('chart')
-        const found = [...leaves(specsOf(text)[0] ?? {})]
         const at = `${type} ${style}: ${source.slice(0, end)}`
-        expect(issue, at).toBeUndefined()
-        if (isComplete && found.length > 0) expect(new Map(found), at).toEqual(complete)
-        if (mustWait) continue
-        for (const [path, value] of found) {
-          if (value === null || (typeof value === 'string' && value.endsWith(CUT))) continue
-          if (complete.get(path) !== value) expect([path, value], at).toEqual(complete.get(path))
+        for (const { spec, problem, isComplete } of readCharts(source.slice(0, end), true)) {
+          const found = [...leaves(spec)]
+          expect(problem, at).toBeUndefined()
+          if (isComplete) expect(new Map(found), at).toEqual(complete)
+          for (const [path, value] of found) {
+            const right = complete.get(path)
+            const isGrowing =
+              typeof value === 'string' && /title|label|name|description|footnote/i.test(path)
+            if (!isGrowing || !String(right).startsWith(value)) expect(value, at).toBe(right)
+          }
+          known = Math.max(known, found.length)
         }
-        known = Math.max(known, found.length)
       }
-      // It does arrive bit by bit, unless it is one number.
-      if (style === 'after' && type !== 'number') expect(known, type).toBeGreaterThan(3)
+      // It does arrive bit by bit.
+      expect(known, `${type} ${style}`).toBeGreaterThanOrEqual(complete.size - 1)
     }
   }
 })
 
-test('an expression is held back until something ends it', () => {
-  const chart = 'root = Stack([a])\na = NumberChart("T", "number", v)\nv ='
-  const textOf = (end: string) => read(`${chart}${end}`).text.slice(chart.length)
-  for (const end of [
-    ' 12',
-    ' 12\n',
-    ' -',
-    ' "a" + 1',
-    ' (1 + 2)',
-    ' @Sum([1])',
-    ' $a == 1\n  ? 5\n',
-    ' tru',
-    ' [1][',
-  ]) {
-    expect(read(`${chart}${end}`), end).toMatchObject({ isComplete: false })
-    expect(textOf(end), end).not.toMatch(/\d(?!\])/)
+test('an item ends at its comma or bracket, a statement where the next one starts', () => {
+  expect(partOf('["a", "b"')).toEqual(['a'])
+  expect(partOf('[1, 2]')).toEqual([1, 2])
+  expect(partOf('[2026, 20')).toEqual([2026])
+  // The third would stand in the place of the second.
+  expect(partOf('["a", b, "c"]')).toEqual(['a'])
+  const value = (end: string) => readCharts(programOf('v', `\nv = 12${end}`), true)[0]!
+  for (const end of ['', '\n', '00', ' ', '\n  ', ' /', ' // so']) {
+    expect(value(end), end).toMatchObject({ isComplete: false, problem: undefined })
+    expect(value(end).spec, end).not.toHaveProperty('value')
   }
-  expect(textOf(' 12\nw = 1')).toBe(' 12')
-  expect(textOf(' [1, 2')).toBe(' [1')
-  expect(textOf(' [1, 2]')).toBe(' [1, 2]')
-  expect(textOf(' {b: 1, c')).toBe(' {b: 1')
-  expect(textOf(' {b: 1, "c')).toBe(' {b: 1')
-  expect(textOf(' "A text')).toBe(' "A text|"')
-  expect(textOf(String.raw` "A \u26`)).toBe(' "A |"')
-  expect(textOf(' "A \\')).toBe(' "A |"')
-  expect(textOf(' "A \\\\')).toBe(' "A \\\\|"')
-  // A code block that closes ends it too.
-  expect(read('```\nv = 12\n```').text).toBe('v = 12')
-  expect(read('```\nv = 12\n``').text).toBe('')
+  for (const end of ['\nw =', '\nw', '\n$w = 1', '\n\nThese are']) {
+    expect(value(end), end).toMatchObject({ isComplete: true, spec: { value: 12 } })
+  }
+  const inBlock = '```openui\na = NumberChart("A", "number", v)\nv = 12\n'
+  expect(readCharts(`${inBlock}\`\``, true)[0]!.isComplete).toBe(false)
+  expect(readCharts(`${inBlock}\`\`\``, true)[0]!.isComplete).toBe(true)
+})
+
+test('names grow, other texts and half escapes do not', () => {
+  const start = 'a = PieChart(t, "number", [])\nt = '
+  expect(specOf(String.raw`${start}"Reve`, true).title).toBe('Reve')
+  expect(specOf(String.raw`${start}"A \u26`, true).title).toBe('A ')
+  expect(specOf(String.raw`${start}"A \\`, true).title).toBe('A \\')
+  expect(specOf('a = PieChart("A", f, [])\nf = "curr', true)).not.toHaveProperty('format')
+})
+
+test('waits for what changes how the data looks', () => {
+  const waits = (source: string) => readCharts(source, true)[0]!.mustWait
+  expect(waits('a = PieChart("A", "number", [{label: "B", value: 5}]')).toBe(true)
+  expect(waits('a = PieChart("A", f, p)\np = [{label: "B", value: 5}]')).toBe(true)
+  expect(waits('a = PieChart("A", "number", p, o)\np = [{label: "B", value: 5}]')).toBe(true)
+  expect(waits('a = PieChart("A", "number", p)\np = [{label: "B", value: 5}, ')).toBe(false)
 })
 
 test('a chart is complete before the rest of the program is', () => {
-  const text = 'root = Stack([a, b])\na = NumberChart("T", "number", v)\nv = 12\nb = LineChart("T'
-  const { progressOf } = readProgram(text, true)
-  expect(progressOf('a')).toMatchObject({ isComplete: true, mustWait: false })
-  // Its options may still say that it looks different.
-  expect(progressOf('b')).toMatchObject({ isComplete: false, mustWait: true })
-  expect(progressOf()).toMatchObject({ isComplete: false })
-})
-
-test('charts inside of another component are ready one after the other', () => {
-  const text = 'root = Stack([Text("a"), NumberChart("T", "number", 12), LineChart("T", "number", ['
-  const source = readProgram(text, true)
-  const { root } = parser.parse(source.text)
-  const ids = (root!.props.children as { componentId: string }[]).map((item) => item.componentId)
-  expect(ids.map((id) => source.progressOf(id).mustWait)).toEqual([false, false, true])
-})
-
-test('follows variables, wherever they are set', () => {
-  const chart =
-    'root = Stack([a])\na = NumberChart("T", "number", @Sum(@Filter($v, "x", ">", $min)))'
-  for (const start of [`${chart}\n$min = 1\n$v = `, `$min = 1\n${chart}\n$v = `]) {
-    for (const end of ['', '[', '[{x: 1}, ', '[{x: 1}, {x: 2']) {
-      expect(read(start + end), start + end).toMatchObject({ isComplete: false, mustWait: true })
-    }
-    expect(read(`${start}[{x: 1}]\nw = 1`)).toMatchObject({
-      isComplete: true,
-      variables: ['$v', '$min'],
-    })
-  }
-  expect(read(`${chart}\n$v = [1]\n`)).toMatchObject({ isComplete: false, mustWait: true })
-  // The host or a form can set it.
-  expect(issuesOf('NumberChart("T", "number", $range)')).toEqual([])
-})
-
-test('waits where a part would give another value or place', () => {
-  const waits = (rest: string) => read(`root = Stack([a])\na = ${rest}`).mustWait
-  expect(waits('NumberChart("T", "number", @Sum(v))\nv = [1, 2,')).toBe(true)
-  expect(waits('NumberChart("T", "number", d.total)\nd = Query("t", {}, {total: 0})\n')).toBe(true)
-  // The second row would stand in the place of the first.
-  expect(waits('HeatmapChart("T", "number", x, y, [r, s])\ns = [1, 2]\n')).toBe(true)
-  expect(waits('HeatmapChart("T", "number", x, y, [r, s])\nr = [1, 2]\n')).toBe(false)
-})
-
-test('what is not read has one error, which says how to write it', () => {
-  const values: [value: string, message: string][] = [
-    ['NumberChart("T", "number", 48k)', '48k is not a number'],
-    ['[12%, $48, 1.200.000]', '12% is not a number'],
-    ['{value: 1,200}', '1,200 is not a number'],
-    ['[48 200]', '48 200 is not a number'],
-    ['48,200', '48,200 is not a number'],
-    ['[10–20]', '10–20 is not a number'],
-    ['–5', '– is not part of a value'],
-    ['~500', '~ is not part of a value'],
-    ['Text(“Hi”)', '“ is not part of a value'],
-    ['12 of 48', 'of follows 12 in a'],
-    ['{x: 1}, {x: 2}', ', follows } in a'],
-    ['["a" "b"]', '"b" follows "a" without a comma'],
-    ['5 +', 'a has no value after +'],
-    ['[5 +, 3]', '+ , has no value in it'],
-    ['T(title: "T")', 'title: … names an argument'],
-    ['T([1, 2}, [])', '} closes a bracket that is not open'],
-    ['[1, 2', 'a has no end: a quote or bracket is not closed, or the answer was cut off'],
-    ['T(months)', 'a uses months, which is not defined'],
-    ['', 'a has no value after ='],
-    ['a + 1', 'a uses itself'],
-    ['1\na = 2', 'a is defined twice'],
-  ]
-  for (const [value, message] of values) expect(issuesOf(value), value).toEqual([message])
-  expect(issuesOf('@Each(rows, "row", T(row.name, row.value))\nrows = []')).toEqual([])
-  expect(issuesOf('T([-1.5e+3, 0.5, 1e6, 3 - 1, true, null,], "48k # 12%") // 3k')).toEqual([])
-})
-
-test('a number is never corrected into another one by a hint', () => {
-  for (const value of ['48,200', '1,5', '– 5', '10 — 5', '48 200', '1.2k']) {
-    const [issue] = readProgram(`a = ${value}`, false).issues
-    expect(issue!.fix, value).toMatch(/hyphen/)
-    expect(issue!.fix, value).not.toMatch(/Remove/)
-  }
-})
-
-/** Literal data that the programs below compute with. */
-const data = `
-d = [{n: "x", v: 5}, {n: "y", v: null}]
-o = {a: 5, zero: 0, rows: [{w: 1}]}
-q = Query("orders", {}, {rows: []})`
-const programOf = (value: string, rest = data) =>
-  readProgram(`root = Stack([a])\na = ${value}${rest}`, false, library)
-const errorsOf = (value: string, rest?: string) =>
-  programOf(value, rest).issues.map(({ message, fix }) => `${message}. ${fix}`)
-const expectErrors = (errors: [value: string, error: string][]) => {
-  for (const [value, error] of errors) {
-    expect(errorsOf(value), value).toHaveLength(1)
-    expect(errorsOf(value)[0], value).toContain(error)
-  }
-}
-const expectRight = (values: string[]) => {
-  for (const value of values) expect(errorsOf(value), value).toEqual([])
-}
-
-test('what can be read in two ways names both', () => {
-  const inWays = (text: string, computation: string) =>
-    `${text} can be read in two ways. Write "${text}" for a date, a range or another text, or ${computation}`
-  expectErrors([
-    ['(4500-30) * 2', inWays('4500-30', '4500 - 30 for a difference.')],
-    ['4500-30', inWays('4500-30', '4500 - 30')],
-    ['4500-30 > 100 ? 1 : 2', inWays('4500-30', '4500 - 30')],
-    ['@Sum([4500-30, 10])', inWays('4500-30', '4500 - 30')],
-    ['{previous: 1300-13}', inWays('1300-13', '1300 - 13')],
-    ['[2026-01, 2026-02]', inWays('2026-01', '2026 - 1')],
-    ['2026-01-05', inWays('2026-01-05', '2026 - 1 - 5')],
-    ['[18-24, 25-34]', inWays('18-24', '18 - 24')],
-    ['1e-5-3', inWays('1e-5-3', '1e-5 - 3')],
-    ['12/31/2025', inWays('12/31/2025', '12 / 31 / 2025 for a division.')],
-    ['10//3', inWays('10//3', '10 / 3')],
-    ['[2026-01-31T10:00Z]', '2026-01-31T10:00Z is not in quotes. Write "2026-01-31T10:00Z".'],
-    ['2026-Q1', '2026-Q1 is not in quotes'],
-    ['[1,200, 1,300, 1,400]', 'Write 1200 for one number, or 1, 200 for several.'],
-    ['[1,200,\n1,300]', '1,200 can be read in two ways'],
-    ['[5, -1,048,200.50]', 'Write 1048200.50 for one number, or 1, 048, 200.50 for several.'],
-    ['[1,5, 2,7]', 'Write 1.5 for one number, or 1, 5 for several.'],
-    ['T("a", 48,200)', '48,200 can be read in two ways'],
-    ['@Round(1,234, 2)', '1,234 can be read in two ways'],
-    ['[12 -5]', 'Put a comma before -5 for two values, or a space after - to compute.'],
-    ['[o.a +5]', 'Put a comma before +5'],
-    ['[d [0]]', 'Put a comma before [ for two values'],
-    ['5 * 12% - 5', '12% can be read in two ways. Write a share as 0.12'],
-    ['[o.a%, 3]', 'a% can be read in two ways'],
-    ['1 < o.a < 9', '< compares what is true or false already. Write a < b && b < c'],
-    ['!o.a == 3', '== compares what is true or false already'],
-    ['{a: 1, a: 2}', 'a stands twice in one { }. Give each prop once.'],
-    [String.raw`"a\db"`, String.raw`Write \\d for a backslash, or d without one.`],
-  ])
-  expectRight([
-    '(4500 - 30) * 2',
-    '[1e-5, 1E+5, 2 - 1]',
-    '(5)-3',
-    'o.a-3-o.a',
-    '12 -5',
-    '[1,200,1,300]',
-    '[100,200,300]',
-    '[10,20,30, 40]',
-    '[1,2,3,\n4,5,6]',
-    '@Round(4.5,1)',
-    '[d[0], o.a%3]',
-    '1 < 2 && 2 < 3 && !($x == 5)',
-    '"4500-30, 1,200, 12% - 5"',
+  const source = 'root = Stack([a, b])\na = NumberChart("A", "number", v)\nv = 12\nb = LineChart("B'
+  expect(readCharts(source, true)).toMatchObject([
+    { isComplete: true, mustWait: false, statement: 'a' },
+    { isComplete: false, mustWait: true, statement: 'b', spec: { title: 'B' } },
   ])
 })
 
-test('a list with a comma that may be inside of a number waits for its end', () => {
-  const listOf = (end: string) => read(`root = Stack([a])\na = T([${end}`)
-  for (const end of ['5, 1,', '5, 1,2', '1,200', '1,200,3', '100,200,300,']) {
-    expect(listOf(end).text, end).not.toMatch(/1|2/)
+test('what is computed or asked for is one error, which says to write the result', () => {
+  const data = '\nd = [{v: 5}]\nq = Query("orders", {}, {v: 5})\n$v = 5\ns = @Sum([1, 2])'
+  for (const [value, shown] of [
+    ['@Sum([1, 2])', '@Sum([1, 2])'],
+    ['Sum([1, 2])', 'Sum([1, 2])'],
+    ['5 + 3', '5 + 3'],
+    ['(5)', '(5)'],
+    ['[7][0]', '[7][0]'],
+    ['$v', '$v'],
+    ['$v == 5 ? 1 : 2', '$v == 5 ? 1 : 2'],
+    ['d.v', 'd.v'],
+    ['d[0]', 'd[0]'],
+    ['q.v', 'q.v'],
+    ['q', 'Query("orders", {}, {v: 5}) in q'],
+    ['s', '@Sum([1, 2]) in s'],
+    ['LineChart("B")', 'LineChart("B")'],
+    ['true && 5', 'true && 5'],
+  ] as const) {
+    const error = `${shown} is not a finished value. Charts take finished values only. Write the result`
+    expect(problemOf(programOf(value, data)), value).toContain(error)
   }
-  expect(listOf('1,200,1,300]').text).toContain('[1, 200, 1, 300]')
-  expect(listOf('1,2,3,4').text).toContain('[1, 2, 3')
-  expect(listOf('1,200, 1').issue).toMatchObject({ message: '1,200 can be read in two ways' })
+  const each = problemOf(`a = PieChart("A", "number", @Each(d, "r", {label: r.n}))${data}`)
+  expect(each).toMatch(/^@Each.* is not a finished value/)
 })
 
-test('functions of OpenUI are known, and are only called as such', () => {
-  const prompt = library.prompt({ tools: ['orders'], bindings: true })
-  const inPrompt = [...prompt.matchAll(/^@(\w+)\((.*?)\)(?: →| —|$)/gm)].map(
-    ([, name, params]) =>
-      [name, params!.split(/, (?=\w+\??:)/).map((param) => param.split(':')[0])] as const,
-  )
-  expect(inPrompt.length).toBeGreaterThan(13)
-  for (const [name, params] of inPrompt) {
-    const [, most] = rangeOf(functions[name!] ?? '')
-    expect(functions, name).toHaveProperty(name!)
-    if (most < Infinity) expect(most, name).toBe(params.length)
+test('unclear notations are errors that say how to write them', () => {
+  const number = 'Write the result as one number in plain digits, with a hyphen as minus'
+  const values = `48,200 | 1,5 | -1,048,200.50 | 48 200 | 48'200 | 48_200 | 1.200.000 | 4500 - 30
+    | 4500 * 3 | 12% | 48k | $48 | ~500 | 7 of 9 | 10//3 | –5 | −5 | - 5 | --5 | +5 | .5 | 5. | 007
+    | 1e999`
+  for (const value of values.split(/\s*\|\s*/)) {
+    expect(problemOf(programOf(`5, {trend: [1, ${value}, 3]}`)), value).toContain(number)
   }
-  for (const name of Object.keys(functions)) {
-    expect(errorsOf(`[1, ${name}(d.v)]`), name).toEqual([
-      `${name}(…) is a function, not a component. Write @${name}(…).`,
-    ])
+  const inQuotes = (text: string) =>
+    `${text} is not a finished value. Charts take finished values only. Write "${text}" for a date`
+  for (const text of ['2026-01', '2026-01-31', '2026-01-31T10:00Z', '4500-30', '12/31/2025']) {
+    const problem = problemOf(`a = LineChart("A", "number", [${text}, "b"], [])`)
+    expect(problem, text).toContain(inQuotes(text))
   }
-  expectErrors([
-    ['Sum([1200, 300])', 'Write @Sum(…).'],
-    ['NumberChart("A", "number", 5, {previous: Avg([1, 2])})', 'Write @Avg(…).'],
-    ['sum([1])', 'sum(…) is neither a component nor a function. Write @Sum(…).'],
-    ['median ([1])', 'median(…) is neither a component nor a function'],
-    ['@Query("t")', 'Write Query(…).'],
-    ['@Sum(1, 2)', '@Sum(…) has 2 arguments instead of 1. Write @Sum(numbers). Put several'],
-    ['@Max()', '@Max(…) has 0 arguments instead of 1'],
-    ['@Filter(d, "n", "==")', '@Filter(…) has 3 arguments instead of 4'],
-    ['@Round(1, 2, 3)', 'instead of at most 2'],
-    ['@Sum(Query("t").v)', 'Query(…) stands inside of another value. Give it a statement'],
-    ['T(@Run(d))', '@Run(…) does not get a Query or Mutation'],
-    ['T(Action(@Run(q)))', 'Write Action([ … ]).'],
-    ['T(@Set(d, 1))', '@Set(…) does not get a $variable'],
-    [
-      '@Each(d, "r", LineChart("T", "number", [1], [], {legend: true}, {stacked: true}))',
-      'instead of at most 5. Write LineChart(title, format, x, series, options?).',
-    ],
-  ])
-  expectRight([
-    '@Sort([3, 1])',
-    'T(Action([@Run(q), @Set($a, 1), @Reset($a, $b), @OpenUrl("x"), @ToAssistant("x", {})]))',
-  ])
+  for (const [value, message] of [
+    ['value: 5', 'Write only the values, in the order of the signature.'],
+    [String.raw`"a \d"`, String.raw`Write \\ for a backslash`],
+    ['“Mon”', 'texts in "double quotes"'],
+    ['nowhere', 'nowhere is not defined. Add a statement nowhere = …'],
+    ['5, 200', 'options is 200'],
+    ['5, {value: 6}', 'value is not an option'],
+    ['5, {previous: 1,200}', '1,200 is not a finished value'],
+    ['5, {previous: 1, previous: 2}', 'options.previous is given twice'],
+    ['5, {previous}', 'previous is not a finished value'],
+    ['5, {}, 6', 'NumberChart(…) has 5 arguments instead of 4 at most'],
+    ['5, {trend: [1,, 2]}', 'options.trend has a comma without a value'],
+    ['5, {trend: [1, 2)}', 'mixes its brackets'],
+    ['5), {previous: 4}', ', {previous: 4}) stands after NumberChart(…)'],
+  ] as const) {
+    expect(problemOf(programOf(value)), value).toContain(message)
+  }
+  expect(problemOf('a = PieChart("A", , [])')).toContain('has a comma without a value')
+  expect(problemOf('a = PieChart("A", f, [])\nf =')).toContain('format has no value')
+  expect(problemOf(programOf('v', '\nv = 5\nv = 6'))).toContain('v is defined twice')
+  expect(problemOf(programOf('v', '\nv = w\nw = v'))).toContain('v uses itself')
 })
 
-/** A component of the host with the name of a function; OpenUI cannot call it either. */
-test('no component can have the name of a function', () => {
-  const Sum = defineComponent({
-    name: 'Sum',
-    description: '',
-    props: z.object({ of: z.number() }),
-    component: () => null,
-  })
-  const own = library.extend({ components: { add: [Sum] } })
-  expect(createStreamingParser(own.toJSONSchema(), 'Sum').set('root = Sum(5)', true).root).toBe(
-    null,
-  )
+test('commas without a space separate values, unless others have one', () => {
+  const trend = (list: string) => `a = NumberChart("A", "number", 5, {trend: [${list}]})`
+  expect(specOf(trend('1,200,1,300')).trend).toEqual([1, 200, 1, 300])
+  expect(specOf(trend('1,200,3, 4')).trend).toEqual([1, 200, 3, 4])
+  expect(problemOf(trend('1,200, 1,300'))).toContain('1,200 is not a finished value')
+  // Until then, nobody knows.
+  expect(partOf('[5, 1,')).toEqual([5])
+  expect(partOf('[1,200')).toEqual([])
+  expect(partOf('[1,480,497.5,')).toEqual([])
+  expect(partOf('[1,480,497.5,b')).toEqual([])
+  expect(partOf('[1,200]')).toEqual([1, 200])
+  expect(partOf('[1,2,3')).toEqual([1, 2])
 })
 
-test('the names of @Each are those of its template only', () => {
-  expectErrors([
-    ['@Each(d, "d", {label: d.n})', '@Each in a calls its items d, which is a statement already'],
-    ['@Each(d, "o", {label: o.n})', 'calls its items o'],
-    ['@Each(d, "r", @Each(o.rows, "r", r.w))', 'r is already an item of the @Each around it'],
-    ['@Each(d, "$r", 1)', '"$r" is not a name for the items of @Each'],
-    ['@Each(d, "a b", 1)', '"a b" is not a name for the items of @Each'],
-    ['@Each(d, d.n, 1)', 'd is not a name for the items of @Each'],
-    ['[@Each(d, "r", r.n), r.n]', 'r only exists inside of its @Each. Write this value there'],
-  ])
-  expect(errorsOf('@Each(d, "r", t)', `${data}\nt = {label: r.n}`)).toEqual([
-    't uses r, which is not defined. r only exists inside of its @Each. Write this value there, in the template.',
-  ])
-  expectRight(['@Each(d, "r", @Each(o.rows, "s", {a: r.n, b: s.w}))'])
-  expect(programOf('@Each(d, r, r.n)').text).toContain('a = @Each(d, "r", r.n)')
-})
-
-test('a computation that would lose a value of literal data is wrong', () => {
-  expectErrors([
-    ['@Sum(d.w)', 'There is no field w in [{"n":"x"'],
-    ['@Sum(d.w)', 'Use one of the fields that are there: n, v.'],
-    ['@Sum(d)', '{"n":"x","v":5} would count as 0 in a computation'],
-    ['o.b * 2', 'Use one of the fields that are there: a, zero, rows.'],
-    ['@Each(d, "r", {label: r.name})', 'There is no field name in {"n":"x","v":5}'],
-    ['d.v.x', 'There is no field x in [5,null]'],
-    ['d[2].v', 'There is no item [2] in [{"n":"x"'],
-    ['d["v"]', 'Write .name for a field of every item'],
-    ['o["b"]', 'There is no field b'],
-    ['o.a / o.zero', 'A division by 0 would give 0'],
-    ['5 % 0', 'A division by 0 would give 0'],
-    ['"abc" * 2', '"abc" would count as 0 in a computation'],
-    ['d[1].v + 1', 'null would count as 0 in a computation'],
-    ['-d[1].v', 'null would count as 0 in a computation'],
-    ['"5" + 2', 'Write 5 + 2 without quotes for the sum.'],
-    ['"Days: " + d.n', '["x","y"] cannot be a part of a text'],
-    ['"2026-02" > "2026-01"', '"2026-02" would count as 0 when it is compared by size'],
-    ['@Count(o)', '@Count gets {"a":5'],
-    ['@Sum(o.a)', '@Sum gets 5 instead of a list'],
-    ['@Avg(d.v)', 'Leave null out: @Avg(@Filter(values, "", "!=", null)).'],
-    ['@Max([-5, null])', '@Max would count null as 0'],
-    ['@Min([])', '@Min of an empty list would be 0'],
-    ['@Sum([null])', '@Sum of nothing but null would be 0'],
-    ['@Sum(["1,200"])', '"1,200" would count as 0'],
-    ['@Round([1.2, null])', 'null would count as 0'],
-    ['@First(@Filter(d, "n", "==", "z"))', '@First gets an empty list'],
-    ['@Sort(d, "w")', 'There is no field w'],
-    [
-      '@Sort(d, "v", "descending")',
-      '"descending" is not a direction of @Sort. Use "asc" or "desc".',
-    ],
-    ['@Sort(q.rows, "v", "DESC")', '"DESC" is not a direction of @Sort'],
-    ['@Filter(d, "w", "==", 5)', 'There is no field w'],
-    ['@Filter(q.rows, "v", "=", 5)', '"=" is not an operator of @Filter'],
-    ['@Filter(q.rows, "day", ">", "2026-01-05")', 'Only == and != can compare texts.'],
-    ['@Filter(d, "v", "<", 9)', '@Filter would count null as 0'],
-  ])
-  expectRight([
-    '@Sum(d.v)',
-    '@Avg(@Filter(d.v, "", "!=", null))',
-    '@Count(@Filter(d, "n", "==", "z"))',
-    '@Sum([])',
-    'o.zero == 0 ? null : 5 / o.zero',
-    'o.zero && 5 / o.zero',
-    'd.length + o.rows.w[0] + d[0].n.length',
-    '@First(@Sort(d, "v", "desc")).v * 2',
-    '@Last(@Sort([3, 1, 2])) / @Count(d)',
-    // Only the page knows these.
-    '@Sum(q.rows.w) / q.total + $x.y * 5',
-    '@Each(q.rows, "r", r.v / $x)',
-  ])
-  expect(errorsOf('T($v)', '\n$v = [{n: 1}]\nb = @Sum($v.m)\nroot2 = b')).toHaveLength(1)
-  expect(errorsOf('T($v)', `\n$v = @Sum(d.w)${data}`)[0]).toContain('no field w')
-  // One mistake is one error, wherever it is used.
-  expect(errorsOf('T(s, s)', `\ns = @Sum(d.w)${data}`)).toHaveLength(1)
-  // Data that has not ended has no missing fields.
-  const start = 'root = Stack([a])\na = NumberChart("A", "number", @Sum(d.w))\nd = [{v: 1}, {'
-  expect(read(start).issue).toBeUndefined()
-  expect(read(`${start}w: 5}]\nb = 1`)).toMatchObject({ issue: undefined, isComplete: true })
-})
-
-test('a $variable is set before any tool has answered', () => {
-  const expected: [value: string, error: string][] = [
-    ['@Sum(q.rows.v)', '$v is set before the Query it uses has an answer'],
-    ['Query("t")', '$v cannot be a Query'],
-    ['@Median([1])', '$v cannot use @Median'],
-  ]
-  for (const [value, error] of expected) {
-    expect(errorsOf('T($v)', `\n$v = ${value}${data}`)[0], value).toContain(error)
+test('an error comes as soon as its value has ended, and an answer that is cut off is one', () => {
+  expect(problemOf(programOf('v', '\nv = 48k'), true)).toBeUndefined()
+  expect(problemOf(programOf('v', '\nv = 48k\nw'), true)).toContain('48k in v is not')
+  for (const [source, what] of [
+    ['a = PieChart("A", "number", [{label: "B', 'PieChart(…)'],
+    ['a = PieChart("A", "number", p)\np = [{label: "B"', 'p'],
+    ['a = PieChart("A", "number", p\np = []', 'PieChart(…)'],
+    ['a = PieChart(t, "number", [])\nt = "A', 't'],
+  ] as const) {
+    expect(problemOf(source), source).toContain(`${what} has no end`)
+    expect(problemOf(source), source).toContain(`Write ${what} again, to its end.`)
   }
 })
 
-test('a $variable changes when one that it needs gets its place before it', () => {
-  // While $b can go on, it is written last, and OpenUI computes $a without it.
-  const start = '$a = $b + 1\n$b = 2\nc'
-  const [before, after] = [read(start), read(`${start} =`)]
-  expect(before.text).toBe('$a = $b + 1\n$b = 2')
-  expect(read(`${start} = 1`).text).toMatch(/^\$b = 2\n\$a = /)
-  expect(before.state.$a).not.toBe(read(`${start} = 1`).state.$a)
-  expect(after.state.$b).toBe(before.state.$b)
+test('texts have the escapes of JSON, in both quotes', () => {
+  const title = (raw: string) => specOf(`a = PieChart(${raw}, "number", [])`).title
+  expect(title(String.raw`'it\'s \u2603 "\n"'`)).toBe('it\'s ☃ "\n"')
+  expect(title(String.raw`"it\'s \"a\" \\ b"`)).toBe('it\'s "a" \\ b')
+  expect(title('"two \\"lines\\"\nof text"')).toBe('two "lines"\nof text')
+  // Only a text without its end ends before a statement.
+  expect(title('"a\nb = 5"')).toBe('a\nb = 5')
 })
 
-test('a line that nearly is a statement is wrong, and other text is not', () => {
-  const messages = (text: string) => readProgram(text, false).issues.map(({ message }) => message)
-  const start = 'root = T(a)\na = 5\n'
-  for (const name of ['my-data', 'v1$', 'größe', '**b**', 'const b']) {
-    expect(messages(`${start}${name} = 6`), name).toEqual([`${name} = … is not a statement`])
-    expect(messages(`${name} = 6\n${start}`), name).toEqual([`${name} = … is not a statement`])
-  }
-  expect(messages(`${start}\nHere a = 5 is meant.\n- a = 5\n\`a = 5\` says it\n3 == 3`)).toEqual([])
+test('null is a value, also by a name', () => {
+  const source = 'a = NumberChart(null, null, 5, {trend: [x, y, 3]})\nx = y\ny = null'
+  expect(specOf(source)).toMatchObject({ title: null, trend: [null, null, 3] })
 })
 
-test('names that OpenUI would not read are written in another way', () => {
-  expect(programOf('{true: 1, null: 2}').text).toContain('a = {"true": 1, "null": 2}')
-  // It leaves out a name in a list if it stands for null.
-  const { root } = parser.parse(
-    readProgram(
-      'root = Stack([a])\na = NumberChart("A", "number", 5, {trend: [x, y, 3]})\nx = y\ny = null',
-      false,
-    ).text,
-  )
-  const [chart] = root!.props.children as { props: { options: { trend: unknown } } }[]
-  expect(chart!.props.options.trend).toEqual([null, null, 3])
-  expect(errorsOf('o.true')[0]).toContain('true is not the name of a field')
-})
-
-test('a text says the same with every notation', () => {
-  const text = (raw: string) => {
-    const { root } = parser.parse(readProgram(`root = Stack([Text(${raw})])`, false).text)
-    return (root!.props.children as { props: { text: string } }[])[0]!.props.text
-  }
-  expect(text(String.raw`'it\'s \u2603 "\n"'`)).toBe('it\'s ☃ "\n"')
-  expect(text(String.raw`"it\'s \"a\" \\ b"`)).toBe('it\'s "a" \\ b')
-  expect(text('"two \\"lines\\"\nof text"')).toBe('two "lines"\nof text')
-})
-
-test('a chart inside of another component waits only for what it uses', () => {
-  const { progressOf } = readProgram(
-    `root = Stack([NumberChart("A", "number", 5), NumberChart("B", "number", q.v), $x])\nq = Query("t")`,
-    false,
-  )
-  expect(progressOf('root.0')).toMatchObject({ queries: [], variables: [] })
-  expect(progressOf('root.1')).toMatchObject({ queries: ['q'], unset: [] })
-  expect(progressOf('root')).toMatchObject({ queries: ['q'], unset: ['$x'] })
-})
-
-test('a statement can go on over several lines', () => {
-  const { text, issues } = read(
-    `a =
-  T(v, w)
-v = # in euros
-
-  26400 +
-  17300 // more
-  + .5
-w = $x == "all"
-  ? [1_200,
-  −2, "2026-01-05"]
-  : -($y
-  .z)`,
-    false,
-  )
-  expect(text).toBe(
-    'a = T(v, w)\nv = 26400 + 17300 + 0.5\nw = $x == "all" ? [1200, -2, "2026-01-05"] : -($y.z)',
-  )
-  expect(issues).toEqual([])
-})
-
-test('variables are set in the order in which they need each other', () => {
-  expect(read('$a = b\nb = $c + 1\n$c = 2\n', false).text).toBe('$c = 2\n$a = b\nb = $c + 1')
-})
-
-test('nothing is wrong at any point of a program that is right', () => {
-  const source = `$min = 3
-root = Stack([a, b]) # it's all
-a = NumberChart("T", "number", −12.50, {previous: -1.5e-3, trend: [1E+5, .5, 1_200, 5 - 3, $min % 2]})
-b =
-  LineChart('It\\'s \\u2603', "number", ["2026-01-05", "2026-01-12"], [s], {colors: {"a b": 1}})
-s = {name: "👍", values: [$min > 2 ? 1 : 2, null]}`
-  for (let end = 1; end <= source.length; end++) {
-    const { issues, issue } = read(source.slice(0, end), end < source.length)
-    expect([issues, issue], source.slice(0, end)).toEqual([[], undefined])
-  }
-})
-
-test('other text is only allowed outside of a code block', () => {
-  const program = 'root = Stack([a])\na = NumberChart("T", "number", v)\nv = @Sum([1, 2])'
+test('OpenUI gets the program as it is, with a key in place of what a chart draws', () => {
   const others = [
-    'Here is what I found.',
+    'root = Stack([$tab == "a" ? a : b, Text("LineChart(1)"), @Each(q.rows, "r", Text(r.v))])',
+    '$tab = "a" // the first',
+    'q = Query("orders", {tab: $tab}, {rows: []})',
+    'sum = @Sum(q.rows.v) + 48k - 2026-01',
+  ].join('\n')
+  const nothing = 'null, null, null'
+  expect(read(`${others}\na = LineChart("A", "number", [1, 2}, []) # yes\nb = 5`)).toMatchObject({
+    text: `${others}\na = LineChart("tamiar-chart-0", ${nothing}) # yes\nb = 5`,
+  })
+  expect(read('root = Stack([$x?PieChart("A"):!PieChart("B', true).text).toBe(
+    'root = Stack([$x?PieChart("tamiar-chart-0", null, null):!PieChart("tamiar-chart-1", null, null)',
+  )
+  expect(read(others).text).toBe(others)
+  const choice = 'root = $tab == "a" ?\nPieChart("A", "number", []) :\nNumberChart("B", "number", 5'
+  expect(readCharts(choice, true).map(({ isComplete }) => isComplete)).toEqual([true, false])
+  expect(read('Nothing to draw.', true).text).toBe('Nothing to draw.')
+})
+
+test('data that is not closed does not take the next statements with it', () => {
+  for (const [value, rest] of [
+    ['["Mon", "Tue"', 'root = Stack([a])'],
+    ['["Mon, "Tue"]', 'root = Stack([a])'],
+    ["['Mon, 'Tue']", "root = Stack([Text('b')])"],
+    ['"Mon', 'root = Stack([Text("b")])'],
+  ]) {
+    const { text, charts } = read(`x = ${value}\n${rest}\na = LineChart("A", "number", x, [])`)
+    expect(text, value).toBe(`x = null\n${rest}\na = LineChart("tamiar-chart-0", null, null, null)`)
+    expect([...charts.values()][0]!.problem, value).toBeDefined()
+  }
+  // What no chart uses is not touched.
+  const own = 'x = ["Mon"\na = PieChart("A", "number", [])'
+  expect(read(own).text).toMatch(/^x = \["Mon"\n/)
+})
+
+test('other text can stand around a program and between its paragraphs', () => {
+  const program = programOf('v', '\nv = 12')
+  for (const other of [
+    'Here\'s "it":',
     '- 3 of 4 people',
-    '* Revenue, and 12% more',
-    '\n--- 48k',
     '這張圖有 3 條線',
-  ]
-  for (const other of others) {
-    const { text, issues } = readProgram(`It's "this":\n${program}\n${other}`, false)
-    expect([text, issues], other).toEqual([program, []])
-    expect(readProgram(`${other}\n\`\`\`\n${program}\n\`\`\`\n${other}`, false).issues).toEqual([])
-    expect(readProgram(`\`\`\`\n${program}\n${other}\n\`\`\``, false).issues).toHaveLength(1)
+    'x == 3',
+    '48% more',
+  ]) {
+    expect(specOf(`${other}\n${program}\n\n${other}`), other).toMatchObject({ value: 12 })
+    const inBlock = `${other}\n\`\`\`openui\n${program}\n\`\`\`\n${other}\n\`\`\`js\nv = 5\n`
+    expect(specOf(inBlock.replace('v = 5', 'let v')), other).toMatchObject({ value: 12 })
   }
-  for (const rest of ['* 3 4', '  17300', ', 5', '? 3', '$x 4']) {
-    expect(readProgram(`${program}\n${rest}`, false).issues, rest).toHaveLength(1)
+  expect(specOf(`${program}\nThis is it.`)).toMatchObject({ value: 12 })
+  expect(specOf(`\`\`\`${program}\n\`\`\``)).toMatchObject({ value: 12 })
+  // It can go on there.
+  for (const rest of ['+ 5', '  of 48', '- 5', '? 3', '% 7']) {
+    expect(problemOf(`${program}\n${rest}`), rest).toContain('is not a finished value')
   }
-  expect(read(`${program}\n- refunds\nrefunds = 1`, false).text).toContain('@Sum([1, 2]) - refunds')
-  expect(readProgram('Nothing to draw.', true).text).toBe('Nothing to draw.')
-  expect(read('```root = T([1, 2').text).toBe('root = T([1')
-  expect(readProgram('a = 1\nroot = Stack([])\n', false).unused).toEqual(['a'])
 })

@@ -88,8 +88,8 @@ function Page() {
             isStreaming={isStreaming}
             onError={setErrors}
           />
-          {errors.map(({ message, hint }) => (
-            <p key={message}>
+          {errors.map(({ message, hint, statementId }) => (
+            <p key={`${statementId} ${message}`}>
               {message}. {hint}
             </p>
           ))}

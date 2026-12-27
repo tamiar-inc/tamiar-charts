@@ -15,10 +15,6 @@ export const shapeOf = (type: ChartType): Shape => {
   return shape
 }
 
-/** The type of a component; undefined for those of the host. */
-export const typeOf = (name: string): ChartType | undefined =>
-  (Object.keys(specSchemas) as ChartType[]).find((type) => nameOf(type) === name)
-
 const inner = (schema: z.ZodType): z.ZodType =>
   schema instanceof z.ZodOptional ? (schema.unwrap() as z.ZodType) : schema
 
@@ -42,18 +38,14 @@ export function arrangeTypes(types: readonly ChartType[]): Record<string, Shape>
   const taken = new Set(Object.keys(namedSchemas))
   const wrapped = new Map<string, z.ZodType>()
 
-  /**
-   * An argument that is missing is null instead of an error, so that a chart is there as soon as
-   * its call is. The union keeps the parser from dropping what is wrong without a word: charts
-   * check it themselves.
-   */
+  /** Null is no error for the parser of OpenUI: charts get their values from the program. */
   const argument = (schema: z.ZodType, key: string, type: ChartType): z.ZodType => {
     const shape = JSON.stringify(z.toJSONSchema(schema), (key, value) =>
       key === 'description' ? undefined : value,
     )
     const known = wrapped.get(shape)
     if (known) return known
-    const argument = z.union([schema]).catch(null)
+    const argument = schema.catch(null)
     const own = capitalize(key)
     const name = taken.has(own) && key !== 'format' ? nameOf(type).replace('Chart', own) : own
     taken.add(name)
@@ -77,7 +69,7 @@ export function arrangeTypes(types: readonly ChartType[]): Record<string, Shape>
         else if (schema instanceof z.ZodNullable) arranged[key] = schema
         else arranged[key] = argument(schema, key, type)
       }
-      arranged.options = z.union([z.strictObject(Object.fromEntries(options))]).optional()
+      arranged.options = z.strictObject(Object.fromEntries(options)).optional()
       return [type, arranged]
     }),
   )

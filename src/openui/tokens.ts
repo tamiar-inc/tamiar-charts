@@ -1,43 +1,46 @@
-const types = ['text', 'unclear', 'number', 'name', 'sign'] as const
-
 export type Token = {
-  type: (typeof types)[number]
   raw: string
-  /** How many line breaks are before it; 2 for more. */
+  start: number
+  end: number
+  /** How many line breaks are before it. */
   breaks: number
   isIndented: boolean
   /** Nothing is between it and the one before. */
   isGlued: boolean
 }
 
+const START = String.raw`\s*\$?[A-Za-z_]\w*\s*=(?!=)`
+
+/** A text; one without its end ends before the next statement. */
+const textIn = (quote: string) =>
+  String.raw`${quote}(?:\\[^]|[^\\${quote}])*${quote}(?=\s*(?:[,:)\]}]|\n|$))` +
+  String.raw`|${quote}(?:\\[^]|(?!\n${START})[^\\${quote}])*(?:${quote}|\\?$)?`
+
+/** Space and comments, texts, signs, and words: all that stands together, e.g. 48k or 4500-30. */
 const TOKEN = new RegExp(
   [
-    /(?<space>[\s;\u200b-\u200d\u2060]+|(?:\/\/|#)[^\n]*)/,
-    /(?<text>"(?:\\[^]|[^"\\])*(?:"|\\?$)|(?<!\w)'(?:\\[^]|[^'\\])*(?:'|\\?$))/,
-    // Numbers with - or / between them and no space: a date, a range, or a computation.
-    /(?<unclear>\.?\d[\w.]*(?:(?<=\d[eE])[+-]\d+)?(?:(?:(?<!\d[eE])-|\/\/?)(?:\.?\d[\w.]*|[QWH]\d{1,2}(?!\w)))+(?:(?<=T\d\d):[\d:.]+Z?)?)/,
-    /(?<number>[$€£]?\.?\d[\w.]*(?:(?<=\d[eE])[+-](?:\d+|$))?(?:%(?=\s*(?:[,\]})\n]|$)))?)/,
-    /(?<name>[@$]?[A-Za-z_]\w*)/,
-    /(?<sign>[=!<>]=|&&|\|\||[\ud800-\udbff][\udc00-\udfff]|[^])/,
-  ]
-    .map(({ source }) => source)
-    .join('|'),
+    String.raw`(\s+|(?:\/\/|#)[^\n]*)`,
+    textIn('"'),
+    textIn("'"),
+    String.raw`=+|[()[\]{},:]`,
+    String.raw`(?:[^\s"'()[\]{},:=#/]|(?<=\w)'|\/(?!\/)|(?<=\d)\/\/(?=\d))+`,
+  ].join('|'),
   'g',
 )
 
-export function tokensOf(source: string): Token[] {
+export function tokensOf(code: string): Token[] {
   const tokens: Token[] = []
   let gap = '\n'
-  for (const { 0: raw, groups } of source.matchAll(TOKEN)) {
-    const type = types.find((name) => groups![name] !== undefined)
-    if (!type) {
-      gap += /^[/#]/.test(raw) ? '' : raw
+  for (const { 0: raw, 1: space, index: start } of code.matchAll(TOKEN)) {
+    if (space) {
+      gap += space
       continue
     }
     tokens.push({
-      type,
-      raw: raw === '\u2212' ? '-' : raw,
-      breaks: Math.min(2, gap.split('\n').length - 1),
+      raw,
+      start,
+      end: start + raw.length,
+      breaks: gap.split('\n').length - 1,
       isIndented: /[ \t]$/.test(gap),
       isGlued: gap === '',
     })
@@ -46,33 +49,48 @@ export function tokensOf(source: string): Token[] {
   return tokens
 }
 
-const START = /^\s*\$?[A-Za-z_]\w*\s*=(?!=)/
+/** A text with its end. */
+export const CLOSED = /^(["'])(?:\\[^]|(?!\1)[^\\])*\1$/
 
-type Block = { text: string; isInBlock: boolean; isOver: boolean }
+/** The bracket that closes the one at `from`, of any kind. */
+export function closeOf(tokens: Token[], from: number, to: number): number | undefined {
+  let depth = 0
+  for (let at = from; at < to; at++) {
+    const { raw } = tokens[at]!
+    if (/^[[({]$/.test(raw)) depth++
+    if (/^[\])}]$/.test(raw) && --depth === 0) return at
+  }
+  return undefined
+}
 
-/** The code blocks with statements in them, or all of the text when there are none. */
-export function blocksOf(source: string): Block[] {
+const STARTS = new RegExp(`^${START}`)
+const FENCE = /^[ \t]*```[ \t]*([\w.+-]*)[ \t]*(.*)$/
+
+/** The program in a message: its code blocks with statements, or else all from the first one on. */
+export function codeOf(message: string, isStreaming: boolean): { code: string; isClosed: boolean } {
   const outside: string[] = []
-  const inside: { lines: string[]; isOver: boolean }[] = []
-  let block: (typeof inside)[number] | null = null
+  const blocks: string[][] = []
+  let block: string[] | null = null
   let isInText = false
-  for (const line of source.split('\n')) {
-    const fence = isInText ? null : /^[ \t]*```[ \t]*([\w.+-]*)[ \t]*(.*)$/.exec(line)
-    if (!fence) {
-      const lines = block?.lines ?? outside
+  // The start of a comment or of the end of a code block is nothing yet.
+  const given = isStreaming ? message.replace(/(\n)[ \t]*`{1,2}$|\/+$/, '$1') : message
+  for (const line of given.split('\n')) {
+    const fence = isInText ? null : FENCE.exec(line)
+    if (fence && block) block = null
+    else if (fence) {
+      const [, tag = '', rest = ''] = fence
+      if (rest.includes('```')) continue
+      const first = rest.startsWith('=') ? tag + rest : rest
+      block = STARTS.test(first) ? [first] : []
+      if (tag !== 'openui-js') blocks.push(block)
+    } else if (block || outside.length > 0 || STARTS.test(line)) {
+      const lines = block ?? outside
       lines.push(line)
       const quotes = line.replace(/\\./g, '').split('"').length - 1
-      if (isInText || block || START.test(line)) isInText = isInText !== (quotes % 2 === 1)
-    } else if (block) {
-      block.isOver = true
-      block = null
-    } else if (!fence[2]!.includes('```')) {
-      const code = fence[2]!.startsWith('=') ? fence[1]! + fence[2] : fence[2]!
-      block = { lines: START.test(code) ? [code] : [], isOver: false }
-      if (fence[1] !== 'openui-js') inside.push(block)
+      isInText = isInText !== (quotes % 2 === 1)
     }
   }
-  const programs = inside.filter(({ lines }) => lines.some((line) => START.test(line)))
-  if (programs.length === 0) return [{ text: outside.join('\n'), isInBlock: false, isOver: false }]
-  return programs.map(({ lines, isOver }) => ({ text: lines.join('\n'), isInBlock: true, isOver }))
+  const programs = blocks.filter((lines) => lines.some((line) => STARTS.test(line)))
+  if (programs.length === 0) return { code: outside.join('\n'), isClosed: false }
+  return { code: programs.flat().join('\n'), isClosed: block === null }
 }
