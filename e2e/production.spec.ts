@@ -133,8 +133,10 @@ const frameworks: Record<string, AppOfFramework> = {
         createApp(App).mount('#root')`,
       'served.vue': `
         <script setup>
+        import { ref } from 'vue'
         import { ChartProvider, LineChart } from '@tamiar/charts/vue'
         import { served, servedTheme } from './charts.js'
+        const isShown = ref(false)
         </script>
         <template>
           <ChartProvider :theme="servedTheme">
@@ -142,6 +144,9 @@ const frameworks: Record<string, AppOfFramework> = {
               <template #actions><button type="button">Menu</button></template>
             </LineChart>
           </ChartProvider>
+          <!-- Not in the provider, where Vue itself hides it on a server. -->
+          <LineChart v-show="isShown" v-bind="served" title="Tab" />
+          <button type="button" @click="isShown = !isShown">Toggle</button>
         </template>
         <style scoped>
         .visits { margin-top: 7px }
@@ -305,8 +310,9 @@ for (const [framework, app] of Object.entries(frameworks)) {
         ).toBe(color)
 
         if (framework === 'vue') {
-          const chart = still.page.locator('.tc')
+          const chart = still.page.locator('.visits')
           expect(await chart.evaluate((node) => getComputedStyle(node).marginTop)).toBe('7px')
+          await expect(still.page.getByText('Tab')).toBeHidden()
         }
 
         const { page, errors } = await look(true)
@@ -316,6 +322,14 @@ for (const [framework, app] of Object.entries(frameworks)) {
           ...(window as unknown as { seen: Set<string> }).seen,
         ])
         expect(seen).toEqual([color])
+        if (framework === 'vue') {
+          const tab = page.locator('figure').filter({ hasText: 'Tab' })
+          await expect(tab).toBeHidden()
+          await page.getByText('Toggle').click()
+          await expect(tab.locator('canvas')).toBeVisible()
+          await page.getByText('Toggle').click()
+          await expect(tab).toBeHidden()
+        }
         expect(errors).toEqual([])
         await Promise.all([still.page.close(), page.close()])
       })

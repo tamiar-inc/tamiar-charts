@@ -4,7 +4,6 @@ import {
   type Component,
   computed,
   createApp,
-  createSSRApp,
   defineAsyncComponent,
   nextTick,
   reactive,
@@ -12,9 +11,7 @@ import {
   shallowReactive,
   shallowRef,
 } from 'vue'
-import { renderToString } from 'vue/server-renderer'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import type { Theme } from '../src/index.ts'
 import { specSchemas } from '../src/schema/index.ts'
 import * as charts from '../src/vue/index.ts'
 import { chartProps } from '../src/vue/props.ts'
@@ -166,35 +163,31 @@ test('a class is on the chart, also for scoped styles, and it can be listened to
 
 test('a listener for one selection gets one', async () => {
   const select = vi.fn()
-  await show('<LineChart v-bind="data" @select.once="select" />', { data: line(), select })
+  await show(
+    `<LineChart v-bind="data" @select.once="select">
+      <template #actions><input /></template>
+    </LineChart>`,
+    { data: line(), select },
+  )
+  // As when text is selected in it.
+  find('.tc-actions input').dispatchEvent(new Event('select', { bubbles: true }))
+  expect(select).not.toHaveBeenCalled()
   press('ArrowRight')
   press('Enter')
   press('Enter')
   expect(select.mock.calls).toEqual([[{ x: 'Mon', series: 'Web', value: 1 }]])
 })
 
-test('v-show hides it, also on a server', async () => {
-  const chart = (isShown: boolean) =>
-    renderToString(
-      createSSRApp({
-        components: { LineChart: charts.LineChart },
-        template: '<LineChart v-show="isShown" v-bind="data" />',
-        setup: () => ({ data: line(), isShown }),
-      }),
-    )
-  expect(await chart(false)).toMatch(
-    /^<div style="display:none;" class="tc-host">|^<div class="tc-host" style="display:none;">/,
-  )
-  expect(await chart(true)).toMatch(/^<div class="tc-host"><div/)
-
-  const isShown = ref(true)
+// On a server, see e2e/production.spec.ts.
+test('v-show hides it', async () => {
+  const isShown = ref(false)
   await show('<LineChart v-show="isShown" v-bind="data" />', { data: line(), isShown })
-  isShown.value = false
-  await settled()
-  expect((container.firstElementChild as HTMLElement).style.display).toBe('none')
-  isShown.value = true
-  await settled()
-  expect((container.firstElementChild as HTMLElement).style.display).toBe('')
+  const { style } = container.firstElementChild as HTMLElement
+  for (const isNowShown of [false, true, false]) {
+    isShown.value = isNowShown
+    await settled()
+    expect(style.display).toBe(isNowShown ? '' : 'none')
+  }
 })
 
 test('sees what changes inside of reactive data, wherever it is', async () => {
@@ -262,7 +255,8 @@ test('data that contains itself is an error, not the end of the page', async () 
 
 test('a provider follows refs, computed values and changes in place', async () => {
   const isGerman = ref(false)
-  const theme = reactive<Record<string, string>>({ color1: '#111111' })
+  const color2 = { light: '#111111', dark: '#eeeeee' }
+  const theme = reactive({ color1: '#111111', color2 })
   const text = ref({ showTable: 'Table' })
   const mode = ref<string>()
   await show(
@@ -270,7 +264,7 @@ test('a provider follows refs, computed values and changes in place', async () =
       <ChartProvider :locale="locale"><LineChart v-bind="data" /></ChartProvider>
     </ChartProvider>`,
     {
-      theme: theme as Theme,
+      theme,
       text,
       mode,
       locale: computed(() => (isGerman.value ? 'de-DE' : 'en-US')),
@@ -288,6 +282,9 @@ test('a provider follows refs, computed values and changes in place', async () =
   expect(find('.tc-tool').title).toBe('Tabelle')
   press('ArrowRight')
   expect(texts('.tc-tooltip .tc-value')).toEqual(['1,5'])
+  theme.color2.light = '#333333'
+  await settled()
+  expect(style.getPropertyValue('--tc-c2')).toBe('light-dark(#333333, #eeeeee)')
   text.value = { showTable: 'Daten' }
   await settled()
   expect(find('.tc-tool').title).toBe('Daten')

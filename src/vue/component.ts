@@ -68,7 +68,7 @@ export function toVue<Props extends HostProps>(name: string, component: ChartCom
       })
       const chart = createChart(component, ...given.value)
       // Only a server needs it. The browser keeps what is there, and Vue does not look at it.
-      const markup = typeof document === 'undefined' ? chart.prerender() : undefined
+      const markup = isServer() ? chart.prerender() : undefined
 
       let isShown = false
       const show = () => {
@@ -97,6 +97,8 @@ export function toVue<Props extends HostProps>(name: string, component: ChartCom
   }) as unknown as VueChart<Props>
 }
 
+const isServer = () => typeof document === 'undefined'
+
 /**
  * Listeners, and what `v-show` gives on a server. Nothing else that is no prop gets into the page:
  * a model may write any key into a spec, and Vue would run `innerHTML` or `onclick`.
@@ -108,7 +110,7 @@ function outerProps(attrs: Record<string, unknown>): Record<string, unknown> {
       name !== 'onSelectOnce' &&
       [value].flat().every((listener) => typeof listener === 'function'),
   )
-  const isHidden = Object(normalizeStyle([attrs.style])).display === 'none'
+  const isHidden = isServer() && Object(normalizeStyle([attrs.style])).display === 'none'
   return { ...Object.fromEntries(listeners), ...(isHidden && { style: { display: 'none' } }) }
 }
 
