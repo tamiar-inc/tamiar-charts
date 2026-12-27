@@ -323,11 +323,13 @@ rows = [['5" pipe', 3]]`
   }
 })
 
+/** Nine lists of five names, which stand for two million values. */
+const nested = Array.from({ length: 9 }, (_, index) => {
+  const next = Array.from({ length: 5 }, () => `v${index + 1}`)
+  return `v${index} = [${next.join(', ')}]`
+})
+
 test('a short program cannot mean more data than a chart can read', () => {
-  const nested = Array.from({ length: 9 }, (_, index) => {
-    const next = Array.from({ length: 5 }, () => `v${index + 1}`)
-    return `v${index} = [${next.join(', ')}]`
-  })
   const often = (name: string) => `[${Array.from({ length: 200 }, () => name).join(', ')}]`
   for (const [value, rest] of [
     ['v0', [...nested, 'v9 = 1']],
@@ -340,6 +342,23 @@ test('a short program cannot mean more data than a chart can read', () => {
     )
     expect(problemOf(`${source}\nb = 1`, true)).toBe(problemOf(source))
     expect(readCharts(source)[0]!.problem!.path).toBe('x')
+  }
+})
+
+test('a chart with data of its own stays when another one means too much', () => {
+  const source = [
+    'bad = LineChart("B", "number", v0, [])',
+    'good = LineChart("G", "number", days, [])',
+    'days = [1, 2, 3]',
+    ...nested,
+    'v9 = 1',
+  ].join('\n')
+  const [bad, good] = readCharts(source)
+  expect(bad!.problem).toBeDefined()
+  expect([good!.problem, good!.spec.x]).toEqual([undefined, [1, 2, 3]])
+  for (let end = source.indexOf('v0 ='); end < source.length; end++) {
+    const { problem, spec } = readCharts(source.slice(0, end), true)[1]!
+    expect([problem, spec.x], source.slice(0, end)).toEqual([undefined, [1, 2, 3]])
   }
 })
 

@@ -280,15 +280,17 @@ export function createReader(
     }
     if (other) fail(path, `${name} is defined twice`, 'Give every statement a name of its own.')
     if (names.includes(name)) fail(path, `${name} uses itself`, `Write the values of ${name}.`)
-    if (known.has(statement) && statement.to > statement.from) repeated += rawOf(statement).length
-    known.add(statement)
-    if (repeated > MOST_REPEATED) {
-      fail(
-        propOf(path),
-        `${name} and other names are used so often that they stand for too much data`,
-        'Use the names of long statements fewer times, and no lists of names that stand for lists.',
-      )
+    if (known.has(statement) && statement.to > statement.from) {
+      repeated += rawOf(statement).length
+      if (repeated > MOST_REPEATED) {
+        fail(
+          propOf(path),
+          `${name} and other names are used so often that they stand for too much data`,
+          'Use the names of long statements fewer times, and no lists of names that stand for lists.',
+        )
+      }
     }
+    known.add(statement)
     return read(statement, path, [...names, name], key)
   }
 
