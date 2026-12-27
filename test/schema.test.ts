@@ -124,6 +124,27 @@ test.each<[string, unknown, string, RegExp]>([
     /Remove/,
   ],
   [
+    'a wrong date among the rows of a heatmap',
+    {
+      type: 'heatmap',
+      x: [0, 1],
+      y: ['2026-01-01', 'Jan 2', '2026-01-03'],
+      values: [
+        [1, 2],
+        [1, 2],
+        [1, 2],
+      ],
+    },
+    'y[1]',
+    /ISO date/,
+  ],
+  [
+    'a wrong date in the x of a trend',
+    { type: 'number', value: 1, trend: [1, 2, 3], x: ['2026-01', '2026-02', 'March'] },
+    'x[2]',
+    /ISO date/,
+  ],
+  [
     'a trend that does not match x',
     { type: 'number', value: 1, trend: [1], x: ['a', 'b'] },
     'trend',

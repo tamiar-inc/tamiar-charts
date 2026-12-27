@@ -1,5 +1,5 @@
 import { tickStep } from 'd3-array'
-import type { ValueFormat } from './format.ts'
+import type { ValueFormat, XFormat } from './format.ts'
 import type { Value } from './read.ts'
 import { hasValues, type SeriesModel } from './series.ts'
 
@@ -16,7 +16,7 @@ const durationSteps = [1, 2, 5, 10, 15, 30]
   .concat([1, 2, 3, 6, 12].map((n) => n * 3600))
   .sort((a, b) => a - b)
 
-export function niceStep(low: number, high: number, count: number, format: ValueFormat): number {
+export function niceStep(low: number, high: number, count: number, format: XFormat): number {
   const step = tickStep(low, high, count)
   if (format !== 'duration' || step < 1) return step
   const wanted = (high - low) / count

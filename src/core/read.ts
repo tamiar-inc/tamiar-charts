@@ -140,7 +140,7 @@ export function createReader(props: Props, loading = false) {
     return undefined
   }
   const xFormatOf = (value: unknown, path: string): XFormat | undefined =>
-    value === 'date' ? value : formatOf(value, path, 'date ')
+    value === 'date' || value === 'year' ? value : formatOf(value, path, 'year, date, ')
   const format = (key: string) => formatOf(props[key], key)
   const xFormat = () => xFormatOf(props.xFormat, 'xFormat')
   const frame = (): FrameOptions => {

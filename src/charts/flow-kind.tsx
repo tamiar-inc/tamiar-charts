@@ -82,8 +82,13 @@ export const flowKind = (type: 'path' | 'journey'): FlowKind => ({
       return { ...node, value, stopped, isFinal: node.value != null || !loading }
     })
     const format = createFormatter(options.format, locale)
-    const layers = issues.length > 0 ? [] : assignLayers(nodes.length, edgesOf(options))
     const steps = nodes.filter(({ step }) => step !== null).sort((a, b) => a.step! - b.step!)
+    // A step stands after the one before it, also where no link says so.
+    const order = steps
+      .slice(1)
+      .map((step, index): Edge => [nodes.indexOf(steps[index]!), nodes.indexOf(step)])
+    const layers =
+      issues.length > 0 ? [] : assignLayers(nodes.length, [...edgesOf(options), ...order])
     const print = ({ value, isFinal }: Stop) =>
       value === null || !isFinal ? '–' : format.full(value)
     const share = (value: number | null, whole: number | null) =>

@@ -1,4 +1,11 @@
-import { type ReactElement, type ReactNode, useMemo, useState } from 'react'
+import {
+  type ReactElement,
+  type ReactNode,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { joinSentences, type TableData, type TooltipContent } from '../core/describe.ts'
 import type { Active } from '../core/geometry.ts'
 import type { Issue } from '../core/issue.ts'
@@ -213,7 +220,7 @@ function PlottedBody<Model extends ChartModel<Selection>, Selection>({
 
 /** A drawing that needs more space than there is scrolls inside its chart. */
 function Scroller({
-  drawing: { width, height },
+  drawing: { width, height, move, anchor },
   size,
   children,
 }: {
@@ -221,9 +228,20 @@ function Scroller({
   size: { width: number; height: number }
   children: ReactElement
 }): ReactElement {
+  const scroller = useRef<HTMLDivElement>(null)
+  const last = useRef(0)
+  const first = move(null, 'Home')
+  const top = first ? anchor(first).y - size.height / 2 : 0
+  // It opens where reading starts, e.g. at the root of a tree, until the reader scrolls.
+  useLayoutEffect(() => {
+    const node = scroller.current
+    if (!node || node.scrollTop !== last.current) return
+    node.scrollTop = top
+    last.current = node.scrollTop
+  }, [top])
   if (width <= size.width && height <= size.height) return children
   return (
-    <div className="tc-scroll">
+    <div className="tc-scroll" ref={scroller}>
       <div style={{ width, height }}>{children}</div>
     </div>
   )

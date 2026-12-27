@@ -2,7 +2,7 @@ import { formatDate, formatFullDate, parseDate } from './date.ts'
 import type { Interval } from './read-presets.ts'
 
 export type ValueFormat = 'number' | 'compact' | 'percent' | 'duration' | `currency:${string}`
-export type XFormat = ValueFormat | 'date'
+export type XFormat = ValueFormat | 'year' | 'date'
 
 export type Formatter = {
   /** Exact enough to quote: tooltips, tables, summaries. */
@@ -76,7 +76,8 @@ function printDuration(
 const HUGE = 1e15
 const TINY = 1e-6
 
-export function createFormatter(format: ValueFormat, locale: string): Formatter {
+export function createFormatter(format: Exclude<XFormat, 'date'>, locale: string): Formatter {
+  if (format === 'year') return { full: String, short: String, ticks: () => String }
   if (format === 'duration') {
     return {
       full: (value) => printDuration(value, locale, {}),

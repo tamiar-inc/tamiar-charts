@@ -62,7 +62,7 @@ function sameLength(
 function checkExact(spec: ChartSpec, options: object): Issue[] {
   switch (spec.type) {
     case 'number':
-      return sameLength('trend', spec.trend, spec.x?.length)
+      return [...sameLength('trend', spec.trend, spec.x?.length), ...oddDates(spec.x ?? [])]
     case 'line':
     case 'area':
     case 'bar':
@@ -105,6 +105,7 @@ function checkExact(spec: ChartSpec, options: object): Issue[] {
         ...sameLength('values', spec.values, spec.y.length, 'y'),
         ...spec.values.flatMap((row, index) => sameLength(`values[${index}]`, row, spec.x.length)),
         ...oddDates(spec.x),
+        ...oddDates(spec.y, (index) => `y[${index}]`),
       ]
     case 'table':
       return spec.rows.flatMap((row, index) =>

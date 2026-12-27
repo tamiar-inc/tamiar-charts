@@ -152,6 +152,24 @@ test('steps of a journey say how many of the first are left', () => {
   expect(model.describe({ index: 2, series: NODES })).toMatchObject({ note: 'Step 2' })
 })
 
+test('steps stand one after the other, also where no link says so', () => {
+  const at = (links: object[]) => {
+    const nodes = [
+      { id: 'buy', step: 3 },
+      { id: 'visit', step: 1 },
+      { id: 'cart', step: 2 },
+    ].map((node) => ({ ...node, value: 100 }))
+    const { drawing } = draw(flowKind('journey'), { nodes, links })
+    const [buy, visit, cart] = drawing.cards!.map(({ x }) => x)
+    return [visit!, cart!, buy!]
+  }
+  for (const links of [[], [{ source: 'visit', target: 'cart', value: 50 }]]) {
+    const columns = at(links)
+    expect(new Set(columns).size).toBe(3)
+    expect(columns).toEqual(columns.toSorted((a, b) => a - b))
+  }
+})
+
 test('while a graph arrives, nodes wait for their links and sums for the last one', () => {
   const kind = flowKind('path')
   const read = (spec: Record<string, unknown>) => kind.read(spec, { ...context, loading: true })

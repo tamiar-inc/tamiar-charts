@@ -51,7 +51,7 @@ test('labels never touch at any width', () => {
 })
 
 test('categories are kept whole, then shortened, then thinned', () => {
-  const names = Array.from({ length: 6 }, (_, index) => `Category number ${index}`)
+  const names = Array.from({ length: 6 }, (_, index) => `${index}. category of all`)
   const ticks = (length: number) => {
     const slot = length / names.length
     const placed = categoryTicks(
@@ -66,8 +66,32 @@ test('categories are kept whole, then shortened, then thinned', () => {
   }
   expect(ticks(900)).toEqual(names)
   expect(ticks(420)).toHaveLength(6)
-  expect(ticks(420)[0]).toBe('Category…')
+  expect(ticks(420)[0]).toBe('0. catego…')
   expect(ticks(120).length).toBeLessThan(6)
+})
+
+test('names that are left out give their room to the others', () => {
+  const ticks = (names: string[], length: number) => {
+    const slot = length / names.length
+    const placed = categoryTicks(
+      names.map((_, index) => (index + 0.5) * slot),
+      names,
+      slot,
+      length,
+      measure,
+    )
+    expectApart(placed, length)
+    return placed.map((tick) => tick.label)
+  }
+  const groups = Array.from({ length: 40 }, (_, index) => `Group number ${index + 1}`)
+  for (let length = 240; length < 1200; length += 40) {
+    const labels = ticks(groups, length)
+    expect(labels.length, `${length}`).toBeGreaterThan(1)
+    expect(new Set(labels).size).toBe(labels.length)
+  }
+  // Nothing tells these apart, so more of them are better than fewer.
+  const same = groups.map((name) => `A name that begins as all the others do, for ${name}`)
+  expect(ticks(same, 600).length).toBeGreaterThan(8)
 })
 
 test('truncation keeps whole characters', () => {

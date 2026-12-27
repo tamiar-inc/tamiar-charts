@@ -1,8 +1,13 @@
 import { expect, test } from 'vitest'
 import { createValueScale } from '../src/core/scale.ts'
-import { createFormatter, createXFormatter, formatChange } from '../src/core/format.ts'
+import {
+  createFormatter,
+  createXFormatter,
+  formatChange,
+  type ValueFormat,
+} from '../src/core/format.ts'
 
-const en = (format: Parameters<typeof createFormatter>[0]) => createFormatter(format, 'en-US')
+const en = (format: ValueFormat) => createFormatter(format, 'en-US')
 
 test('full values keep what matters', () => {
   const { full } = en('number')
@@ -46,7 +51,7 @@ test('durations are seconds', () => {
 })
 
 test('ticks show their step and no more', () => {
-  const ticks = (format: Parameters<typeof en>[0], step: number, values: number[]) =>
+  const ticks = (format: ValueFormat, step: number, values: number[]) =>
     values.map(en(format).ticks(step, Math.max(...values.map(Math.abs))))
   expect(ticks('number', 0.5, [0, 0.5, 1, 1.5])).toEqual(['0', '0.5', '1', '1.5'])
   expect(ticks('number', 200, [800, 1000, 1200])).toEqual(['800', '1,000', '1,200'])
@@ -57,7 +62,7 @@ test('ticks show their step and no more', () => {
 })
 
 test('a change is relative only where that means something', () => {
-  const change = (value: number, previous: number, format: Parameters<typeof en>[0] = 'number') =>
+  const change = (value: number, previous: number, format: ValueFormat = 'number') =>
     formatChange(value, previous, format, 'en-US', 'pp')
   expect(change(48_200, 45_100)).toBe('+6.9%')
   expect(change(10, 40)).toBe('−75%')
@@ -76,12 +81,13 @@ test('x values: dates as written, years without separators', () => {
   expect(print(['2026-01-05', '2026-02'])).toEqual(['Jan 5, 2026', 'Feb 2026'])
   expect(print([2024, 2025])).toEqual(['2024', '2025'])
   expect(print([1000, 2500])).toEqual(['1,000', '2,500'])
+  expect(print([1850, 2000], 'year')).toEqual(['1850', '2000'])
   expect(print([0], 'date')).toEqual(['Jan 1, 1970, 00:00'])
   expect(print(['Monday'])).toEqual(['Monday'])
 })
 
 test('no two ticks of an axis have the same label', () => {
-  const labels = (low: number, high: number, format: Parameters<typeof en>[0]) => {
+  const labels = (low: number, high: number, format: ValueFormat) => {
     const options = { count: 5, format, fromZero: false, integers: false }
     const { ticks, step, domain } = createValueScale(low, high, options)
     return ticks.map(en(format).ticks(step, Math.max(...domain.map(Math.abs))))

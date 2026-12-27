@@ -12,8 +12,10 @@ const valueFormat = z
   .describe('percent: 0.25 is 25%. duration: seconds. currency: e.g. currency:USD')
 
 const xFormat = z
-  .union([z.literal('date'), valueFormat])
-  .describe('Only for numbers in x; date: milliseconds since 1970. ISO dates need no format')
+  .union([z.enum(['year', 'date']), valueFormat])
+  .describe(
+    'Only for numbers; year: 1998 without a separator. date: milliseconds since 1970. ISO dates need no format',
+  )
 
 const values = z.array(z.number().nullable())
 

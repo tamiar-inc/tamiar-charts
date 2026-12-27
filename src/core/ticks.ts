@@ -73,15 +73,26 @@ export function categoryTicks(
   const items = positions.map((at, index) => ({ at, label: labels[index]! }))
   const whole = place(items, length, measure)
   if (whole) return whole
-  const every = Math.max(1, Math.ceil(MIN_CATEGORY_WIDTH / slot))
-  const width = every * slot - GAP
-  return thin(
-    items
-      .filter((_, index) => index % every === 0)
-      .map(({ at, label }) => ({ at, label: truncate(label, width, measure) })),
-    length,
-    measure,
-  )
+  const shortened = (every: number): Item[] => {
+    const shown = items.filter((_, index) => index % every === 0)
+    const inset = Math.min(shown[0]!.at, length - shown.at(-1)!.at)
+    // A name at the edge of the plot moves inwards, which leaves less room for its neighbor.
+    const room = every * slot - GAP
+    const width = Math.min(room, Math.max(2 * inset, inset + room / 2))
+    return shown.map(({ at, label }) => ({ at, label: truncate(label, width, measure) }))
+  }
+  /** Whether names can be told apart: most of them if all are shown, else all that are. */
+  const isClear = (shown: Item[]) => {
+    const { size } = new Set(shown.map(({ label }) => label))
+    return shown.length === items.length ? size > shown.length / 2 : size === shown.length
+  }
+  const least = Math.max(1, Math.ceil(MIN_CATEGORY_WIDTH / slot))
+  let shown = items.length > 0 ? shortened(least) : []
+  for (let every = least; every < items.length && !isClear(shown); every++) {
+    const fewer = shortened(every)
+    if (isClear(fewer)) shown = fewer
+  }
+  return thin(shown, length, measure)
 }
 
 type Size = 'time' | 'day' | 'month' | 'year'

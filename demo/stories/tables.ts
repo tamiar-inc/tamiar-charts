@@ -50,7 +50,7 @@ export const table: Story[] = [
     chart: {
       type: 'table',
       format: 'percent',
-      columns: [{ label: 'Channel' }, { label: 'Founded', format: 'number' }, { label: 'Share' }],
+      columns: [{ label: 'Channel' }, { label: 'Founded', format: 'year' }, { label: 'Share' }],
       rows: [
         ['Search', 1998, 0.41],
         ['Ads', 2004, -0.02],
