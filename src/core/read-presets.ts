@@ -25,7 +25,7 @@ export function readInterval({ interval = 'day' }: Props, report: Report): Inter
 }
 
 /** Reports values that cannot be a number of people. */
-export function checkCounts(series: SeriesInput[], report: Report): void {
+function checkCounts(series: SeriesInput[], report: Report): void {
   series.forEach(({ values, previous = [] }, order) => {
     for (const [key, list] of Object.entries({ values, previous })) {
       const index = list.findIndex((value) => value !== null && value < 0)

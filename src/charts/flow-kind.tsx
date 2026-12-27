@@ -289,7 +289,7 @@ function cardSizes(height: number, nodes: Stop[], links: FlowOptions['links']) {
 
 type Name = { label: string; value: string }
 
-/** The value gives way to the name, which the tooltip has too, but only for one node at a time. */
+/** Without room for both, the name matters more; the tooltip has the value too. */
 function nameOf({ label, value }: Name, room = Infinity, measure?: Measure): string {
   const full = `${label} ${value}`.trim()
   return !measure || measure(full) <= room ? full : truncate(label, room, measure)

@@ -276,7 +276,7 @@ export type Reader = ReturnType<typeof createReader>
 /** Title and the like of props that cannot be read otherwise. */
 export const readFrame = (props: Props): FrameOptions => createReader(props).frame()
 
-export const isObject = (value: unknown): value is Record<string, unknown> =>
+const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /** The least a chart can be read at. */

@@ -35,7 +35,7 @@ export const proportion = /* @__PURE__ */ partsKind({
     })
     const labels = parts.flatMap(({ share, label }, index): DataLabelMark[] => {
       const { x, width } = boxes[index]!
-      if (!share || measure(share) > width) return []
+      if (!share || measure(share) + 6 > width) return []
       const place = { x: x + width / 2, y: y + BAR + 14, anchor: 'middle' as const }
       return [{ ...place, label: share, quiet: true, series: label }]
     })

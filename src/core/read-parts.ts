@@ -33,7 +33,7 @@ export type PartsOptions = {
 const EXACT = 1 + 1e-9
 
 /** The items of parts and steps that have a value. */
-export function readLabeled(read: Reader, key: 'parts' | 'steps', min = 0): Part[] {
+function readLabeled(read: Reader, key: 'parts' | 'steps', min = 0): Part[] {
   const labels = new Set<string>()
   const { items, name, amount, flag, props } = read
   return items(props[key], key, '{label, value}').flatMap((found): Part[] => {
