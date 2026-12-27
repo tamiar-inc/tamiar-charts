@@ -210,7 +210,8 @@ export function createPlotted<Model extends ChartModel<Selection>, Selection>(
                 surface(kind, drawing, model, {
                   label: joinSentences([title ?? '', type, model.summary]),
                   text,
-                  onSelect: props.onSelect,
+                  // A model may write any key into a spec, but only code can give a function.
+                  onSelect: typeof props.onSelect === 'function' ? props.onSelect : undefined,
                 }),
               )
             : plotFallback(
