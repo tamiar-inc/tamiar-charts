@@ -1,6 +1,6 @@
 {
   "name": "@tamiar/charts",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Charts for React from one plain JSON spec, for dashboards and generative UI",
   "keywords": [
     "ai",

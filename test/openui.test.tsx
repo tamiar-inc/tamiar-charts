@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { type OpenUIError, Renderer } from '@openuidev/react-lang'
+import { readFileSync } from 'node:fs'
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -162,4 +163,8 @@ test('the guide has every type and how to give years', () => {
       .split('\n')
       .filter((line) => /^- [a-z-]+: /.test(line)),
   ).toHaveLength(23)
+})
+
+test('llms.txt has the current guide', () => {
+  expect(readFileSync('llms.txt', 'utf8')).toContain(chartGuide())
 })

@@ -47,7 +47,7 @@ The component of a type has its name: `retention-curve` is `RetentionCurveChart`
 | `tree`, `graph`                | `nodes: {id, label?, value?, previous?, format?, status?, description?}[]`, `links: {source, target, kind, label?}[]` |                           |
 | `table`                        | `columns: {label, format?}[]`, `rows` of cells                                                                        |                           |
 
-`x` holds categories, numbers or ISO dates (`2026-01`, `2026-01-31`, `2026-01-31T10:00Z`). Line and area charts place dates and numbers at their true distance. Dates are shown as written, without converting time zones.
+`x` holds categories, numbers or ISO dates (`2026-01`, `2026-01-31`, `2026-01-31T10:00Z`). Line and area charts place dates and numbers at their true distance. Dates are shown as written, without converting time zones. Years are numbers; in a column of a table they need the format `year`, or 1998 reads 1,998.
 
 - People, not shares: funnels, retention, paths and journeys take counts and compute the conversion.
 - `total` is the whole if the parts are not all of it. `additive: false` says that something can be in several parts; they are then drawn side by side instead of as one whole.
@@ -64,7 +64,7 @@ Only the data is required. A prop means the same in every type that has it.
 | `title`, `description`, `footnote` | Text around the chart                                                              |
 | `height`                           | Total height in pixels; default: 320, or what the data needs. Long texts add to it |
 | `format`                           | `number`, `compact`, `percent` (0.25 is 25%), `duration` (seconds), `currency:USD` |
-| `xFormat`                          | The same for numbers in `x`, and `date` for milliseconds                           |
+| `xFormat`                          | The same for numbers in `x`, and `year` (1998), `date` (milliseconds since 1970)   |
 | `xLabel`, `yLabel`                 | Names of the axes                                                                  |
 | `legend`                           | Shown by default when there is more than one key, or no title                      |
 | `colors`                           | By name of a series or part: a palette color 1 to 8, a hex color, or `var(--name)` |
@@ -111,9 +111,10 @@ Once all of the text is there, pass the spec itself without `loading`. Until the
 ## Specs from a model
 
 ```ts
-import { jsonSchema, validate } from '@tamiar/charts/schema'
+import { chartGuide, jsonSchema, validate } from '@tamiar/charts/schema'
 
-jsonSchema('line') // for a tool definition; without an argument, every type
+chartGuide(['line', 'bar']) // when to use which type, for the prompt; without types, all of them
+jsonSchema('line') // for a tool definition; without a type, all of them
 const result = validate(input)
 if (result.ok) render(result.spec)
 else retry(result.errors)
@@ -121,6 +122,39 @@ else retry(result.errors)
 ```
 
 A chart checks its props too, so bad input shows an error instead of throwing.
+
+## OpenUI
+
+`@tamiar/charts/openui` makes every type a component for [OpenUI Lang](https://www.openui.com/docs/openui-lang/overview), from the same schemas. It needs `@openuidev/react-lang`.
+
+```tsx
+import { createLibrary } from '@openuidev/react-lang'
+import { ChartRenderer, defineCharts } from '@tamiar/charts/openui'
+
+const charts = defineCharts(['line', 'bar', 'number', 'table']) // without types, all of them
+const library = createLibrary({
+  root: 'Stack',
+  components: [Stack, ...charts.components], // children: z.array(z.union(charts.components.map(({ ref }) => ref)))
+  componentGroups: [charts.componentGroup],
+})
+library.prompt() // or library.toSpec() for a server
+
+<ChartRenderer library={library} response={text} isStreaming={isStreaming} onError={sendToModel} />
+```
+
+A model then writes short calls: title, format, data, and one object with options.
+
+```
+root = Stack([revenue])
+revenue = LineChart("Revenue", "currency:USD", months, [pro], {incomplete: 1})
+months = ["2026-01", "2026-02", "2026-03"]
+pro = {name: "Pro", values: [31000, 32500, 12400]}
+```
+
+- All types add 3,300 tokens to the prompt, the four above 900.
+- `ChartRenderer` is the `Renderer` of OpenUI with the same props. While text arrives, it holds back a number that may go on, wherever it stands. Each chart is finished as soon as its own data is. In a plain `Renderer`, charts wait for the end of the text.
+- `onError` also gets what is wrong with charts, and what the parser leaves out without a word: `48k`, a name that is not defined, a chart that nothing shows, an answer that was cut off. Each has a `hint` that a model can act on.
+- Charts whose data comes from a `Query` or is computed wait until it is there.
 
 ## Theme and language
 
@@ -130,28 +164,6 @@ Colors come from the shadcn tokens `--foreground`, `--muted-foreground`, `--bord
 <ChartProvider locale="de-DE" text={{ empty: 'Keine Daten' }}>
   <App />
 </ChartProvider>
-```
-
-## How it works
-
-A chart type is a `Kind` ([`plotted-chart.tsx`](src/charts/plotted-chart.tsx)): it reads the props into a model, and lays the model out at a size, e.g. [`funnel-chart.tsx`](src/charts/funnel-chart.tsx). States, legend, tooltip, table and keyboard are the same for all. The layout has marks: lines, areas, boxes and paths in pixels, as plain data ([`marks.ts`](src/core/marks.ts)). [`paint.ts`](src/core/paint.ts) is the only code that draws them on a `<canvas>`. Texts, tooltip and highlights are React elements over it ([`plot.tsx`](src/parts/plot.tsx)), and pointer, touch and keyboard find values in the data ([`geometry.ts`](src/core/geometry.ts)).
-
-## Development
-
-Requires [Bun](https://bun.sh).
-
-```sh
-bun install
-bun run dev          # gallery on localhost:5199, ?large for 50,000 points
-bun run check        # tsc
-bun run lint         # oxlint
-bun run fmt          # oxfmt
-bun run test         # vitest
-bun run e2e          # playwright, needs `bunx playwright install chromium-headless-shell`
-bun run screenshots  # gallery as images, while dev runs
-bun run build        # tsdown, then publint and attw
-bun run size         # gzip size per import, after build
-bun run world        # borders of the map, from Natural Earth
 ```
 
 ## License
