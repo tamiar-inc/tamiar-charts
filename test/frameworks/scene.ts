@@ -19,6 +19,8 @@ export type Page = {
 
 /** A framework that the contract runs with; `hasCounter` is a button in `actions` that counts. */
 export type Framework = {
+  /** More keys that must change nothing in it. */
+  strayKeys?: object
   open: (container: HTMLElement, scene: Scene, onServerHtml?: boolean) => Promise<Page>
   /** On a server. */
   toHtml: (scene: Scene) => Promise<string>
@@ -48,6 +50,21 @@ export const strayKeys = {
   '^onclick': 'stray()',
   'a b': 'stray',
   '"><i class=stray>': 'stray',
+  // Svelte
+  onselect: 'stray()',
+  '{@html}': '<img src=x class=stray>',
+  $$slots: { default: 'stray', actions: 'stray' },
+  $$events: { click: 'stray()', select: ['stray()'] },
+  $$legacy: true,
+  'bind:this': 'stray',
+  'bind:innerHTML': '<img src=x class=stray>',
+  'use:stray': 'stray',
+  'class:stray': true,
+  'style:color': 'red',
+  'on:click': 'stray()',
+  'transition:stray': 'stray',
+  component: 'stray',
+  given: { title: 'stray' },
   style: { position: 'fixed', inset: 0 },
   id: 'stray',
   role: 'presentation',

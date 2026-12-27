@@ -244,7 +244,7 @@ describe.each(Object.entries(frameworks))('%s', (name, framework) => {
     expect(strayed).toBe(html)
 
     // Not on a server, where Vue gives `v-show` to a component as such a style.
-    const inBrowser = { ...strayKeys, style: 'color:red;display:none' }
+    const inBrowser = { ...strayKeys, ...framework.strayKeys, style: 'color:red;display:none' }
     const { change } = await open(one({ title: 'a' }))
     const before = container.innerHTML
     await change((scene) => Object.assign(scene.charts[0]!.props, inBrowser))
