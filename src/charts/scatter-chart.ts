@@ -3,7 +3,7 @@ import { layoutAxes } from '../core/axes.ts'
 import { assignColors, type Paletted } from '../core/color.ts'
 import { createFormatter, createXFormatter, type Formatter } from '../core/format.ts'
 import { type Active, moveMark } from '../core/geometry.ts'
-import { colors, type Mark, type Style, symbolPath } from '../core/marks.ts'
+import { CUT_OUT, type Mark, type Style, symbolPath } from '../core/marks.ts'
 import { inRange, type Point, type PointsOptions, readPoints } from '../core/read-points.ts'
 import { createValueScale } from '../core/scale.ts'
 import { thinCloud } from '../core/thin.ts'
@@ -211,7 +211,7 @@ export const scatter: Kind<PointsModel, PointSelection> = {
         ...style,
       })
       const all = item.radius.map((_, index) => index)
-      const edge = { stroke: colors.background, lineWidth: 1 }
+      const edge = { stroke: CUT_OUT, lineWidth: 1 }
       if (largest === null) {
         const look = { fill: item.color, ...(many ? { opacity: 0.6 } : edge) }
         return [draw(many ? thinCloud(item.x, item.y) : all, look)]
@@ -225,7 +225,7 @@ export const scatter: Kind<PointsModel, PointSelection> = {
         ),
         draw(
           all.filter((index) => !isSized(index)),
-          { fill: colors.background, stroke: item.color, lineWidth: 1.5 },
+          { fill: CUT_OUT, stroke: item.color, lineWidth: 1.5 },
         ),
       ]
     })

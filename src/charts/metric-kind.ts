@@ -9,7 +9,7 @@ import {
   placeLayers,
   withoutCycles,
 } from '../core/layers.ts'
-import { colors, lineStyles, type Mark } from '../core/marks.ts'
+import { colors, CUT_OUT, lineStyles, type Mark } from '../core/marks.ts'
 import { type Measure, truncate } from '../core/measure.ts'
 import { listValues } from '../core/parts.ts'
 import {
@@ -212,7 +212,7 @@ export const metricKind = (type: 'tree' | 'graph'): MetricKind => ({
             y: y - 12,
             width: size,
             height: 16,
-            fill: colors.background,
+            fill: CUT_OUT,
           }
         }),
       ],

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { parsePartialJson } from '../demo/partial-json.ts'
 import { stories } from '../demo/stories.ts'
-import { axisMarks } from '../src/core/axis-marks.ts'
+import { referenceMarks } from '../src/core/axis-marks.ts'
 import { describeMark, tabulate } from '../src/core/describe.ts'
 import { findMark, markBox } from '../src/core/geometry.ts'
 import { barSlots, layoutSeries } from '../src/core/layout.ts'
@@ -284,8 +284,8 @@ test('no text lies on a mark, and no line runs through a text', () => {
           ? left >= bar.x + bar.width || right <= bar.x
           : bottom <= bar.y || top >= bar.y + bar.height
         expect(apart, `${label} on its bar`).toBe(true)
-        for (const mark of axisMarks(layout)) {
-          if (mark.kind !== 'box' || mark.fill !== 'var(--tc-fg)') continue
+        for (const mark of referenceMarks(references, plot)) {
+          if (mark.kind !== 'box') continue
           const crosses =
             mark.x < right &&
             mark.x + mark.width > left &&

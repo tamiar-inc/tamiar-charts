@@ -1,6 +1,9 @@
-import type { Mark } from './marks.ts'
+import { colors, CUT_OUT, type Mark } from './marks.ts'
 
 const DIMMED = 0.15
+
+/** See-through, but no darker where they cross: they replace what they are drawn on. */
+const tints = new Set([colors.rule, colors.axis])
 
 export type PaintOptions = {
   /** Pixels of the canvas per pixel of the page. */
@@ -9,6 +12,11 @@ export type PaintOptions = {
   offset: number
   /** The series to bring forward, if any. */
   emphasis: string | null
+  /**
+   * Painted in place of cutting out, for paper: in a PDF of Chrome, every cut nests all that was
+   * drawn before once more, until no reader can open it.
+   */
+  ground?: string | undefined
   /** The canvas does not know variables. */
   resolve: (color: string) => string
 }
@@ -17,7 +25,7 @@ export type PaintOptions = {
 export function paint(
   context: CanvasRenderingContext2D,
   marks: Mark[],
-  { ratio, offset, emphasis, resolve }: PaintOptions,
+  { ratio, offset, emphasis, ground, resolve }: PaintOptions,
 ): void {
   context.lineCap = 'round'
   context.lineJoin = 'round'
@@ -26,18 +34,25 @@ export function paint(
     const path = trace(mark, ratio)
     const dimmed = emphasis !== null && series !== undefined && series !== emphasis
     context.globalAlpha = dimmed ? opacity * DIMMED : opacity
-    if (fill) context.fillStyle = resolve(fill)
-    if (stroke) {
-      context.strokeStyle = resolve(stroke)
-      context.setLineDash(mark.dash ?? [])
+    if (stroke) context.setLineDash(mark.dash ?? [])
+    const put = (color: string, by: 'fill' | 'stroke') => {
+      if (color === CUT_OUT || tints.has(color)) {
+        context.globalCompositeOperation = ground ? 'source-over' : 'destination-out'
+        context[`${by}Style`] = ground ? resolve(ground) : '#000'
+        context[by](path)
+      }
+      if (color === CUT_OUT) return
+      context.globalCompositeOperation = 'source-over'
+      context[`${by}Style`] = resolve(color)
+      context[by](path)
     }
     const drawAt = (x: number, y: number, scale: number) => {
       const size = ratio * scale
       context.setTransform(size, 0, 0, size, x * ratio, y * ratio - offset)
-      if (fill) context.fill(path)
+      if (fill) put(fill, 'fill')
       if (!stroke) return
       context.lineWidth = lineWidth / scale
-      context.stroke(path)
+      put(stroke, 'stroke')
     }
     if (mark.kind === 'points') {
       mark.x.forEach((x, index) => drawAt(x, mark.y[index]!, mark.scale[index]!))

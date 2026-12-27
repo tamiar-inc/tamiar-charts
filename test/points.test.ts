@@ -3,6 +3,7 @@ import { bell, random } from '../demo/story.ts'
 import { box } from '../src/charts/box-chart.ts'
 import { histogram } from '../src/charts/histogram-chart.ts'
 import { scatter } from '../src/charts/scatter-chart.ts'
+import { CUT_OUT } from '../src/core/marks.ts'
 import { validate } from '../src/schema/index.ts'
 import { context, draw, only } from './draw.ts'
 
@@ -38,7 +39,7 @@ test('a point without a size is hollow, and not one of size 0', () => {
   const { model, drawing } = draw(scatter, { series: [{ name: 's', points: some }] })
   const [sized, hollow] = only(drawing.marks, 'points')
   expect([sized!.x.length, hollow!.x.length]).toEqual([3, 1])
-  expect(hollow).toMatchObject({ fill: 'var(--tc-bg)', stroke: 'var(--tc-c1)', scale: [1] })
+  expect(hollow).toMatchObject({ fill: CUT_OUT, stroke: 'var(--tc-c1)', scale: [1] })
   // Radius 2.5, which can be seen.
   expect(sized!.scale.at(-1)).toBe(2.5 / 4)
   expect(model.notes).toContain('Of hollow points, the Size is not known.')

@@ -357,6 +357,32 @@ test('paper has its own colors, and every mark at its label', async ({ page }) =
   }
 })
 
+test('the shapes of a chart on paper are not nested, so that every reader opens it', async ({
+  page,
+}) => {
+  const count = 400
+  const charts: ChartSpec[] = [
+    { type: 'line', x: ['a', 'b', 'c'], incomplete: 2, series: [{ name: 's', values: [1, 3, 2] }] },
+    {
+      type: 'scatter',
+      series: [
+        { name: 's', points: Array.from({ length: 60 }, (_, x) => ({ x, y: (x * 7) % 9 })) },
+      ],
+    },
+    {
+      type: 'bar',
+      x: Array.from({ length: count }, (_, index) => `n${index}`),
+      series: [{ name: 's', values: Array.from({ length: count }, (_, index) => index % 50) }],
+    } as ChartSpec,
+  ]
+  for (const chart of charts) {
+    await open(page, chart)
+    const pdf = (await page.pdf({ printBackground: true })).toString('latin1')
+    // Chrome makes a form of every group; those of the page itself are always there.
+    expect(pdf.match(/\/Subtype \/Form/g)?.length ?? 0, chart.type).toBeLessThan(10)
+  }
+})
+
 // A true scale of the display: an emulated one rounds elements to pixels of the page.
 for (const ratio of [1.25, 1.5]) {
   test(`lines are sharp on a display of scale ${ratio}, wherever the chart starts`, async ({

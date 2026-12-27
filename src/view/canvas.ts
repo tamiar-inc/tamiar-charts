@@ -1,4 +1,4 @@
-import type { Mark } from '../core/marks.ts'
+import { colors, CUT_OUT, type Mark } from '../core/marks.ts'
 import { paint } from '../core/paint.ts'
 import { type Element, h } from './element.ts'
 import { createEffect, type Effect, memo } from './memo.ts'
@@ -23,8 +23,6 @@ export type Picture = {
 /** Paints marks; everything that follows the pointer or can be read lies on top of it. */
 export function createCanvas(refresh: () => void) {
   let swatches: HTMLElement | null = null
-  /** Changes with the colors. */
-  let theme = 0
   const tiles: Tile[] = []
   const zoom = createEffect()
   const findColors = memo(colorsOf)
@@ -39,10 +37,7 @@ export function createCanvas(refresh: () => void) {
           class: 'tc-colors',
           'aria-hidden': true,
           ref: (node: HTMLElement | null) => (swatches = node),
-          ontransitionend() {
-            theme++
-            refresh()
-          },
+          ontransitionend: refresh,
         },
         findColors(marks).map((color) =>
           h('i', { key: color, 'data-color': color, style: { color } }),
@@ -68,11 +63,14 @@ export function createCanvas(refresh: () => void) {
       zoom.run([], () => followPixelRatio(refresh))
       const { width, height, marks, emphasis } = picture
       const ratio = devicePixelRatio
+      const resolved = [...readColors(swatches!).values()].join()
       tiles.forEach(({ node, painting }, index) => {
         if (!node) return
         const top = index * TILE_HEIGHT
-        painting.run([width, bottomOf(top, height), marks, emphasis, theme, ratio], () =>
-          keepPainted(node, ratio, (scale) => drawTile(node, picture, top, swatches!, scale)),
+        painting.run([width, bottomOf(top, height), marks, emphasis, resolved, ratio], () =>
+          keepPainted(node, ratio, (scale, ground) =>
+            drawTile(node, picture, top, swatches!, scale, ground),
+          ),
         )
       })
     },
@@ -87,8 +85,8 @@ export function createCanvas(refresh: () => void) {
 const bottomOf = (top: number, height: number) => Math.min(height, top + TILE_HEIGHT)
 
 const colorsOf = (marks: Mark[]) =>
-  [...new Set(marks.flatMap(({ fill, stroke }) => [fill, stroke]))].filter(
-    (color) => !!color,
+  [...new Set([colors.surface, ...marks.flatMap(({ fill, stroke }) => [fill, stroke])])].filter(
+    (color) => !!color && color !== CUT_OUT,
   ) as string[]
 
 const readColors = (swatches: HTMLElement): Map<string, string> =>
@@ -108,6 +106,7 @@ function drawTile(
   top: number,
   swatches: HTMLElement,
   scale: number,
+  ground?: string,
 ): void {
   const offset = Math.round(top * scale)
   // Also clears it.
@@ -119,19 +118,19 @@ function drawTile(
   canvas.style.height = `${canvas.height / scale}px`
   const context = canvas.getContext('2d')
   if (!context) return
-  const colors = readColors(swatches)
-  const resolve = (color: string) => colors.get(color) ?? color
-  paint(context, marks, { ratio: scale, offset, emphasis, resolve })
+  const resolved = readColors(swatches)
+  const resolve = (color: string) => resolved.get(color) ?? color
+  paint(context, marks, { ratio: scale, offset, emphasis, ground, resolve })
 }
 
 /** Draws now or when it comes near, and again for paper or when the browser lost the picture. */
 function keepPainted(
   canvas: HTMLCanvasElement,
   ratio: number,
-  draw: (scale: number) => void,
+  draw: (scale: number, ground?: string) => void,
 ): () => void {
   const drawForScreen = () => draw(ratio)
-  const drawForPrint = () => draw(PRINT_RATIO)
+  const drawForPrint = () => draw(PRINT_RATIO, colors.surface)
   // Chrome has the colors of the paper only when this changes, after beforeprint.
   const print = matchMedia('print')
   const followPrint = () => (print.matches ? drawForPrint() : drawForScreen())

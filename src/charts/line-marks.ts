@@ -1,5 +1,5 @@
 import type { SeriesLayout } from '../core/layout.ts'
-import { colors, lineStyles, type Mark, symbolPath } from '../core/marks.ts'
+import { CUT_OUT, lineStyles, type Mark, symbolPath } from '../core/marks.ts'
 import type { SeriesData, SeriesModel } from '../core/series.ts'
 import { thin } from '../core/thin.ts'
 
@@ -62,8 +62,8 @@ function symbolMarks(
     y: y[at]!,
     series: name,
     ...(shown[at]! < firstIncomplete
-      ? { fill: color, stroke: colors.background, lineWidth: 1 }
-      : { fill: colors.background, stroke: color, lineWidth: 1.5 }),
+      ? { fill: color, stroke: CUT_OUT, lineWidth: 1 }
+      : { fill: CUT_OUT, stroke: color, lineWidth: 1.5 }),
   }))
 }
 

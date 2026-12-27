@@ -1,4 +1,4 @@
-import { axisMarks, gridMarks } from '../core/axis-marks.ts'
+import { gridMarks, referenceMarks } from '../core/axis-marks.ts'
 import { axesNotes } from '../core/axes.ts'
 import {
   describeMark,
@@ -84,7 +84,11 @@ export function presetKind<Options extends SeriesOptions>({
       return {
         width,
         height,
-        marks: [...gridMarks(layout), ...marksOf(data, layout), ...axisMarks(layout)],
+        marks: [
+          ...gridMarks(layout),
+          ...marksOf(data, layout),
+          ...referenceMarks(layout.references, plot),
+        ],
         axes: layout,
         references: layout.references,
         labels: layout.dataLabels,

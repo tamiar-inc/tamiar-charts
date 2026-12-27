@@ -1,4 +1,4 @@
-import { axisMarks, gridMarks } from '../core/axis-marks.ts'
+import { gridMarks, referenceMarks } from '../core/axis-marks.ts'
 import { type AxesLayout, axesNotes } from '../core/axes.ts'
 import type { Mark } from '../core/marks.ts'
 import type { Measure } from '../core/measure.ts'
@@ -44,7 +44,7 @@ export function drawUpright({
   return {
     width,
     height,
-    marks: [...gridMarks(axes), ...marks, ...axisMarks({ ...axes, xTicks, references })],
+    marks: [...gridMarks({ ...axes, xTicks }), ...marks, ...referenceMarks(references, plot)],
     axes: { ...axes, xTicks },
     references,
     notes: axesNotes(axes, references, text),

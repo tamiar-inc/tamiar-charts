@@ -3,7 +3,7 @@ import { layoutAxes } from '../core/axes.ts'
 import { createFormatter, createXFormatter, type Formatter } from '../core/format.ts'
 import { moveMark } from '../core/geometry.ts'
 import { interpolate, placeSlots } from '../core/layout.ts'
-import { colors, type Mark, symbolPath } from '../core/marks.ts'
+import { colors, CUT_OUT, type Mark, symbolPath } from '../core/marks.ts'
 import { listValues } from '../core/parts.ts'
 import { type Box, type BoxOptions, readBoxes } from '../core/read-distribution.ts'
 import { createValueScale } from '../core/scale.ts'
@@ -223,7 +223,7 @@ function boxMarks(
             x: middle,
             y: value(mean),
             scale: 0.75,
-            fill: colors.background,
+            fill: CUT_OUT,
             stroke: colors.text,
           },
         ]),

@@ -1,6 +1,6 @@
 import { createFormatter, type Formatter } from '../core/format.ts'
 import { moveMark } from '../core/geometry.ts'
-import { colors, type Mark, type Style, symbolPath } from '../core/marks.ts'
+import { colors, CUT_OUT, type Mark, type Style, symbolPath } from '../core/marks.ts'
 import { listValues } from '../core/parts.ts'
 import { type Part, readRegions } from '../core/read-parts.ts'
 import { createShades, type Shades } from '../core/shades.ts'
@@ -121,7 +121,7 @@ export const mapKind = (world: World | null): Kind<MapModel, PartSelection> => (
       ...style,
     })
     // An outline is no shade of anything.
-    const unknown = { fill: colors.background, stroke: colors.axis }
+    const unknown = { fill: CUT_OUT, stroke: colors.axis }
     const placeOf = ({ label }: Region) => {
       const { x, y, path, extent } = countries.get(label)!
       const isSmall = extent * scale < 2 * POINT
@@ -140,15 +140,13 @@ export const mapKind = (world: World | null): Kind<MapModel, PartSelection> => (
         ...rest.map((path) => land(path, unknown)),
         ...outlines.filter(({ region }) => !region).map(({ path }) => land(path, unknown)),
         ...outlines.flatMap(({ path, region }) =>
-          region
-            ? [land(path, shades.of(region.value)), land(path, { stroke: colors.background })]
-            : [],
+          region ? [land(path, shades.of(region.value)), land(path, { stroke: CUT_OUT })] : [],
         ),
         ...small.flatMap(({ x, y, value }): Mark[] => {
           const point = { kind: 'path' as const, path: symbolPath(1), x, y, scale: POINT / 4 }
           const { fill, opacity } = shades.of(value)
           return [
-            { ...point, fill: colors.background },
+            { ...point, fill: CUT_OUT },
             { ...point, fill, opacity },
             { ...point, stroke: fill! },
           ]

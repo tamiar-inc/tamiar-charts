@@ -1,7 +1,7 @@
 import { max } from 'd3-array'
 import { moveMark } from '../core/geometry.ts'
 import type { DataLabelMark } from '../core/layout.ts'
-import { colors, type Mark } from '../core/marks.ts'
+import { colors, CUT_OUT, type Mark } from '../core/marks.ts'
 import { type Measure, truncate } from '../core/measure.ts'
 import type { PartData } from '../core/parts.ts'
 import { LINE_HEIGHT } from '../core/references.ts'
@@ -95,7 +95,7 @@ export const pieKind = (type: 'pie' | 'donut'): PartsKind =>
               path: shape(slice),
               fill: slice.part.color,
               // One slice alone has no neighbor to stand apart from.
-              ...(slices.length > 1 && { stroke: colors.background, lineWidth: 1 }),
+              ...(slices.length > 1 && { stroke: CUT_OUT, lineWidth: 1 }),
               series: slice.part.label,
             }))
           : // Nothing to divide, which is not the same as no data.

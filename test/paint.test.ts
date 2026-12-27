@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import type { Mark } from '../src/core/marks.ts'
+import { colors, CUT_OUT, type Mark } from '../src/core/marks.ts'
 import { paint, type PaintOptions } from '../src/core/paint.ts'
 import { recordedContext } from './recorded-canvas.ts'
 
@@ -79,6 +79,40 @@ test('paths are placed, filled and then outlined', () => {
     'stroke resolved b',
   ])
   expect(drawn[1]).toMatchObject({ lineWidth: 1.5, transform: [2, 0, 0, 2, 6, 8 - 100] })
+})
+
+test('what is cut out has no color, and lines replace what they cross', () => {
+  const box = { kind: 'box', x: 0, y: 0, width: 1, height: 1 } as const
+  const drawn = draw([
+    { ...box, fill: CUT_OUT, stroke: 'a' },
+    { ...box, fill: colors.rule },
+  ])
+  expect(drawn.map(({ by, mode }) => `${by} ${mode}`)).toEqual([
+    'fill destination-out',
+    'stroke source-over',
+    'fill destination-out',
+    'fill source-over',
+  ])
+  expect(drawn.map(({ color }) => color)).toEqual([
+    '#000',
+    'resolved a',
+    '#000',
+    'resolved var(--tc-rule)',
+  ])
+})
+
+test('nothing is cut out on paper', () => {
+  const box = { kind: 'box', x: 0, y: 0, width: 1, height: 1 } as const
+  const marks: Mark[] = [
+    { ...box, fill: CUT_OUT },
+    { ...box, fill: colors.rule },
+  ]
+  const drawn = draw(marks, { ground: 'paper' })
+  expect(drawn.map(({ mode, color }) => `${mode} ${color}`)).toEqual([
+    'source-over resolved paper',
+    'source-over resolved paper',
+    'source-over resolved var(--tc-rule)',
+  ])
 })
 
 test('other series step back, axes do not', () => {

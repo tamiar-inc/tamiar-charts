@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
 import { barMarks } from '../src/charts/bar-marks.ts'
 import { areaMarks, lineMarks, type MarksOf } from '../src/charts/line-marks.ts'
-import { axisMarks, gridMarks } from '../src/core/axis-marks.ts'
+import { gridMarks, referenceMarks } from '../src/core/axis-marks.ts'
+import { CUT_OUT } from '../src/core/marks.ts'
 import { markBox } from '../src/core/geometry.ts'
 import { layoutSeries } from '../src/core/layout.ts'
 import { type Props, readSeries, type SeriesType } from '../src/core/read.ts'
@@ -67,7 +68,7 @@ test('unfinished periods are dashed from the last finished point on', () => {
   // The unfinished one is hollow.
   expect(symbols.map(({ fill }) => fill)).toEqual([
     ...Array.from({ length: 3 }, () => 'var(--tc-c1)'),
-    'var(--tc-bg)',
+    CUT_OUT,
   ])
 })
 
@@ -153,7 +154,7 @@ test('the previous period is a mark across each bar, also where the bar is missi
 test('the grid has a line per tick and one at zero', () => {
   const { layout } = draw('bar', { x: names(2), series: [{ name: 's', values: [5, -5] }] })
   const grid = only(gridMarks(layout), 'box')
-  expect(grid).toHaveLength(layout.valueTicks.length + 1)
+  expect(grid).toHaveLength(layout.valueTicks.length + layout.xTicks.length + 1)
   expect(grid.at(-1)).toMatchObject({ fill: 'var(--tc-axis)', sharp: true, height: 1 })
   expect(grid.at(-1)!.y + 0.5).toBe(layout.value(0))
 })
@@ -169,7 +170,10 @@ test('a torn axis is a zigzag, references are lines over the marks', () => {
   })
   const [torn] = only(gridMarks(layout), 'line')
   expect(torn!.x.at(-1)).toBeCloseTo(layout.plot.x + layout.plot.width)
-  const [goal, start] = axisMarks(layout).slice(-2) as { width: number; height: number }[]
+  const [goal, start] = referenceMarks(layout.references, layout.plot) as {
+    width: number
+    height: number
+  }[]
   expect(goal).toMatchObject({ width: layout.plot.width, height: 1 })
   expect(start).toMatchObject({ width: 1, height: layout.plot.height })
 })

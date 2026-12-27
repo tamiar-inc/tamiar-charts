@@ -20,7 +20,7 @@ type Shape =
   | { kind: 'points'; path: string; x: number[]; y: number[]; scale: number[] }
 
 export type Style = {
-  /** CSS colors, variables included. */
+  /** CSS colors, variables included, or `CUT_OUT`. */
   fill?: string
   stroke?: string
   lineWidth?: number
@@ -40,8 +40,12 @@ export type Highlight = { class: string } & (
   | { kind: 'path'; d: string; transform?: string; 'vector-effect'?: string }
 )
 
+/** In place of a color: takes away what is painted there, so that the page behind shows. */
+export const CUT_OUT = 'cut-out'
+
 export const colors = {
-  background: 'var(--tc-bg)',
+  /** Of what lies over the page, and the nearest there is to its ground. */
+  surface: 'var(--tc-bg)',
   text: 'var(--tc-fg)',
   rule: 'var(--tc-rule)',
   axis: 'var(--tc-axis)',
