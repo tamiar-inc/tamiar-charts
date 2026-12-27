@@ -151,15 +151,34 @@ months = ["2026-01", "2026-02", "2026-03"]
 pro = {name: "Pro", values: [31000, 32500, 12400]}
 ```
 
-- All types add 3,300 tokens to the prompt, the four above 900.
-- `ChartRenderer` is the `Renderer` of OpenUI with the same props. While text arrives, it holds back each value until something ends it, wherever it stands. A chart is finished as soon as the statements with its data are. In a plain `Renderer`, charts wait for the end of the text, and then draw the default of a `Query` like data.
-- Once the whole text is there, `onError` also gets what is wrong with charts, and what OpenUI would misread or leave out of the program without a word, each with a `hint` that a model can act on:
-  - What is no value or has no place: `48k`, a second value, a name that is not defined, a chart that nothing shows, an answer that was cut off. Other text is fine outside of a code block.
-  - What can be read in two ways: `4500-30`, `2026-01` and `5/3` without quotes or spaces, `1,200` in a list with spaces after its commas, `[5 -3]`, `12% - 5`, `1 < x < 9`.
-  - Functions without their `@`, with too many or too few arguments, or with an operator or direction that they do not have.
-  - Literal data that a computation would take for 0 or nothing: a field or item that is not there, a text or null, a division by 0.
-- A chart that uses a `Query` shows its placeholder until the first answer, never the default, and the error if the tool fails. Later it keeps its data, with `loading`, until there is newer data. A `$variable` that the program does not set is awaited in the same way.
-- Not checked is what OpenUI makes of the data of tools and `$variables`: a field that they do not have, or a null in a computation, counts as 0 there. So does the result of a `Mutation` that has not run.
+- All types add 3,500 tokens to the prompt, the four above 1,100.
+- `ChartRenderer` is the `Renderer` of OpenUI with the same props. Its `onParseResult` gives a key in place of what a chart draws. In a plain `Renderer`, a chart is an error that says to use `ChartRenderer`.
+- Charts take finished data: texts, numbers, `true`, `false`, `null`, lists, objects, and names of statements with such data. They draw exactly what is written. The rest of a program can compute, query and use `$variables` as OpenUI does.
+- Anything else in a chart is one error, which says how to write it: `@Sum(plans)`, `4500 - 30`, `sales.rows`, a `Query` or `$variable`, and what can be read in two ways: `48,200`, `48k`, `12%`, `–5`, `2026-01` without quotes.
+- While text arrives, a value is drawn once its comma, bracket or statement has ended, and a chart is finished as soon as its data is.
+- Once the whole text is there, `onError` also gets what is wrong with charts, each with a `hint` that a model can act on.
+
+For a chart of data that is queried or computed, write a component of your own around a chart:
+
+```tsx
+const OrdersChart = defineComponent({
+  name: 'OrdersChart',
+  description: 'Orders per day, from the tool orders',
+  props: z.object({ rows: z.array(z.object({ day: z.string(), count: z.number() })) }),
+  component: ({ props: { rows } }) => (
+    <LineChart
+      title="Orders"
+      x={rows.map(({ day }) => day)}
+      series={[{ name: 'Orders', values: rows.map(({ count }) => count) }]}
+    />
+  ),
+})
+```
+
+```
+orders = Query("orders", {}, {rows: []})
+chart = OrdersChart(orders.rows)
+```
 
 ## Theme and language
 

@@ -55,5 +55,5 @@ import '@tamiar/charts/styles.css'
 ## For models that write charts
 
 - `@tamiar/charts/schema` runs without React: `jsonSchema(type?)`, `chartGuide(types?)`, and `validate(spec)`, which returns errors with `path`, `message` and `fix` to send back to the model.
-- `@tamiar/charts/openui` has components for OpenUI Lang: `defineCharts(types?)` for `createLibrary`, and `ChartRenderer` in place of `Renderer`.
+- `@tamiar/charts/openui` has components for OpenUI Lang: `defineCharts(types?)` for `createLibrary`, and `ChartRenderer` in place of `Renderer`. Charts in a program take finished data only; for data of a `Query`, write a component around a chart.
 - JSON that is still arriving: `<Chart {...trimPartialSpec(partial)} loading />`, so that no half number is drawn.
