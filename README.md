@@ -121,6 +121,7 @@ export function Revenue({ mode }: { mode: 'light' | 'dark' }) {
 
 - Data has to be replaced by new arrays, not changed in place. New arrays with the same data draw nothing again, so there is no need for `useMemo`.
 - `className` is on the chart itself. Anything else that is no prop is left out, because a model may write any key into a spec. For an `id`, a `style` or `onClick`, put an element of your own around the chart.
+- React 18 itself takes `ref` out of `{...spec}` and throws if it is a text, so a spec from a model has to pass `validate` there first.
 - Server rendering and hydration need nothing special. In the App Router of Next.js, a file that uses a chart starts with `'use client'`; import `@tamiar/charts/styles.css` in `layout.tsx`. Several roots on one page each need their own `identifierPrefix`.
 
 ## Vue
