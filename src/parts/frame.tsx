@@ -1,21 +1,15 @@
 import { type ReactElement, type ReactNode, type RefCallback, useId, useState } from 'react'
 import type { TableData } from '../core/describe.ts'
+import type { HostProps } from '../core/host-props.ts'
 import type { Issue } from '../core/issue.ts'
 import type { FrameOptions } from '../core/read.ts'
 import type { ChartText } from '../core/text.ts'
 import { DataTable } from './data-table.tsx'
 
-/** Props of every chart that only React code can give; they are not part of the spec. */
-export type ChartExtras = {
-  /** Data is on its way: shows a placeholder, or what has arrived so far. */
-  loading?: boolean | undefined
-  /** Shown instead of the chart, e.g. why a request failed. */
-  error?: string | Error | null | undefined
-  /** BCP 47 language of numbers and dates; default from ChartProvider. */
-  locale?: string | undefined
+/** Props that only React code can give. */
+export type ChartExtras = HostProps & {
   /** Placed at the top right, e.g. a menu. */
   actions?: ReactNode
-  className?: string | undefined
 }
 
 export type Problem = { message: string; fixes?: Issue[] }

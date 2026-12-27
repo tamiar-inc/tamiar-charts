@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react'
 import { axisMarks, gridMarks } from '../core/axis-marks.ts'
 import { axesNotes } from '../core/axes.ts'
 import {
@@ -11,6 +10,7 @@ import {
 } from '../core/describe.ts'
 import { type Active, findMark, markBox, moveMark } from '../core/geometry.ts'
 import { isDirect, layoutSeries, type SeriesLayout } from '../core/layout.ts'
+import type { Highlight } from '../core/marks.ts'
 import type { Props, Read, SeriesOptions, SeriesType } from '../core/read.ts'
 import { readSeries } from '../core/read.ts'
 import { createSeriesModel, hasValues, type SeriesModel } from '../core/series.ts'
@@ -103,7 +103,7 @@ export function presetKind<Options extends SeriesOptions>({
           if (horizontal) return { x: box ? box.x + box.width : plot.x, y: middle }
           return { x: middle, y: box ? box.y : plot.y + plot.height / 2 }
         },
-        highlight: (active) => <Highlight model={data} layout={layout} active={active} />,
+        highlight: (active) => highlightSeries(data, layout, active),
       }
     },
   }
@@ -163,41 +163,26 @@ function legendItems(model: SeriesModel, text: ChartText): LegendItem[] {
 }
 
 /** A band behind the active bars; a line and a dot per series on lines. */
-function Highlight({
-  model,
-  layout,
-  active,
-}: {
-  model: SeriesModel
-  layout: SeriesLayout
-  active: Active
-}): ReactElement {
-  const { plot, slot, horizontal } = layout
-  const middle = layout.at[active.index]!
-  if (model.options.type === 'bar') {
+function highlightSeries(
+  { options, series }: SeriesModel,
+  { plot, slot, horizontal, at, value }: SeriesLayout,
+  active: Active,
+): Highlight[] {
+  const middle = at[active.index]!
+  if (options.type === 'bar') {
     const box = horizontal
       ? { x: 0, y: middle - slot / 2, width: plot.x + plot.width, height: slot }
       : { x: middle - slot / 2, y: plot.y, width: slot, height: plot.height }
-    return <rect className="tc-band" {...box} />
+    return [{ kind: 'rect', class: 'tc-band', ...box }]
   }
-  return (
-    <>
-      <path className="tc-crosshair" d={`M${middle} ${plot.y}v${plot.height}`} />
-      {model.series.map((series, order) => {
-        const span = series.spans[active.index]
-        return (
-          span && (
-            <circle
-              key={order}
-              className="tc-dot"
-              cx={middle}
-              cy={layout.value(span[1])}
-              r={order === active.series && model.series.length > 1 ? 5.5 : 4}
-              fill={series.color}
-            />
-          )
-        )
-      })}
-    </>
-  )
+  const dots = series.flatMap(({ spans, color }, order): Highlight[] => {
+    const span = spans[active.index]
+    if (!span) return []
+    const r = order === active.series && series.length > 1 ? 5.5 : 4
+    return [{ kind: 'circle', class: 'tc-dot', cx: middle, cy: value(span[1]), r, fill: color }]
+  })
+  return [
+    { kind: 'path', class: 'tc-crosshair', d: `M${middle} ${plot.y}v${plot.height}` },
+    ...dots,
+  ]
 }

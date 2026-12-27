@@ -253,8 +253,8 @@ test('every country is painted at its place', async ({ page }) => {
   }
 })
 
-test('pointer, touch and keyboard find the same value', async ({ browser }) => {
-  const page = await browser.newPage({ hasTouch: true, baseURL: 'http://localhost:5199' })
+test('pointer, touch and keyboard find the same value', async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ hasTouch: true, baseURL })
   await open(page, {
     type: 'line',
     x: ['a', 'b', 'c'],
@@ -348,10 +348,12 @@ test('paper has its own colors, and every mark at its label', async ({ page }) =
 
 // A true scale of the display: an emulated one rounds elements to pixels of the page.
 for (const ratio of [1.25, 1.5]) {
-  test(`lines are sharp on a display of scale ${ratio}, wherever the chart starts`, async () => {
+  test(`lines are sharp on a display of scale ${ratio}, wherever the chart starts`, async ({
+    baseURL,
+  }) => {
     const browser = await chromium.launch({ args: [`--force-device-scale-factor=${ratio}`] })
     const page = await browser.newPage({
-      baseURL: 'http://localhost:5199',
+      baseURL,
       viewport: null,
       deviceScaleFactor: undefined,
     })

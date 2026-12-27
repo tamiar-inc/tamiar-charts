@@ -133,13 +133,14 @@ export const pieKind = (type: 'pie' | 'donut'): PartsKind =>
           const [x, y] = shape.centroid(slices[index]!)
           return { x: middleX + x, y: middleY + y }
         },
-        highlight: ({ index }) => (
-          <path
-            className="tc-outline"
-            transform={`translate(${middleX} ${middleY})`}
-            d={shape(slices[index]!)!}
-          />
-        ),
+        highlight: ({ index }) => [
+          {
+            kind: 'path',
+            class: 'tc-outline',
+            transform: `translate(${middleX} ${middleY})`,
+            d: shape(slices[index]!)!,
+          },
+        ],
       }
     },
   })

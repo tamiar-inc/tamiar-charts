@@ -89,7 +89,7 @@ export const mapKind = (world: World | null): Kind<MapModel, PartSelection> => (
   },
 
   layout({ regions, shades }, { width, height }, _measure, { text }) {
-    const nothing = { width, height, find: () => null, move: () => null, highlight: () => null }
+    const nothing = { width, height, find: () => null, move: () => null, highlight: () => [] }
     if (!world) {
       return {
         ...nothing,
@@ -161,16 +161,16 @@ export const mapKind = (world: World | null): Kind<MapModel, PartSelection> => (
       anchor: ({ index }) => placeOf(regions[index]!),
       highlight({ index }) {
         const { x, y, path } = placeOf(regions[index]!)
-        return path ? (
-          <path
-            className="tc-outline"
-            d={path}
-            transform={`translate(${left} ${top}) scale(${scale})`}
-            vectorEffect="non-scaling-stroke"
-          />
-        ) : (
-          <circle className="tc-outline" cx={x} cy={y} r={POINT + 2} />
-        )
+        if (!path) return [{ kind: 'circle', class: 'tc-outline', cx: x, cy: y, r: POINT + 2 }]
+        return [
+          {
+            kind: 'path',
+            class: 'tc-outline',
+            d: path,
+            transform: `translate(${left} ${top}) scale(${scale})`,
+            'vector-effect': 'non-scaling-stroke',
+          },
+        ]
       },
     }
   },

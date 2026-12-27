@@ -3,7 +3,6 @@ import { createLibrary, defineComponent, type OpenUIError, Renderer } from '@ope
 import { readFileSync } from 'node:fs'
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import * as z from 'zod'
 import { createDemoLibrary } from '../demo/openui/library.tsx'
@@ -242,13 +241,6 @@ test('a component of the host can have the name of a chart that is not used', as
   const own = createLibrary({ components: [MapChart, ...components] })
   await render(<ChartRenderer library={own} response="root = MapChart(1 + 2)" />)
   expect(content()).toBe('3 places')
-})
-
-test('a server sends the finished charts', () => {
-  const text = program('PieChart("Plans", "number", [{label: "Pro", value: 3}])')
-  const page = renderToString(<ChartRenderer library={library} response={text} />)
-  expect(page).toContain('Plans')
-  expect(page).toContain('Pro')
 })
 
 test('the prompt has the chosen types only, and stays short', () => {

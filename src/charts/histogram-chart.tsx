@@ -171,7 +171,7 @@ export const histogram: Kind<BinsModel, Bin> = {
       },
       highlight: ({ index }) => {
         const { x, width } = boxes[index]!
-        return <rect className="tc-band" x={x} y={plot.y} width={width} height={plot.height} />
+        return [{ kind: 'rect', class: 'tc-band', x, y: plot.y, width, height: plot.height }]
       },
     }
   },

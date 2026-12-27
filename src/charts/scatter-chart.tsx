@@ -266,15 +266,8 @@ export const scatter: Kind<PointsModel, PointSelection> = {
       highlight(active) {
         const { x, y } = at(active)
         const { radius, color } = placed[active.series]!
-        return (
-          <circle
-            className="tc-dot"
-            cx={x}
-            cy={y}
-            r={Math.max(5, radius[active.index]! + 1)}
-            fill={color}
-          />
-        )
+        const r = Math.max(5, radius[active.index]! + 1)
+        return [{ kind: 'circle', class: 'tc-dot', cx: x, cy: y, r, fill: color }]
       },
     }
   },

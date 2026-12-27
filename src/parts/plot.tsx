@@ -10,7 +10,7 @@ import {
 } from 'react'
 import { speak, type TooltipContent } from '../core/describe.ts'
 import type { Active } from '../core/geometry.ts'
-import type { Mark } from '../core/marks.ts'
+import type { Highlight, Mark } from '../core/marks.ts'
 import type { ChartText } from '../core/text.ts'
 import { Canvas } from './canvas.tsx'
 import { Tooltip } from './tooltip.tsx'
@@ -31,14 +31,25 @@ export type PlotProps = {
   describe: (active: Active) => TooltipContent | null
   /** Where the tooltip points to. */
   anchor: (active: Active) => { x: number; y: number }
-  /** Marks the active place. */
-  highlight: (active: Active) => ReactNode
+  highlight: (active: Active) => Highlight[]
   onSelect?: ((active: Active) => void) | undefined
   /** Elements between the marks and the texts. */
   cards?: ReactNode
   /** Texts, as SVG. */
   children?: ReactNode
 }
+
+const drawHighlight = (
+  {
+    kind: Shape,
+    class: className,
+    'vector-effect': vectorEffect,
+    ...shape
+  }: Highlight & {
+    'vector-effect'?: string
+  },
+  index: number,
+) => <Shape key={index} {...shape} {...{ className, vectorEffect }} />
 
 /** The drawing area: one tab stop, with the same pointer, touch and keyboard use in every type. */
 export function Plot({
@@ -129,7 +140,7 @@ export function Plot({
       <Canvas width={width} height={height} marks={marks} emphasis={emphasis} />
       {cards}
       <svg width={width} height={height} aria-hidden="true">
-        {active && highlight(active)}
+        {active && highlight(active).map(drawHighlight)}
         {children}
       </svg>
       {content && point && <Tooltip content={content} {...point} />}

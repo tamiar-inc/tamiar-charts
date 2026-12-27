@@ -1,16 +1,9 @@
-import {
-  type ReactElement,
-  type ReactNode,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { type ReactElement, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { joinSentences, type TableData, type TooltipContent } from '../core/describe.ts'
 import type { Active } from '../core/geometry.ts'
 import type { Issue } from '../core/issue.ts'
 import type { DataLabelMark } from '../core/layout.ts'
-import type { Mark } from '../core/marks.ts'
+import type { Highlight, Mark } from '../core/marks.ts'
 import { createMeasure, type Measure } from '../core/measure.ts'
 import type { FrameOptions, Props } from '../core/read.ts'
 import type { ReferenceMark } from '../core/references.ts'
@@ -81,8 +74,7 @@ export type Drawing = {
   move: (active: Active | null, key: string) => Active | null
   /** Where the tooltip points to. */
   anchor: (active: Active) => { x: number; y: number }
-  /** Marks the active place, as SVG. */
-  highlight: (active: Active) => ReactNode
+  highlight: (active: Active) => Highlight[]
 }
 
 /** What makes a type: everything else is the same for all of them. */

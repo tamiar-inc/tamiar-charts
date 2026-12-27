@@ -57,7 +57,7 @@ export const proportion = /* @__PURE__ */ partsKind({
         const { x, width } = boxes[index]!
         return { x: x + width / 2, y: y + BAR / 2 }
       },
-      highlight: ({ index }) => <rect className="tc-outline" {...boxes[index]!} />,
+      highlight: ({ index }) => [{ kind: 'rect', class: 'tc-outline', ...boxes[index]! }],
     }
   },
 })

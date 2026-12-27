@@ -192,18 +192,11 @@ function Trend({
             }}
             anchor={(active) => ({ x: layout.at[active.index]!, y: y(active) ?? 0 })}
             highlight={(active) => {
-              const at = y(active)
-              return (
-                at !== null && (
-                  <circle
-                    className="tc-dot"
-                    cx={layout.at[active.index]}
-                    cy={at}
-                    r="4"
-                    fill={model.series[0]!.color}
-                  />
-                )
-              )
+              const cy = y(active)
+              if (cy === null) return []
+              const { color } = model.series[0]!
+              const cx = layout.at[active.index]!
+              return [{ kind: 'circle', class: 'tc-dot', cx, cy, r: 4, fill: color }]
             }}
           />
         )}

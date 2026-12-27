@@ -131,6 +131,8 @@ export function drawCells(
       const { x, y, width, height } = boxAt(index, series)
       return { x: x + width / 2, y: y + height / 2 }
     },
-    highlight: ({ index, series }) => <rect className="tc-outline" {...boxAt(index, series)} />,
+    highlight: ({ index, series }) => [
+      { kind: 'rect', class: 'tc-outline', ...boxAt(index, series) },
+    ],
   }
 }

@@ -33,6 +33,13 @@ export type Style = {
 /** What a chart type gives to be painted, as plain data. Later marks cover earlier ones. */
 export type Mark = Shape & Style
 
+/** An SVG element over the canvas that shows the active place, by its attributes. */
+export type Highlight = { class: string } & (
+  | { kind: 'rect'; x: number; y: number; width: number; height: number; rx?: number }
+  | { kind: 'circle'; cx: number; cy: number; r: number; fill?: string }
+  | { kind: 'path'; d: string; transform?: string; 'vector-effect'?: string }
+)
+
 export const colors = {
   background: 'var(--tc-bg)',
   text: 'var(--tc-fg)',

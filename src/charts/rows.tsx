@@ -75,8 +75,16 @@ export function drawRows(
       const { width, y, height } = boxes[index]!
       return { x: width, y: y + height / 2 }
     },
-    highlight: ({ index }) => (
-      <rect className="tc-band" x={-6} y={index * row} width={width + 12} height={row} rx={4} />
-    ),
+    highlight: ({ index }) => [
+      {
+        kind: 'rect',
+        class: 'tc-band',
+        x: -6,
+        y: index * row,
+        width: width + 12,
+        height: row,
+        rx: 4,
+      },
+    ],
   }
 }

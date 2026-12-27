@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 import { act, type ReactNode } from 'react'
-import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
-import { renderToString } from 'react-dom/server'
+import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { parsePartialJson } from '../demo/partial-json.ts'
 import { stories } from '../demo/stories.ts'
@@ -435,32 +434,4 @@ test('a chart off the screen is painted when it comes near, or for print', async
   expect([painted().length > 0, width()]).toEqual([true, 2000])
   window.dispatchEvent(new Event('afterprint'))
   expect([painted().length > 0, width()]).toEqual([true, 500])
-})
-
-test('a server sends the title, summary, legend and data', () => {
-  const html = renderToString(<LineChart {...basic} title="Visits" />)
-  expect(html).toContain('min-height:320px')
-  expect(html).not.toContain('<canvas')
-  const page = new DOMParser().parseFromString(html, 'text/html')
-  const read = (selector: string) =>
-    [...page.querySelectorAll(selector)].map((node) => node.textContent)
-  expect(read('.tc-title')).toEqual(['Visits'])
-  expect(read('.tc-legend li')).toEqual(['Web', 'App'])
-  expect(read('.tc-hidden')[0]).toMatch(/^Line chart\. Mon – Wed\. Web: from 1 to 3/)
-  expect(html).toMatch(/<noscript>.*<th scope="row" title="Tue">Tue<\/th><td>–<\/td><td>5<\/td>/)
-
-  const number = renderToString(<NumberChart value={3} trend={[1, 3]} x={['a', 'b']} />)
-  expect(number).toMatch(/Low 1 · High 3/)
-  expect(number).toMatch(/<noscript>.*<th scope="row" title="b">b<\/th><td>3<\/td>/)
-})
-
-test('the page from a server is taken over without a mismatch', async () => {
-  const chart = <LineChart {...basic} title="Visits" />
-  await act(async () => root.unmount())
-  container.innerHTML = renderToString(chart)
-  await act(async () => {
-    root = hydrateRoot(container, chart)
-  })
-  expect(container.querySelector('canvas')).not.toBeNull()
-  expect(container.querySelector('noscript')).toBeNull()
 })

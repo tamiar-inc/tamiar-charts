@@ -1,6 +1,7 @@
 import type { Active } from '../core/geometry.ts'
 import { distanceTo } from '../core/geometry.ts'
 import type { Rect } from '../core/layout.ts'
+import type { Highlight } from '../core/marks.ts'
 import { ribbonPath, type Route, routeAt } from '../core/route.ts'
 import type { Drawing } from './plotted-chart.tsx'
 
@@ -112,18 +113,13 @@ export function readGraphDrawing(
       const shown = wires.filter((wire, link) =>
         series === NODES ? wire.left === index || wire.right === index : link === index,
       )
-      return (
-        <>
-          {shown.map(({ route }, order) => (
-            <path
-              key={order}
-              className="tc-wire"
-              d={ribbonPath({ ...route, width: Math.max(2, route.width) })}
-            />
-          ))}
-          {series === NODES && <rect className="tc-outline" {...boxes[index]!} rx={2} />}
-        </>
-      )
+      const lines = shown.map(({ route }): Highlight => ({
+        kind: 'path',
+        class: 'tc-wire',
+        d: ribbonPath({ ...route, width: Math.max(2, route.width) }),
+      }))
+      if (series !== NODES) return lines
+      return [...lines, { kind: 'rect', class: 'tc-outline', ...boxes[index]!, rx: 2 }]
     },
   }
 }

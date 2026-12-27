@@ -161,15 +161,16 @@ export const box: Kind<BoxModel, BoxSelection> = {
       },
       move: (active, key) => moveMark([boxes.length], active, key),
       anchor: ({ index }) => ({ x: at[index]! + size / 2, y: value(boxes[index]!.median) }),
-      highlight: ({ index }) => (
-        <rect
-          className="tc-band"
-          x={at[index]! - slot / 2}
-          y={plot.y}
-          width={slot}
-          height={plot.height}
-        />
-      ),
+      highlight: ({ index }) => [
+        {
+          kind: 'rect',
+          class: 'tc-band',
+          x: at[index]! - slot / 2,
+          y: plot.y,
+          width: slot,
+          height: plot.height,
+        },
+      ],
     }
   },
 }

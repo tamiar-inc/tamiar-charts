@@ -1,0 +1,43 @@
+import { renderToString } from 'react-dom/server'
+import { afterEach, beforeAll, expect, test, vi } from 'vitest'
+import { builtinEnvironments } from 'vitest/runtime'
+import { LineChart } from '../src/index.ts'
+
+const props = {
+  title: 'Visits',
+  x: ['Mon', 'Tue', 'Wed'],
+  series: [
+    { name: 'Web', values: [1, null, 3] },
+    { name: 'App', values: [4, 5, 6] },
+  ],
+}
+
+expect(typeof document).toBe('undefined')
+const html = renderToString(<LineChart {...props} />)
+
+// From here on there is a browser, with modules of its own.
+beforeAll(async () => {
+  const { teardown } = await builtinEnvironments['happy-dom'].setup(globalThis, {})
+  vi.resetModules()
+  return () => teardown(globalThis)
+})
+
+afterEach(() => vi.restoreAllMocks())
+
+test('the page from a server is taken over without a mismatch', async () => {
+  const { act } = await import('react')
+  const { hydrateRoot } = await import('react-dom/client')
+  const { LineChart } = await import('../src/index.ts')
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(500)
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(260)
+  const logged = vi.spyOn(console, 'error')
+  const container = document.body.appendChild(document.createElement('div'))
+  container.innerHTML = html
+  expect(container.querySelector('noscript')).not.toBeNull()
+  const root = await act(async () => hydrateRoot(container, <LineChart {...props} />))
+  expect(container.querySelector('canvas')).not.toBeNull()
+  expect(container.querySelector('noscript')).toBeNull()
+  expect(logged).not.toHaveBeenCalled()
+  await act(async () => root.unmount())
+})
