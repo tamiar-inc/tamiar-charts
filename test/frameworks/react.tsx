@@ -28,6 +28,7 @@ const copy = <Value,>(value: Value): Value =>
       : value
 
 export const react: Framework = {
+  strayKeys: { onSelect: 'stray()' },
   async open(container, first, onServerHtml) {
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
     let scene = first

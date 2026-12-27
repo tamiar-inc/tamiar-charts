@@ -63,6 +63,14 @@ export const strayKeys = {
   'style:color': 'red',
   'on:click': 'stray()',
   'transition:stray': 'stray',
+  // Solid
+  'prop:innerHTML': '<img src=x class=stray>',
+  'attr:onclick': 'stray()',
+  'bool:hidden': true,
+  'oncapture:click': 'stray()',
+  $$click: 'stray()',
+  classList: { stray: true },
+  // Names of the wrappers
   component: 'stray',
   given: { title: 'stray' },
   style: { position: 'fixed', inset: 0 },
