@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { stories } from '../demo/stories.ts'
 import { Chart, type ChartProps, createChart, LineChart, TableChart } from '../src/index.ts'
+import { countListeners, fakeObserver } from './listening.ts'
 import { markup } from './markup.ts'
 import { type Drawn, recordedContext } from './recorded-canvas.ts'
 
@@ -35,21 +36,6 @@ beforeEach(() => {
   container = document.body.appendChild(document.createElement('div'))
 })
 
-/** Tells what it observes with `isIntersecting`, when its entry in the list is called. */
-const fakeObserver = (list: (() => void)[]) =>
-  class {
-    notify: () => void
-    constructor(notify: (entries: object[]) => void) {
-      this.notify = () => notify([{ isIntersecting: true }])
-    }
-    observe() {
-      list.push(this.notify)
-    }
-    disconnect() {
-      if (list.includes(this.notify)) list.splice(list.indexOf(this.notify), 1)
-    }
-  }
-
 afterEach(() => {
   const errors = [...logged.mock.calls]
   document.body.replaceChildren()
@@ -69,35 +55,6 @@ const move = (clientX: number) =>
   find('.tc-surface').dispatchEvent(
     new PointerEvent('pointermove', { clientX, clientY: 50, pointerType: 'mouse' }),
   )
-
-/** How many listeners each target has, by the type of the event. */
-function countListeners(targets: Record<string, EventTarget>) {
-  const listeners = new Map<string, Set<unknown>>()
-  const follow = (name: string, target: EventTarget) => {
-    const { addEventListener, removeEventListener } = target
-    const listenersOf = (type: string) => {
-      const key = `${name} ${type}`
-      return listeners.get(key) ?? listeners.set(key, new Set()).get(key)!
-    }
-    vi.spyOn(target, 'addEventListener').mockImplementation((type, listener, options) => {
-      listenersOf(type).add(listener)
-      addEventListener.call(target, type, listener, options)
-    })
-    vi.spyOn(target, 'removeEventListener').mockImplementation((type, listener, options) => {
-      listenersOf(type).delete(listener)
-      removeEventListener.call(target, type, listener, options)
-    })
-  }
-  for (const [name, target] of Object.entries(targets)) follow(name, target)
-  const matchMedia = window.matchMedia.bind(window)
-  let queries = 0
-  vi.stubGlobal('matchMedia', (query: string) => {
-    const list = matchMedia(query)
-    follow(`query ${queries++}`, list)
-    return list
-  })
-  return () => [...listeners].flatMap(([key, { size }]) => (size > 0 ? [key] : []))
-}
 
 test('is mounted, updated, emptied and mounted again', () => {
   const chart = createChart(LineChart, { ...basic, title: 'Before' })

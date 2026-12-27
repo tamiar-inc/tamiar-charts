@@ -11,6 +11,8 @@ import { patchChildren } from './view/patch.ts'
 export type ChartHost = ChartConfig & {
   /** Has to be the same on a server and in the browser. Default: a new one. */
   idPrefix?: string
+  /** More attributes of the element of the chart, without those it has itself. */
+  attributes?: Record<string, string>
   /** An element at the top right, e.g. a menu. */
   actions?: Node | null
   /** Gets a place at the top right to put something in, and null when it goes. */
@@ -95,7 +97,7 @@ export function createChart<Props extends object>(
     const figure = renderFigure()
     const theme = unchangedTheme(mergeThemes(host.theme, props.theme))
     const style = { ...figure.props.style, ...styleOf(theme, props.mode ?? host.mode) }
-    return { ...figure, props: { ...figure.props, style } }
+    return { ...figure, props: { ...host.attributes, ...figure.props, style } }
   }
 
   function renderFigure(): Element {

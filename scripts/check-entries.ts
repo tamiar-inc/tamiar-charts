@@ -4,13 +4,18 @@ import { join } from 'node:path'
 
 const core = ['d3-array']
 const react = [...core, 'react', 'react-dom']
+const vue = [...core, 'vue']
 const allowed: Record<string, string[]> = {
   index: core,
   themes: [],
   schema: [...core, 'zod'],
   react,
+  vue,
   openui: [...react, 'zod', '@openuidev/react-lang'],
 }
+
+/** Words that only code of a framework has. */
+const traces = { react: /\b(p?react|jsxs?)\b/i, vue: /\bvue\b/i }
 
 /** `import … from "x"`, `export … from "x"`, `import "x"` and `import("x")`. */
 const imports = /(?:^(?:import|export)\b[^"'\n]*\bfrom|^import|\bimport\()\s*["']([^"'\n]+)["']/gm
@@ -41,12 +46,26 @@ for (const [entry, names] of Object.entries(allowed)) {
         const isType = name === 'zod' && file.endsWith('.d.ts')
         if (!names.includes(name) && !isType) problems.push(`${file} imports ${name} in ${chunk}`)
       }
-      const isFree = !names.includes('react')
-      const trace = /\b(p?react|jsxs?)\b/i.exec(readFileSync(join('dist', chunk), 'utf8'))
-      if (isFree && trace) problems.push(`${file} has "${trace[0]}" in ${chunk}`)
+      for (const [framework, words] of Object.entries(traces)) {
+        const trace = words.exec(readFileSync(join('dist', chunk), 'utf8'))
+        if (trace && !names.includes(framework))
+          problems.push(`${file} has "${trace[0]}" in ${chunk}`)
+      }
     }
   }
 }
+
+const { dependencies, peerDependencies, peerDependenciesMeta } = JSON.parse(
+  readFileSync('package.json', 'utf8'),
+) as Record<string, Record<string, { optional?: boolean }>>
+for (const name of new Set(Object.values(allowed).flat())) {
+  const isOptional = peerDependencies![name] && peerDependenciesMeta![name]?.optional
+  if (!dependencies![name] && !isOptional) problems.push(`${name} has to be an optional peer`)
+}
+for (const name of Object.keys(dependencies!)) {
+  if (name in traces) problems.push(`${name} is installed for everyone`)
+}
+
 if (problems.length > 0) {
   console.error(problems.join('\n'))
   process.exit(1)

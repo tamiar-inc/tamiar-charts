@@ -1,0 +1,235 @@
+// @vitest-environment happy-dom
+import { execFileSync } from 'node:child_process'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { frameworks } from './frameworks/index.ts'
+import { line, type Page, type Scene, served } from './frameworks/scene.ts'
+import { countListeners, fakeObserver } from './listening.ts'
+import { type Drawn, recordedContext } from './recorded-canvas.ts'
+
+/* What the wrapper of every framework has to do. */
+
+let container: HTMLElement
+let page: Page | null
+let drawn: Drawn[]
+let logged: ReturnType<typeof vi.spyOn>[]
+let observing: (() => void)[]
+let listening: () => string[]
+
+beforeEach(() => {
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(500)
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(260)
+  const canvas = recordedContext()
+  drawn = canvas.drawn
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(canvas.context as never)
+  logged = [vi.spyOn(console, 'error'), vi.spyOn(console, 'warn')]
+  observing = []
+  vi.stubGlobal('ResizeObserver', fakeObserver(observing))
+  vi.stubGlobal('IntersectionObserver', fakeObserver(observing))
+  listening = countListeners({ window })
+  container = document.body.appendChild(document.createElement('div'))
+  page = null
+})
+
+afterEach(async () => {
+  await page?.unmount()
+  const left = [container.querySelectorAll('*').length, container.textContent]
+  const messages = logged.flatMap(({ mock }) => mock.calls)
+  const stillListening = listening()
+  document.body.replaceChildren()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+  expect(left).toEqual([0, ''])
+  expect([stillListening, observing]).toEqual([[], []])
+  expect(messages).toEqual([])
+})
+
+const find = (selector: string) => container.querySelector<HTMLElement>(selector)!
+const texts = (selector: string) =>
+  [...container.querySelectorAll(selector)].map((node) => node.textContent)
+const click = (selector: string) => page!.act(() => find(selector).click())
+const press = (key: string) =>
+  page!.act(() =>
+    find('.tc-surface').dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+    ),
+  )
+const print = (type: 'beforeprint' | 'afterprint') => window.dispatchEvent(new Event(type))
+const one = (props: object = {}): Scene => ({
+  providers: [],
+  charts: [{ props: { ...line(), ...props } }],
+})
+
+describe.each(Object.entries(frameworks))('%s', (name, framework) => {
+  const open = async (scene: Scene) => (page = await framework.open(container, scene))
+
+  test('1. draws, and leaves nothing behind', async () => {
+    await open(one())
+    expect(container.querySelectorAll('canvas')).toHaveLength(1)
+    expect(drawn).not.toEqual([])
+    expect(listening().join()).toMatch(/window resize.*window beforeprint/)
+    expect(observing).toHaveLength(1)
+    // Afterwards, see afterEach.
+  })
+
+  test('1. leaves nothing behind while it is printed, or in the middle of a change', async () => {
+    const { change } = await open(one())
+    await press('ArrowRight')
+    print('beforeprint')
+    await change((scene) => {
+      scene.charts[0]!.props.series[0]!.values = [7, 8, 9]
+      scene.charts = []
+    })
+    expect(container.querySelector('canvas')).toBeNull()
+    expect([listening(), observing]).toEqual([[], []])
+    drawn.splice(0)
+    print('afterprint')
+    expect(drawn).toEqual([])
+  })
+
+  test('2. does not paint again without a change', async () => {
+    const { change } = await open(one({ onSelect: () => {} }))
+    drawn.splice(0)
+    await change((scene) => {
+      scene.charts[0]!.props = { ...line(), onSelect: () => {} }
+    })
+    await change((scene) => {
+      scene.providers = scene.providers.map((config) => ({ ...config }))
+    })
+    await press('ArrowRight')
+    expect(texts('.tc-tooltip-title')).toEqual(['Mon'])
+    expect(drawn).toEqual([])
+  })
+
+  test('3. paints new data, wherever it changed', async () => {
+    const { change } = await open(one())
+    const changes: ((scene: Scene) => void)[] = [
+      (scene) => (scene.charts[0]!.props = { ...line(), x: ['Mon', 'Tue', 'Sun'] }),
+      (scene) => (scene.charts[0]!.props.series[1]!.values[0] = 50),
+      ({ charts: [chart] }) => {
+        chart!.props.x.push('Mon')
+        for (const { values } of chart!.props.series) values.push(9)
+      },
+      (scene) => scene.charts[0]!.props.series.pop(),
+      (scene) => (scene.charts[0]!.props.series = line().series),
+    ]
+    for (const edit of changes) {
+      drawn.splice(0)
+      await change(edit)
+      expect(drawn, String(edit)).not.toEqual([])
+    }
+    await change((scene) => (scene.charts[0]!.props.title = 'New'))
+    expect(texts('.tc-title')).toEqual(['New'])
+    await change((scene) => delete scene.charts[0]!.props.title)
+    expect(texts('.tc-title')).toEqual([])
+  })
+
+  test('4. charts share no ID', async () => {
+    await open({ providers: [], charts: [...one({ title: 'a' }).charts, ...served().charts] })
+    const ids = [...container.querySelectorAll('[id]')].map(({ id }) => id)
+    expect([ids.length, new Set(ids).size]).toEqual([6, 6])
+    for (const figure of container.querySelectorAll('figure')) {
+      const title = document.getElementById(figure.getAttribute('aria-labelledby')!)
+      expect(figure.contains(title)).toBe(true)
+    }
+  })
+
+  test('5. actions work, also in place of an error, and can come and go', async () => {
+    const { change } = await open({ providers: [], charts: [{ props: line(), hasCounter: true }] })
+    await click('.counter')
+    await change((scene) => (scene.charts[0]!.props.title = 'New'))
+    await click('.counter')
+    expect(texts('.tc-actions .counter')).toEqual(['2'])
+    await change((scene) => (scene.charts[0]!.props.error = 'Offline'))
+    expect(texts('[role=alert]')).toEqual(['Offline'])
+    const before = Number(texts('.tc-actions .counter')[0])
+    await click('.counter')
+    expect(texts('.tc-actions .counter')).toEqual([String(before + 1)])
+    await change((scene) => delete scene.charts[0]!.props.error)
+    expect(texts('.tc-actions .counter')).toHaveLength(1)
+    await change((scene) => (scene.charts[0]!.hasCounter = false))
+    expect([texts('.counter'), texts('.tc-actions')]).toEqual([[], []])
+    await change((scene) => (scene.charts[0]!.hasCounter = true))
+    await click('.counter')
+    expect(texts('.tc-actions .counter')).toEqual(['1'])
+  })
+
+  test('6. a selection goes to the last listener, and only with one it can be made', async () => {
+    const [first, last] = [vi.fn(), vi.fn()]
+    const { change } = await open(one({ onSelect: first }))
+    await press('ArrowRight')
+    await change((scene) => (scene.charts[0]!.props.onSelect = last))
+    await press('Enter')
+    expect(first).not.toHaveBeenCalled()
+    expect(last.mock.calls).toEqual([[{ x: 'Mon', series: 'Web', value: 1 }]])
+    await change((scene) => delete scene.charts[0]!.props.onSelect)
+    await press('Enter')
+    expect(last).toHaveBeenCalledTimes(1)
+  })
+
+  test('7. providers in each other give language, words, colors and mode, also later', async () => {
+    const { change } = await open({
+      providers: [
+        { locale: 'de-DE', text: { help: 'Hilfe', showTable: 'Tabelle' }, mode: 'light' },
+        { text: { showTable: 'Daten' }, theme: { color1: '#111111', color2: '#222222' } },
+      ],
+      charts: [{ props: { ...line(), theme: { color2: '#333333' } } }],
+    })
+    const style = (property: string) => find('figure').style.getPropertyValue(property)
+    const colors = () => ['--tc-c1', '--tc-c2', 'color-scheme'].map(style)
+    const words = () => [find('.tc-tool').title, ...texts('.tc-surface > span:last-child')]
+    const number = async () => {
+      await press('Escape')
+      await press('ArrowRight')
+      return texts('.tc-tooltip .tc-value')[0]
+    }
+    expect(colors()).toEqual(['#111111', '#333333', 'light'])
+    expect(words()).toEqual(['Daten', 'Hilfe'])
+
+    drawn.splice(0)
+    await change((scene) => (scene.providers[1] = { ...scene.providers[1] }))
+    expect(drawn, 'the same').toEqual([])
+
+    await change(({ providers }) => {
+      providers[0]!.mode = 'dark'
+      providers[1]!.theme = { color1: '#444444' }
+      delete providers[1]!.text
+    })
+    expect(colors()).toEqual(['#444444', '#333333', 'dark'])
+    expect(words()).toEqual(['Tabelle', 'Hilfe'])
+
+    await change((scene) => (scene.charts[0]!.props.series[0]!.values[0] = 1234.5))
+    expect(await number()).toBe('1.234,5')
+    await change((scene) => (scene.providers[0]!.locale = 'en-US'))
+    expect(await number()).toBe('1,234.5')
+    await change((scene) => (scene.charts[0]!.props.locale = 'de-DE'))
+    expect(await number()).toBe('1.234,5')
+  })
+
+  test('8. takes over the page of a server, which has the same charts', async () => {
+    const html = execFileSync('bun', ['test/frameworks/print-html.ts', name], {
+      encoding: 'utf8',
+      timeout: 20_000,
+    })
+    container.innerHTML = html.trimEnd()
+    expect(container.querySelectorAll('noscript')).toHaveLength(2)
+    const [figures, titles] = ['figure', '.tc-title'].map((selector) => [
+      ...container.querySelectorAll(selector),
+    ])
+    const styles = figures!.map((figure) => figure.getAttribute('style'))
+    expect(styles[0]).toMatch(/color-scheme:dark;.*--tc-c1:light-dark\(#123456, #abcdef\)/)
+
+    page = await framework.open(container, served(), true)
+    expect(container.querySelectorAll('canvas')).toHaveLength(2)
+    expect(container.querySelector('noscript')).toBeNull()
+    expect([...container.querySelectorAll('figure')]).toEqual(figures)
+    titles!.forEach((title, index) => {
+      expect(title.isConnected).toBe(true)
+      expect(html).toContain(`id="${title.id}"`)
+      expect(figures![index]!.getAttribute('aria-labelledby')).toBe(title.id)
+    })
+    await click('.counter')
+    expect(texts('.counter')).toEqual(['1'])
+    await page.change((scene) => (scene.charts[1]!.props.title = 'Changed'))
+    expect(texts('.tc-title')).toEqual(['First', 'Changed'])
+  })
+})

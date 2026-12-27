@@ -1,7 +1,7 @@
 {
   "name": "@tamiar/charts",
   "version": "0.1.0",
-  "description": "Charts for React from one plain JSON spec, for dashboards and generative UI",
+  "description": "Charts for React and Vue from one plain JSON spec, for dashboards and generative UI",
   "keywords": [
     "ai",
     "canvas",
@@ -9,7 +9,8 @@
     "dashboard",
     "generative-ui",
     "openui",
-    "react"
+    "react",
+    "vue"
   ],
   "license": "MIT",
   "files": [
@@ -24,6 +25,7 @@
   "exports": {
     ".": "./dist/index.js",
     "./react": "./dist/react.js",
+    "./vue": "./dist/vue.js",
     "./schema": "./dist/schema.js",
     "./openui": "./dist/openui.js",
     "./themes": "./dist/themes.js",
@@ -36,7 +38,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsdown && bun scripts/check-entries.ts",
-    "check": "tsc",
+    "check": "tsc && node scripts/vue-tsc.ts -p tsconfig.vue.json",
     "test": "vitest run",
     "e2e": "playwright test",
     "lint": "oxlint",
@@ -61,6 +63,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/topojson-client": "^3.1.5",
     "@vitejs/plugin-react": "^6.4.0",
+    "@vitejs/plugin-vue": "^6.1.2",
     "d3-geo": "^3.1.2",
     "happy-dom": "^21.0.4",
     "i18n-iso-countries": "^7.14.0",
@@ -72,14 +75,18 @@
     "topojson-client": "^3.1.0",
     "tsdown": "^0.23.13",
     "typescript": "^7.1.2",
+    "typescript-6": "npm:typescript@^6.0.3",
     "vite": "^8.4.6",
     "vitest": "^5.1.2",
+    "vue": "^3.5.48",
+    "vue-tsc": "^3.4.5",
     "world-atlas": "^2.0.2"
   },
   "peerDependencies": {
     "@openuidev/react-lang": "^1.4.2",
     "react": ">=18",
-    "react-dom": ">=18"
+    "react-dom": ">=18",
+    "vue": ">=3.5"
   },
   "peerDependenciesMeta": {
     "@openuidev/react-lang": {
@@ -89,6 +96,9 @@
       "optional": true
     },
     "react-dom": {
+      "optional": true
+    },
+    "vue": {
       "optional": true
     }
   }

@@ -1,0 +1,44 @@
+import type { ChartConfig } from '../../src/core/config.ts'
+import type { LineChartProps, Theme } from '../../src/index.ts'
+
+/** What a page shows, for every framework. */
+export type Scene = {
+  /** Providers around all charts, the outer one first. */
+  providers: ChartConfig[]
+  charts: { props: LineChartProps; hasCounter?: boolean }[]
+}
+
+/** A page of one framework, in a browser. */
+export type Page = {
+  /** Changes the scene as a user of the framework does: in place where that is seen, else a copy. */
+  change: (edit: (scene: Scene) => void) => Promise<void>
+  /** Waits until the framework is done with what this causes. */
+  act: (cause: () => void) => Promise<void>
+  unmount: () => Promise<void>
+}
+
+/** A framework that the contract runs with; `hasCounter` is a button in `actions` that counts. */
+export type Framework = {
+  open: (container: HTMLElement, scene: Scene, onServerHtml?: boolean) => Promise<Page>
+  /** On a server. */
+  toHtml: (scene: Scene) => Promise<string>
+}
+
+const theme: Theme = { color1: { light: '#123456', dark: '#abcdef' }, border: '#ccc' }
+
+export const line = (): LineChartProps => ({
+  x: ['Mon', 'Tue', 'Wed'],
+  series: [
+    { name: 'Web', values: [1, null, 3] },
+    { name: 'App', values: [4, 5, 6] },
+  ],
+})
+
+/** A page that a server sends and the browser takes over. */
+export const served = (): Scene => ({
+  providers: [{ theme, mode: 'dark', locale: 'de-DE', text: { showTable: 'Tabelle' } }],
+  charts: [
+    { props: { ...line(), title: 'First' }, hasCounter: true },
+    { props: { ...line(), title: 'Second' } },
+  ],
+})

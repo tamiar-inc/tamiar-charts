@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "vueCompilerOptions": { "strictTemplates": true, "dataAttributes": ["data-*"] },
+  "exclude": [],
+  "include": ["src/vue", "demo/css.d.ts", "demo/vue", "test/**/*.vue"]
+}
