@@ -1,13 +1,13 @@
 # Tamiar Charts
 
-Charts for React from one plain JSON spec: easy to write by hand for a dashboard, and by a model for generative UI. Fast with 50,000 points, light and dark, accessible, responsive from 280 px.
+Charts from one plain JSON spec, for React and for pages without a framework: easy to write by hand for a dashboard, and by a model for generative UI. Fast with 50,000 points, light and dark, accessible, responsive from 280 px.
 
 ```sh
 npm install @tamiar/charts
 ```
 
 ```tsx
-import { Chart, LineChart } from '@tamiar/charts'
+import { Chart, LineChart } from '@tamiar/charts/react'
 import '@tamiar/charts/styles.css'
 
 <LineChart
@@ -20,6 +20,20 @@ import '@tamiar/charts/styles.css'
 // The same chart from a spec
 <Chart type="line" title="Monthly recurring revenue" x={x} series={series} />
 ```
+
+Without a framework, the same charts and props are in the root entry:
+
+```ts
+import { createChart, LineChart } from '@tamiar/charts'
+import '@tamiar/charts/styles.css'
+
+const chart = createChart(LineChart, { title: 'Monthly recurring revenue', x, series })
+chart.mount(element)
+chart.update({ title: 'Monthly recurring revenue', x: newX, series: newSeries }) // all props, with new arrays
+chart.destroy()
+```
+
+A third argument sets `locale`, `text` and `actions` (an element at the top right). `Chart` in place of `LineChart` takes any spec. On a server, `prerender()` gives the HTML, and `mount` takes it over.
 
 ## Types
 
@@ -73,7 +87,7 @@ Only the data is required. A prop means the same in every type that has it.
 | `incomplete`                       | How many of the last `x` have not ended yet; drawn dashed                          |
 | `interval`                         | Length of a period: `day`, `week` or `month`                                       |
 
-Only for React, not part of the spec: `loading`, `error`, `locale`, `actions`, `className`, and `onSelect` (not for numbers and tables), which gets the data that was selected.
+Only in code, not part of the spec: `loading`, `error`, `locale`, `className`, and `onSelect` (not for numbers and tables), which gets the data that was selected. React has `actions` too: elements at the top right.
 
 ## What it draws
 
@@ -94,12 +108,13 @@ Only for React, not part of the spec: `loading`, `error`, `locale`, `actions`, `
 
 With `loading`, a chart without data is a placeholder as high as its type is at least, and missing parts are not errors yet; what is wrong already is. Funnels, heatmaps, retention, journeys, trees, graphs and tables grow with their data unless they have a `height`. What is given is drawn as it is, so a dashboard can keep its data on the page while it loads new data. A number is as high as its content: give it a `height` to keep room for a trend. `error` shows a message in place of the chart.
 
-A server sends the title, legend and a summary, and a table for pages without scripts. The browser adds the plot.
+A server sends the title, legend and a summary, and a table for pages without scripts. The browser adds the plot and the `actions`.
 
 While a model still writes a spec, its last value may be cut off, e.g. 12 of 1200. `trimPartialSpec` leaves that end out:
 
 ```tsx
 import { trimPartialSpec } from '@tamiar/charts'
+import { LineChart } from '@tamiar/charts/react'
 
 const partial = parsePartialJson(text) // any parser that closes what is still open
 
@@ -125,7 +140,7 @@ A chart checks its props too, so bad input shows an error instead of throwing.
 
 ## OpenUI
 
-`@tamiar/charts/openui` makes every type a component for [OpenUI Lang](https://www.openui.com/docs/openui-lang/overview), from the same schemas. It needs `@openuidev/react-lang`.
+`@tamiar/charts/openui` makes every type a component for [OpenUI Lang](https://www.openui.com/docs/openui-lang/overview), from the same schemas. It needs React and `@openuidev/react-lang`.
 
 ```tsx
 import { createLibrary } from '@openuidev/react-lang'

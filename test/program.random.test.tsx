@@ -11,7 +11,7 @@ import { leaves, readCharts } from './read-charts.ts'
 
 type Drawn = Record<string, unknown> & { title?: string; error?: string; loading?: boolean }
 const drawn: Drawn[] = []
-vi.mock('../src/chart.tsx', () => ({
+vi.mock('../src/react/index.ts', () => ({
   Chart: (props: Drawn) => {
     drawn.push(props)
     return <figure>{props.title}</figure>

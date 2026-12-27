@@ -81,6 +81,12 @@
 
 /* Frame */
 
+/* No boxes of their own, so that the figure and the actions take part in the layout around. */
+.tc-host,
+.tc-actions {
+  display: contents;
+}
+
 .tc-header {
   display: flex;
   gap: 8px;

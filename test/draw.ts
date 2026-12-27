@@ -1,4 +1,4 @@
-import type { ChartModel, Context, Drawing, Kind } from '../src/charts/plotted-chart.tsx'
+import type { ChartModel, Context, Drawing, Kind } from '../src/charts/plotted-chart.ts'
 import type { Mark } from '../src/core/marks.ts'
 import type { Props } from '../src/core/read.ts'
 import { defaultText } from '../src/core/text.ts'

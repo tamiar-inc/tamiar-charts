@@ -1,6 +1,7 @@
 import { type ReactElement, useEffect, useMemo, useState } from 'react'
-import { Chart, type ChartProps, trimPartialSpec } from '../src/index.ts'
+import { type ChartProps, trimPartialSpec } from '../src/index.ts'
 import { ChartRenderer } from '../src/openui/index.ts'
+import { Chart } from '../src/react/index.ts'
 import { createDemoLibrary } from './openui/library.tsx'
 import { writeProgram } from './openui/write-program.ts'
 import { parsePartialJson } from './partial-json.ts'

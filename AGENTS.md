@@ -2,7 +2,7 @@
 
 React charts from one plain JSON spec, for dashboards and generative UI.
 
-Target architecture: marks, grid and lines are painted on a `<canvas>`, so large series stay fast. Text, highlights and tooltips are React overlays on top of it. The current code does this; new drawing code should too.
+Target architecture: marks, grid and lines are painted on a `<canvas>`, so large series stay fast. Text, highlights and tooltips are HTML and SVG overlays on top of it, made by the framework-free core in `src/view`; React is a thin wrapper. The current code does this; new drawing code should too.
 
 ## Rules
 

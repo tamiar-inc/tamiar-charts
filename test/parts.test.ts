@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
-import { funnel } from '../src/charts/funnel-chart.tsx'
-import { pieKind } from '../src/charts/pie-kind.tsx'
-import { proportion } from '../src/charts/proportion-chart.tsx'
+import { funnel } from '../src/charts/funnel-chart.ts'
+import { pieKind } from '../src/charts/pie-kind.ts'
+import { proportion } from '../src/charts/proportion-chart.ts'
 import { validate } from '../src/schema/index.ts'
 import { draw, only } from './draw.ts'
 

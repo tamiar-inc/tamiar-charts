@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { expect, test, vi } from 'vitest'
 import { stories } from '../demo/stories.ts'
 import { random } from '../demo/story.ts'
-import { Chart, type ChartProps } from '../src/index.ts'
+import { Chart, type ChartProps } from '../src/react/index.ts'
 import { validate } from '../src/schema/index.ts'
 import { recordedContext } from './recorded-canvas.ts'
 

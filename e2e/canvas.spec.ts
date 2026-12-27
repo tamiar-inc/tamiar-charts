@@ -138,6 +138,18 @@ test.describe('colors follow', () => {
     })
   }
 
+  test('while the chart is hidden', async ({ page }) => {
+    await open(page, bars)
+    const show = (display: string) =>
+      page.locator('section').evaluate((node, value) => (node.style.display = value), display)
+    await show('none')
+    await page.evaluate(() => (document.body.dataset.theme = 'dark'))
+    // Its size does not change, and nothing else tells either.
+    await page.evaluate(() => new Promise((next) => requestAnimationFrame(() => setTimeout(next))))
+    await show('')
+    await expect.poll(() => barColor(page)).toEqual(DARK_BLUE)
+  })
+
   test('variables of the host', async ({ page }) => {
     await open(page, bars)
     await page.evaluate(() => document.body.style.setProperty('--tc-color-1', 'rgb(1 2 3)'))

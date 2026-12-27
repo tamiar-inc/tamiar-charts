@@ -6,7 +6,7 @@ import type { Reference } from '../core/read.ts'
 import { layoutReferences, type ReferenceNames, spreadNames } from '../core/references.ts'
 import type { ChartText } from '../core/text.ts'
 import type { Tick } from '../core/ticks.ts'
-import type { Drawing } from './plotted-chart.tsx'
+import type { Drawing } from './plotted-chart.ts'
 
 /** Draws marks between axes, with values going up. */
 export function drawUpright({

@@ -1,9 +1,9 @@
 # @tamiar/charts
 
-> React charts from one plain JSON spec, for dashboards and generative UI. One component per type, all with the same props for the same things.
+> Charts for React, or without a framework, from one plain JSON spec, for dashboards and generative UI. One component per type, all with the same props for the same things.
 
 ```tsx
-import { LineChart } from '@tamiar/charts'
+import { LineChart } from '@tamiar/charts/react'
 import '@tamiar/charts/styles.css'
 
 <LineChart
@@ -15,8 +15,9 @@ import '@tamiar/charts/styles.css'
 ```
 
 - The component of the type `retention-curve` is `RetentionCurveChart`, and so on. `<Chart type="line" … />` takes any spec.
-- Only the data is required. README.md lists the data and options of each type; the types in dist/index.d.ts are exact.
-- `loading`, `error`, `onSelect`, `actions`, `locale` and `className` are for React only and not part of a spec.
+- Only the data is required. README.md lists the data and options of each type; the types in dist/react.d.ts are exact.
+- `loading`, `error`, `onSelect`, `actions`, `locale` and `className` are for code only and not part of a spec.
+- Without a framework: `createChart(LineChart, props).mount(element)`, both from `@tamiar/charts`.
 - Give data as it is. Do not fill gaps with 0, format numbers, or compute shares, stacks or running totals.
 - Colors follow the shadcn tokens and `--tc-*` variables. Do not style the parts of a chart.
 

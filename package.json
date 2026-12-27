@@ -23,6 +23,7 @@
   ],
   "exports": {
     ".": "./dist/index.js",
+    "./react": "./dist/react.js",
     "./schema": "./dist/schema.js",
     "./openui": "./dist/openui.js",
     "./styles.css": "./dist/styles.css",
@@ -33,7 +34,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsdown",
+    "build": "tsdown && bun scripts/check-entries.ts",
     "check": "tsc",
     "test": "vitest run",
     "e2e": "playwright test",
@@ -42,7 +43,7 @@
     "screenshots": "bun scripts/screenshots.ts",
     "size": "bun scripts/size.ts",
     "world": "bun scripts/world.ts && oxfmt src/world",
-    "prepack": "tsdown"
+    "prepack": "bun run build"
   },
   "dependencies": {
     "d3-array": "^3.2.5",
@@ -78,10 +79,17 @@
   },
   "peerDependencies": {
     "@openuidev/react-lang": "^1.4.2",
-    "react": ">=18"
+    "react": ">=18",
+    "react-dom": ">=18"
   },
   "peerDependenciesMeta": {
     "@openuidev/react-lang": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
       "optional": true
     }
   }

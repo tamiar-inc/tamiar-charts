@@ -1,3 +1,5 @@
+import type { Props } from './read.ts'
+
 /** Props of every chart that only code can give; they are not part of the spec. */
 export type HostProps = {
   /** Data is on its way: shows a placeholder, or what has arrived so far. */
@@ -8,3 +10,9 @@ export type HostProps = {
   locale?: string | undefined
   className?: string | undefined
 }
+
+const hostProps = new Set(['loading', 'error', 'locale', 'className', 'onSelect'])
+
+/** The part of the props that is the spec. */
+export const specOf = (props: object): Props =>
+  Object.fromEntries(Object.entries(props).filter(([key]) => !hostProps.has(key)))

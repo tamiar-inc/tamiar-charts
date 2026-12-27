@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { parsePartialJson } from '../demo/partial-json.ts'
 import { stories } from '../demo/stories.ts'
+import { trimPartialSpec } from '../src/index.ts'
 import {
   AreaChart,
   BarChart,
@@ -13,8 +14,7 @@ import {
   LineChart,
   NumberChart,
   TableChart,
-  trimPartialSpec,
-} from '../src/index.ts'
+} from '../src/react/index.ts'
 import { type Drawn, recordedContext } from './recorded-canvas.ts'
 
 let root: Root

@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
 import { bell, random } from '../demo/story.ts'
-import { box } from '../src/charts/box-chart.tsx'
-import { histogram } from '../src/charts/histogram-chart.tsx'
-import { scatter } from '../src/charts/scatter-chart.tsx'
+import { box } from '../src/charts/box-chart.ts'
+import { histogram } from '../src/charts/histogram-chart.ts'
+import { scatter } from '../src/charts/scatter-chart.ts'
 import { validate } from '../src/schema/index.ts'
 import { draw, only } from './draw.ts'
 

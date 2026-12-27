@@ -1,8 +1,8 @@
 import type { TableData } from '../core/describe.ts'
 import { createFormatter, createXFormatter, formatShare } from '../core/format.ts'
 import type { Cohort, RetentionOptions } from '../core/read-retention.ts'
-import type { Selection } from './series-kind.tsx'
-import type { Context } from './plotted-chart.tsx'
+import type { Selection } from './series-kind.ts'
+import type { Context } from './plotted-chart.ts'
 
 /** What the matrix and the curve say about cohorts. */
 export function describeCohorts(options: RetentionOptions, { locale, text }: Context) {

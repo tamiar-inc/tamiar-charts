@@ -4,7 +4,7 @@ import { renderToString } from 'react-dom/server'
 import { expect, test, vi } from 'vitest'
 import { createDemoLibrary } from '../demo/openui/library.tsx'
 import { stories } from '../demo/stories.ts'
-import { Chart, LineChart, NumberChart } from '../src/index.ts'
+import { Chart, LineChart, NumberChart } from '../src/react/index.ts'
 import { ChartRenderer } from '../src/openui/index.ts'
 
 vi.mock('react', async (load) => {

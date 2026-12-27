@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
 import { stories } from '../demo/stories.ts'
-import { flowKind } from '../src/charts/flow-kind.tsx'
-import { LINKS, NODES } from '../src/charts/graph.tsx'
-import { metricKind } from '../src/charts/metric-kind.tsx'
+import { flowKind } from '../src/charts/flow-kind.ts'
+import { LINKS, NODES } from '../src/charts/graph.ts'
+import { metricKind } from '../src/charts/metric-kind.ts'
 import { speak } from '../src/core/describe.ts'
 import {
   assignLayers,

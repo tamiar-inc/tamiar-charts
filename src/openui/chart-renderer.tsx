@@ -15,12 +15,12 @@ import {
   useMemo,
   useRef,
 } from 'react'
-import { Chart, type ChartProps } from '../chart.tsx'
 import type { Issue } from '../core/issue.ts'
-import { useUnchanged } from '../parts/use-spec.ts'
+import { Chart, type ChartProps } from '../react/index.ts'
 import { validate } from '../schema/validate.ts'
 import type { ChartCall, ProgramChart as ReadChart } from './chart-reader.ts'
 import { readProgram } from './program.ts'
+import { useUnchanged } from './use-unchanged.ts'
 
 type CheckedChart = ReadChart & { issues: Issue[] }
 

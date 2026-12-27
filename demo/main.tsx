@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Chart, ChartProvider, type ChartProps, type ChartType } from '../src/index.ts'
+import type { ChartProps, ChartType } from '../src/index.ts'
+import { Chart, ChartProvider } from '../src/react/index.ts'
 import '../src/styles.css'
 import './demo.css'
 import { large, stories, type Story } from './stories.ts'

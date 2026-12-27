@@ -3,10 +3,12 @@ import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { build } from 'vite'
 
-const source = readFileSync('src/index.ts', 'utf8')
-const charts = [...source.matchAll(/\b(\w*Chart)\b,/g)].map((match) => match[1]!)
+const source = readFileSync('src/react/index.ts', 'utf8')
+const charts = [...source.matchAll(/export const (\w+)/g)].map((match) => match[1]!)
 const imports: [string, string][] = [
-  ...charts.map((name): [string, string] => [name, `export { ${name} } from './dist/index.js'`]),
+  ...charts.map((name): [string, string] => [name, `export { ${name} } from './dist/react.js'`]),
+  ['everything in ./react', `export * from './dist/react.js'`],
+  ['one type in .', `export { createChart, LineChart } from './dist/index.js'`],
   ['everything in .', `export * from './dist/index.js'`],
   ['./schema (with zod)', `export * from './dist/schema.js'`],
   ['./openui (with zod)', `export * from './dist/openui.js'`],

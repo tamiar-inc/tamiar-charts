@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { lifecycle as lifecycleKind } from '../src/charts/lifecycle-chart.tsx'
-import { stickiness } from '../src/charts/stickiness-chart.tsx'
+import { lifecycle as lifecycleKind } from '../src/charts/lifecycle-chart.ts'
+import { stickiness } from '../src/charts/stickiness-chart.ts'
 import { describeMark, tabulate } from '../src/core/describe.ts'
 import { layoutSeries } from '../src/core/layout.ts'
 import { readLifecycle, readStickiness } from '../src/core/read-presets.ts'
