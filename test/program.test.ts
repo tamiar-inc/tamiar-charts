@@ -241,6 +241,39 @@ test('OpenUI gets the program as it is, with a key in place of what a chart draw
   expect(read('Nothing to draw.', true).text).toBe('Nothing to draw.')
 })
 
+test('OpenUI does not get data that only charts use, unless it starts or watches there', () => {
+  const chart = 'a = LineChart("A", "number", x, [s])'
+  const key = 'a = LineChart("tamiar-chart-0", null, null, null)'
+  const textOf = (rest: string, isStreaming = false) => read(`${chart}\n${rest}`, isStreaming).text
+  expect(textOf('x = [d]\nd = "Mon"\ns = {name: "S"')).toBe(`${key}\nx = null\nd = null\ns = null`)
+  for (const rest of [
+    'x = [d]\nd = "Mon"\nb = Text(x)',
+    'x = [1, 2]\nb = $tab?x:[]',
+    'x = $tab\n$tab = "a"\nb = @Count(x)',
+    'x = b\nb = Stack([PieChart("B", "number", [])])',
+    'y = [1, 2',
+  ]) {
+    const own = rest.replace(
+      'PieChart("B", "number", [])',
+      'PieChart("tamiar-chart-1", null, null)',
+    )
+    expect(textOf(rest), rest).toBe(`${key}\n${own.replace(/^x = b$/m, 'x = null')}`)
+  }
+  expect(textOf('x = $tab\n$tab = "a"')).toBe(`${key}\nx = null\n$tab = "a"`)
+  // What OpenUI cannot read, it does not get, whoever uses it.
+  const deep = '['.repeat(3000)
+  expect(textOf(`b = Text(x)\nx = ${deep}`, true)).toBe(`${key}\nb = Text(x)\nx = null`)
+})
+
+test('many line breaks in an open text take no time', () => {
+  for (const line of ['\n', '\n  ', '\r\n']) {
+    const start = performance.now()
+    readCharts(`a = PieChart("A${line.repeat(200_000)}`, true)
+    expect(performance.now() - start).toBeLessThan(2000)
+  }
+  expect(readCharts('a = PieChart("A\n\n  \n  b = 5')[0]!.problem!.message).toContain('has no end')
+})
+
 test('data that is not closed does not take the next statements with it', () => {
   for (const [value, rest] of [
     ['["Mon", "Tue"', 'root = Stack([a])'],

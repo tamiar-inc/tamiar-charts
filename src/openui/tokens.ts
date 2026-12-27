@@ -9,12 +9,12 @@ export type Token = {
   isGlued: boolean
 }
 
-const START = String.raw`\s*\$?[A-Za-z_]\w*\s*=(?!=)`
+const START = String.raw`\$?[A-Za-z_]\w*\s*=(?!=)`
 
 /** A text; one without its end ends before the next statement. */
 const textIn = (quote: string) =>
   String.raw`${quote}(?:\\[^]|[^\\${quote}])*${quote}(?=\s*(?:[,:)\]}]|\n|$))` +
-  String.raw`|${quote}(?:\\[^]|(?!\n${START})[^\\${quote}])*(?:${quote}|\\?$)?`
+  String.raw`|${quote}(?:\\[^]|(?!\n[ \t]*${START})[^\\${quote}])*(?:${quote}|\\?$)?`
 
 /** Space and comments, texts, signs, and words: all that stands together, e.g. 48k or 4500-30. */
 const TOKEN = new RegExp(
@@ -63,7 +63,7 @@ export function closeOf(tokens: Token[], from: number, to: number): number | und
   return undefined
 }
 
-const STARTS = new RegExp(`^${START}`)
+const STARTS = new RegExp(String.raw`^\s*${START}`)
 const FENCE = /^[ \t]*```[ \t]*([\w.+-]*)[ \t]*(.*)\r?$/
 
 /** Whether a text in double quotes goes on after a line; those in others and comments do not count. */
