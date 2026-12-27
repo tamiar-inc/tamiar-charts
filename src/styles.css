@@ -1,26 +1,33 @@
 /*
  * A host changes the look with the --tc-* variables on any element around the charts. They
  * default to shadcn tokens, and to plain values where a host has none.
+ *
+ * Without `@supports`, Lightning CSS (Vite, Tailwind, Next.js) replaces light-dark() with
+ * variables that only exist where it sees the color-scheme of the host.
  */
+@supports (color: light-dark(#000, #fff)) {
+  .tc {
+    --tc-fg: var(--tc-foreground, var(--foreground, light-dark(#18181b, #fafafa)));
+    --tc-bg: var(--tc-background, var(--card, var(--background, light-dark(#fff, #18181b))));
+    --tc-dim: var(--tc-muted, var(--muted-foreground, light-dark(#6b6b74, #a1a1aa)));
+    --tc-rule: var(--tc-border, var(--border, light-dark(#e4e4e7, #ffffff1f)));
+    --tc-axis: color-mix(in oklab, var(--tc-dim) 70%, var(--tc-bg));
+    --tc-focus: var(--tc-ring, var(--ring, light-dark(#8b8b94, #8b8b94)));
+
+    /* Told apart with any color vision, and 3:1 against the background; see test/palette.test.ts. */
+    --tc-c1: var(--tc-color-1, light-dark(#1971ad, #6abbff));
+    --tc-c2: var(--tc-color-2, light-dark(#b94403, #ea7b3b));
+    --tc-c3: var(--tc-color-3, light-dark(#532d56, #ab83a3));
+    --tc-c4: var(--tc-color-4, light-dark(#6e9d86, #b2e9d8));
+    --tc-c5: var(--tc-color-5, light-dark(#7b4e64, #845978));
+    --tc-c6: var(--tc-color-6, light-dark(#cb7f13, #febe48));
+    --tc-c7: var(--tc-color-7, light-dark(#3239a4, #4d69cd));
+    --tc-c8: var(--tc-color-8, light-dark(#7b2409, #b74700));
+    --tc-c-other: var(--tc-color-other, light-dark(#8b8b94, #7c7c86));
+  }
+}
+
 .tc {
-  --tc-fg: var(--tc-foreground, var(--foreground, light-dark(#18181b, #fafafa)));
-  --tc-bg: var(--tc-background, var(--card, var(--background, light-dark(#fff, #18181b))));
-  --tc-dim: var(--tc-muted, var(--muted-foreground, light-dark(#6b6b74, #a1a1aa)));
-  --tc-rule: var(--tc-border, var(--border, light-dark(#e4e4e7, #ffffff1f)));
-  --tc-axis: color-mix(in oklab, var(--tc-dim) 70%, var(--tc-bg));
-  --tc-focus: var(--tc-ring, var(--ring, light-dark(#8b8b94, #8b8b94)));
-
-  /* Told apart with any color vision, and 3:1 against the background; see test/palette.test.ts. */
-  --tc-c1: var(--tc-color-1, light-dark(#1971ad, #6abbff));
-  --tc-c2: var(--tc-color-2, light-dark(#b94403, #ea7b3b));
-  --tc-c3: var(--tc-color-3, light-dark(#532d56, #ab83a3));
-  --tc-c4: var(--tc-color-4, light-dark(#6e9d86, #b2e9d8));
-  --tc-c5: var(--tc-color-5, light-dark(#7b4e64, #845978));
-  --tc-c6: var(--tc-color-6, light-dark(#cb7f13, #febe48));
-  --tc-c7: var(--tc-color-7, light-dark(#3239a4, #4d69cd));
-  --tc-c8: var(--tc-color-8, light-dark(#7b2409, #b74700));
-  --tc-c-other: var(--tc-color-other, light-dark(#8b8b94, #7c7c86));
-
   position: relative;
   box-sizing: border-box;
   display: flex;
@@ -456,16 +463,18 @@ button.tc-key[aria-pressed='true'] {
   font-weight: 600;
 }
 
-.tc-good {
-  color: var(--tc-good, light-dark(#1a7f4b, #4cc38a));
-}
+@supports (color: light-dark(#000, #fff)) {
+  .tc-good {
+    color: var(--tc-good, light-dark(#1a7f4b, #4cc38a));
+  }
 
-.tc-warning {
-  color: var(--tc-warning, light-dark(#9a6200, #f0b429));
-}
+  .tc-warning {
+    color: var(--tc-warning, light-dark(#9a6200, #f0b429));
+  }
 
-.tc-bad {
-  color: var(--tc-bad, light-dark(#c62a2f, #ff8a80));
+  .tc-bad {
+    color: var(--tc-bad, light-dark(#c62a2f, #ff8a80));
+  }
 }
 
 /* Tooltip */

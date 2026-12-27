@@ -19,7 +19,7 @@ bun run check        # tsc
 bun run lint         # oxlint
 bun run fmt          # oxfmt
 bun run test         # vitest
-bun run e2e          # playwright, needs `bunx playwright install chromium-headless-shell`
+bun run e2e          # playwright, needs `bunx playwright install chromium-headless-shell`; also builds an app with the packed package
 bun run screenshots  # gallery as images, while dev runs
 bun run build        # tsdown, then publint, attw and what each entry imports
 bun run size         # gzip size per import, after build

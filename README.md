@@ -197,7 +197,7 @@ chart = OrdersChart(orders.rows)
 
 ## Theme and language
 
-Colors come from the shadcn tokens `--foreground`, `--muted-foreground`, `--border`, `--card`, `--popover` and `--ring` if they exist. These variables win over them: `--tc-foreground`, `--tc-muted`, `--tc-border`, `--tc-background`, `--tc-popover`, `--tc-popover-foreground`, `--tc-ring`, and for the series `--tc-color-1` to `--tc-color-8` and `--tc-color-other`, and for the status `--tc-good`, `--tc-warning` and `--tc-bad`. `--chart-*` is not used, because hosts often define grays there. Dark mode follows `color-scheme`, `.dark` or `data-theme="dark"`. Charts on the page follow every change.
+Colors come from the shadcn tokens `--foreground`, `--muted-foreground`, `--border`, `--card`, `--popover` and `--ring` if they exist. These variables win over them: `--tc-foreground`, `--tc-muted`, `--tc-border`, `--tc-background`, `--tc-popover`, `--tc-popover-foreground`, `--tc-ring`, and for the series `--tc-color-1` to `--tc-color-8` and `--tc-color-other`, and for the status `--tc-good`, `--tc-warning` and `--tc-bad`. `--chart-*` is not used, because hosts often define grays there. Dark mode follows `color-scheme`, `.dark` or `data-theme="dark"`. Charts on the page follow every change. The browser has to know `light-dark()`: Chrome 123, Firefox 120, Safari 17.5 or later.
 
 ```tsx
 <ChartProvider locale="de-DE" text={{ empty: 'Keine Daten' }}>
