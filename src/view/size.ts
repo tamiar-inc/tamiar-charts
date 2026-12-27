@@ -1,10 +1,12 @@
+import { createEffect } from './memo.ts'
+
 export type Size = { width: number; height: number; font: string }
 
 /** Follows the size and font of an element; null until it is on the page. */
 export function createSize(refresh: () => void) {
   let node: HTMLElement | null = null
   let size: Size | null = null
-  let observer: ResizeObserver | null = null
+  const observing = createEffect()
   let wasHidden = false
 
   /** Whether the size is another one than before. */
@@ -26,13 +28,19 @@ export function createSize(refresh: () => void) {
 
   return {
     ref(next: HTMLElement | null) {
-      observer?.disconnect()
       node = next
-      if (!next) return
-      observer = new ResizeObserver(() => measure() && refresh())
-      observer.observe(next)
+      observing.stop()
     },
     measure,
+    settle(): void {
+      observing.run([node], () => {
+        if (!node) return
+        const observer = new ResizeObserver(() => measure() && refresh())
+        observer.observe(node)
+        return () => observer.disconnect()
+      })
+    },
+    destroy: observing.stop,
     current: (): Size | null => (size && size.width > 0 && size.height > 0 ? size : null),
   }
 }

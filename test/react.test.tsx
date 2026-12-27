@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, Activity, type ReactNode, StrictMode, useState } from 'react'
+import { act, Activity, type ReactNode, StrictMode, Suspense, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { Chart, ChartProvider, type ChartProps, LineChart } from '../src/react/index.ts'
@@ -148,6 +148,69 @@ test('a chart whose props changed while React had it hidden shows them', async (
   await click('.counter')
   expect(texts('.counter')).toEqual(['1'])
 })
+
+let arrive: (() => void) | null = null
+/** Suspends until `arrive` is called. */
+function Slow({ isWaiting }: { isWaiting: boolean }) {
+  // oxlint-disable-next-line typescript/only-throw-error
+  if (isWaiting) throw new Promise<void>((resolve) => (arrive = resolve))
+  return null
+}
+
+const hiding: Record<string, (chart: ReactNode, isHidden: boolean) => ReactNode> = {
+  Activity: (chart, isHidden) => (
+    <Activity mode={isHidden ? 'hidden' : 'visible'}>{chart}</Activity>
+  ),
+  Suspense: (chart, isHidden) => (
+    <Suspense fallback="…">
+      {chart}
+      <Slow isWaiting={isHidden} />
+    </Suspense>
+  ),
+}
+
+for (const [name, wrap] of Object.entries(hiding)) {
+  for (const isStrict of [false, true]) {
+    test(`a chart that ${name} hides keeps its state${isStrict ? ', in StrictMode' : ''}`, async () => {
+      const actions = (
+        <>
+          <Counter />
+          <input />
+        </>
+      )
+      const show = async (isHidden: boolean) => {
+        const content = wrap(<LineChart {...basic} title="a" actions={actions} />, isHidden)
+        await render(isStrict ? <StrictMode>{content}</StrictMode> : content)
+      }
+      const hideAndShow = async () => {
+        await show(true)
+        expect(container.querySelector<HTMLElement>('.tc-host')!.style.display).toBe('none')
+        drawn.splice(0)
+        await act(async () => window.dispatchEvent(new Event('resize')))
+        expect(drawn, 'hidden').toEqual([])
+        await show(false)
+        await act(async () => arrive?.())
+        expect(container.querySelector<HTMLElement>('.tc-host')!.style.display).toBe('')
+      }
+      await show(false)
+      await click('.counter')
+      container.querySelector('input')!.value = 'typed'
+      await click('.tc-legend button')
+      const figure = container.querySelector('figure')
+      await hideAndShow()
+      expect(drawn, 'shown again').not.toEqual([])
+      expect(container.querySelector('.tc-legend [aria-pressed=true]')!.textContent).toBe('Web')
+
+      await click('.tc-tool')
+      container.querySelector('.tc-table')!.scrollTop = 30
+      await hideAndShow()
+      expect(container.querySelector('.tc-table')!.scrollTop).toBe(30)
+      expect(texts('.counter')).toEqual(['1'])
+      expect(container.querySelector('input')!.value).toBe('typed')
+      expect(container.querySelector('figure')).toBe(figure)
+    })
+  }
+}
 
 test('has the names of its components', () => {
   expect([Chart, LineChart].map(({ displayName }) => displayName)).toEqual(['Chart', 'LineChart'])

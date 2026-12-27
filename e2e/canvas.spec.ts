@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs'
 import { chromium, expect, type Locator, type Page, test } from '@playwright/test'
 import { stories } from '../demo/stories.ts'
 import type { ChartSpec } from '../src/schema/index.ts'
@@ -400,6 +401,32 @@ for (const ratio of [1.25, 1.5]) {
     await browser.close()
   })
 }
+
+test('a chart that goes while it is updated leaves nothing', async ({ page }) => {
+  const errors: string[] = []
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()))
+  await page.goto('/?type=line')
+  const left = await page.evaluate(
+    async (path) => {
+      const { Chart, createChart } = (await import(path)) as typeof import('../src/index.ts')
+      const data = { x: ['a', 'b'], series: [{ name: 's', values: [1, 2] }] }
+      const place = document.body.appendChild(document.createElement('div'))
+      const chart = createChart(Chart, { ...data, type: 'line' })
+      chart.mount(place)
+      place.querySelector<HTMLElement>('.tc-surface')!.focus()
+      let count = 0
+      place.addEventListener('focusout', () => {
+        count++
+        chart.destroy()
+      })
+      chart.update({ ...data, type: 'bar' })
+      return [count, place.innerHTML]
+    },
+    `/@fs${realpathSync('src/index.ts')}`,
+  )
+  expect(left).toEqual([1, ''])
+  expect(errors).toEqual([])
+})
 
 test('a tall chart is drawn to its end', async ({ page }) => {
   const count = 300

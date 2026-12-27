@@ -26,6 +26,11 @@ export type ChartController<Props> = {
   mount: (container: HTMLElement) => void
   /** Replaces all props, and the host if there is one. */
   update: (props: Props, host?: ChartHost) => void
+  /**
+   * Stops listening, and leaves the chart as it is until it is mounted in the same element again.
+   * For wrappers of frameworks that do not tell whether they hide a chart or remove it.
+   */
+  pause: () => void
   /** Empties the element. The chart can be mounted again. */
   destroy: () => void
 }
@@ -52,6 +57,7 @@ export function createChart<Props extends object>(
   let props: Props & HostProps = firstProps
   let host = firstHost
   let container: HTMLElement | null = null
+  let isMounted = false
   let shown: ChartComponent<Props> | null = null
   let view: View<Props> | null = null
   let views = 0
@@ -63,11 +69,13 @@ export function createChart<Props extends object>(
 
   let isDrawing = false
   let isStale = false
+  /** What was asked for while drawing. */
+  let waiting: (() => void)[] = []
 
   const inner: Host = {
     refresh: draw,
     id: (part) => `${prefix}-${part}`,
-    isLive: () => container !== null,
+    isLive: () => isMounted,
     actions: () =>
       host.actions || host.onActionsTarget
         ? h('span', {
@@ -140,7 +148,7 @@ export function createChart<Props extends object>(
   }
 
   function draw(): void {
-    if (!container) return
+    if (!container || !isMounted) return
     // E.g. an element that goes loses the focus, which is an event.
     if (isDrawing) {
       isStale = true
@@ -150,14 +158,22 @@ export function createChart<Props extends object>(
     isStale = false
     try {
       show(container)
+      placeActions()
     } finally {
       isDrawing = false
+      const acts = waiting
+      waiting = []
+      for (const act of acts) act()
     }
     if (isStale) draw()
-    else placeActions()
   }
 
-  /** At the end, because the one who is told may update the chart. */
+  /** The elements cannot go while they are being changed. */
+  function whenDrawn(act: () => void): void {
+    if (isDrawing) waiting.push(act)
+    else act()
+  }
+
   function placeActions(): void {
     const target = actionsTarget
     const { actions, onActionsTarget } = host
@@ -171,23 +187,32 @@ export function createChart<Props extends object>(
 
   return {
     prerender: () => toHtml(render()),
-    mount(node) {
-      if (container) throw new Error('This chart is already mounted.')
-      container = node
-      draw()
-    },
+    mount: (node) =>
+      whenDrawn(() => {
+        if (isMounted) throw new Error('This chart is already mounted.')
+        container = node
+        isMounted = true
+        draw()
+      }),
     update(nextProps, nextHost = host) {
       props = nextProps
       host = nextHost
       failure = null
       draw()
     },
-    destroy() {
-      const node = container
-      container = null
-      drop()
-      if (node) patchChildren(node, [])
-      placing.stop()
-    },
+    pause: () =>
+      whenDrawn(() => {
+        isMounted = false
+        view?.destroy?.()
+      }),
+    destroy: () =>
+      whenDrawn(() => {
+        const node = container
+        container = null
+        isMounted = false
+        drop()
+        if (node) patchChildren(node, [])
+        placing.stop()
+      }),
   }
 }

@@ -40,7 +40,8 @@ export function toReact<Props extends object>(name: string, component: ChartComp
     useBrowserLayoutEffect(() => chart.update(props, host))
     useBrowserLayoutEffect(() => {
       chart.mount(container.current!)
-      return chart.destroy
+      // React does the same to hide a chart as to remove it, and it removes the elements itself.
+      return chart.pause
     }, [chart])
 
     return (

@@ -217,7 +217,13 @@ function createTrend(host: Host) {
       return h('div', { key: 'trend', class: 'tc-trend', ref: size.ref }, content)
     },
     measure: size.measure,
-    settle: plot.settle,
-    destroy: plot.destroy,
+    settle() {
+      size.settle()
+      plot.settle()
+    },
+    destroy() {
+      size.destroy()
+      plot.destroy()
+    },
   }
 }

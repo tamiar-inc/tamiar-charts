@@ -29,22 +29,19 @@ export type Effect = {
 export function createEffect(): Effect {
   let last: unknown[] | null = null
   let cleanup: (() => void) | void
-  const end = () => {
-    const before = cleanup
+  const stop = () => {
+    const end = cleanup
     cleanup = undefined
-    before?.()
+    last = null
+    end?.()
   }
   return {
     run(dependencies, start) {
       if (last && areSame(last, dependencies)) return
+      stop()
       last = dependencies
-      end()
-      // Whoever hears of the end may have run it again.
-      if (last === dependencies) cleanup = start()
+      cleanup = start()
     },
-    stop() {
-      last = null
-      end()
-    },
+    stop,
   }
 }

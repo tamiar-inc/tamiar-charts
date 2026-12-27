@@ -223,10 +223,14 @@ export function createPlotted<Model extends ChartModel<Selection>, Selection>(
     },
     measure: size.measure,
     settle() {
+      size.settle()
       scroller.settle()
       plot.settle()
     },
-    destroy: plot.destroy,
+    destroy() {
+      size.destroy()
+      plot.destroy()
+    },
   }
 }
 

@@ -22,6 +22,7 @@ export type View<Props> = {
   measure?: () => boolean
   /** Paints and places, when the page has what was rendered. */
   settle?: () => void
+  /** Stops listening. It can be rendered and settled again. */
   destroy?: () => void
 }
 

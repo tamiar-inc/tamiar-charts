@@ -129,6 +129,69 @@ test('is mounted, updated, emptied and mounted again', () => {
   chart.destroy()
 })
 
+test('a pause stops listening and keeps everything in place', () => {
+  const listening = countListeners({ window, document })
+  for (const { chart: spec } of [stories.line[0]!, stories.number[0]!, stories.tree[0]!]) {
+    const chart = createChart(Chart, spec)
+    chart.mount(container)
+    move(200)
+    const before = container.innerHTML
+    chart.pause()
+    chart.pause()
+    expect([listening(), resize, arrive]).toEqual([[], [], []])
+    painted()
+    chart.update({ ...spec, title: 'Later' })
+    expect([container.innerHTML, painted()]).toEqual([before, []])
+
+    const surface = find('.tc-surface')
+    chart.mount(container)
+    expect(() => chart.mount(container)).toThrow('already mounted')
+    expect(find('.tc-surface')).toBe(surface)
+    expect(texts('.tc-title')).toEqual(['Later'])
+    expect(painted()).not.toEqual([])
+    expect(resize).toHaveLength(1)
+    chart.pause()
+    chart.destroy()
+    expect(container.innerHTML).toBe('')
+    expect([listening(), resize, arrive]).toEqual([[], [], []])
+  }
+})
+
+test('can go while it is being drawn', () => {
+  const listening = countListeners({ window, document })
+  // As in Chrome, what goes with the focus tells so first.
+  const { remove } = Element.prototype
+  vi.spyOn(Element.prototype, 'remove').mockImplementation(function (this: Element) {
+    const focused = document.activeElement
+    if (this.contains(focused))
+      focused!.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+    remove.call(this)
+  })
+  const changes: Partial<ChartProps>[] = [{ type: 'bar' }, { error: 'Offline' }]
+  for (const change of changes) {
+    for (const how of ['destroy', 'pause'] as const) {
+      const chart = createChart(Chart, { ...basic, type: 'line' })
+      chart.mount(container)
+      find('.tc-surface').focus()
+      const leave = vi.fn(() => chart[how]())
+      container.addEventListener('focusout', leave, { once: true })
+      chart.update({ ...basic, type: 'line', ...change } as ChartProps)
+      expect(leave).toHaveBeenCalledTimes(1)
+      expect(container.querySelectorAll('figure')).toHaveLength(how === 'destroy' ? 0 : 1)
+      expect([listening(), resize, arrive]).toEqual([[], [], []])
+      chart.mount(container)
+      expect(container.querySelectorAll('figure')).toHaveLength(1)
+      chart.destroy()
+      expect(container.innerHTML).toBe('')
+    }
+  }
+  const chart = createChart(LineChart, basic, {
+    onActionsTarget: (target) => target && chart.destroy(),
+  })
+  chart.mount(container)
+  expect([container.innerHTML, listening()]).toEqual(['', []])
+})
+
 test('another type gets nodes of its own, and is drawn', () => {
   const chart = createChart(Chart, { ...basic, type: 'line' })
   chart.mount(container)
