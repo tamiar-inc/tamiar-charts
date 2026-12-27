@@ -15,7 +15,7 @@
   },
   "overrides": [
     {
-      "files": ["src/*.ts", "src/{core,charts,view,schema,world}/**"],
+      "files": ["src/*.ts", "src/{core,charts,view,schema,themes,world}/**"],
       "rules": {
         "no-restricted-imports": [
           "error",

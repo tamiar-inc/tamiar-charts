@@ -1,6 +1,31 @@
 ---
 title: Theme and language
-description: Colors from shadcn tokens or CSS variables, dark mode, and the language of numbers and dates.
+description: Colors from the page, a theme or a preset, light and dark, and the language of numbers and dates.
 ---
 
 <include>../../../README.md#theme-and-language</include>
+
+## Presets
+
+The same charts with each preset. They are light or dark as this site is.
+
+<Presets />
+
+```tsx
+<LineChart {...spec} theme={ocean} />
+```
+
+## Light and dark
+
+With a `mode`, a chart stays as it is when the site changes. Its text is that of the element around it.
+
+<Modes />
+
+```tsx
+<div className="bg-white text-neutral-800">
+  <LineChart {...spec} mode="light" />
+</div>
+<div className="bg-zinc-950 text-neutral-100">
+  <LineChart {...spec} mode="dark" />
+</div>
+```

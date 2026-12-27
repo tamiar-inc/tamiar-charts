@@ -5,6 +5,7 @@ import { TableBody, TableHeader, TableRow } from '@/components/ui/table'
 import { CodeBlock } from './code-block'
 import { Anchor, Blockquote, H2, H3, H4, Table, Td, Th } from './elements'
 import { Example } from './example'
+import { Modes, Presets } from './theming'
 
 // Plain data in a .ts file, so elements.tsx exports only components and keeps Fast Refresh.
 export const mdxComponents: MDXComponents = {
@@ -21,4 +22,6 @@ export const mdxComponents: MDXComponents = {
   td: Td,
   blockquote: Blockquote,
   Example,
+  Modes,
+  Presets,
 }

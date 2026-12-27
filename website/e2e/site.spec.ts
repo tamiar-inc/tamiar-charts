@@ -82,3 +82,51 @@ test('the theme changes the charts', async ({ page, colorScheme }) => {
   expect(await isDark()).toBe(colorScheme !== 'dark')
   expect(await chart.evaluate((node) => getComputedStyle(node).color)).not.toBe(before)
 })
+
+test('the charts have the stored theme from the first frame on', async ({ page, colorScheme }) => {
+  const stored = colorScheme === 'dark' ? 'light' : 'dark'
+  await page.addInitScript((theme) => {
+    localStorage.setItem('theme', theme)
+    const seen = new Set<string>()
+    Object.assign(window, { seen })
+    const watch = () => {
+      const key = document.querySelector('.tc-key path')
+      if (key && document.styleSheets.length > 0) seen.add(getComputedStyle(key).stroke)
+      requestAnimationFrame(watch)
+    }
+    watch()
+  }, stored)
+  const errors = collectErrors(page)
+  await page.goto('/docs/charts/line')
+  await expect(page.locator('.tc canvas').first()).toBeVisible()
+  const seen = await page.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen])
+  // The first color of the preset classic.
+  expect(seen).toEqual([stored === 'dark' ? 'rgb(106, 187, 255)' : 'rgb(25, 113, 173)'])
+  expect(errors).toEqual([])
+})
+
+test('a preset changes the charts in place, and a mode keeps them from the theme', async ({
+  page,
+}) => {
+  await page.goto('/docs/theming')
+  const presets = page.locator('[data-slot="presets"]')
+  const canvas = presets.locator('canvas').first()
+  await canvas.scrollIntoViewIfNeeded()
+  await expect(canvas).toBeVisible()
+  const node = await canvas.elementHandle()
+  const picture = () => node!.evaluate((element) => (element as HTMLCanvasElement).toDataURL())
+  const pictures = [await picture()]
+  for (const name of ['vivid', 'earth', 'classic']) {
+    await presets.getByRole('button', { name }).click()
+    await expect(presets.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true')
+    await expect.poll(async () => pictures.includes(await picture())).toBe(false)
+    pictures.push(await picture())
+  }
+  const keys = page.locator('[data-slot="modes"] .tc-legend li:first-child path:first-child')
+  const colors = () => keys.evaluateAll((all) => all.map((key) => getComputedStyle(key).stroke))
+  const before = await colors()
+  expect(before).toEqual(['rgb(25, 113, 173)', 'rgb(106, 187, 255)'])
+  const toggle = page.getByRole('button', { name: /^Theme/ })
+  for (let times = 0; times < 2; times++) await toggle.click()
+  expect(await colors()).toEqual(before)
+})

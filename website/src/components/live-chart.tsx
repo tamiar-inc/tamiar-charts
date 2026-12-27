@@ -6,7 +6,9 @@ const Chart = lazy(() =>
   import('@tamiar/charts/react').then((module) => ({ default: module.Chart })),
 )
 
-export function LiveChart({ spec, ...props }: { spec: ChartProps; loading?: boolean }) {
+type LiveChartProps = { spec: ChartProps } & Pick<ChartProps, 'loading' | 'theme' | 'mode'>
+
+export function LiveChart({ spec, ...props }: LiveChartProps) {
   return (
     <Suspense>
       <Chart {...spec} {...props} />

@@ -22,6 +22,7 @@ const markdown = remark().use(remarkGfm)
  *   The Markdown output keeps the JSON.
  * - `<Props type="line" />` becomes the table of the props of a type, from its schema. The page
  *   gets the description of the type.
+ * - Other components only show what the text around them says, so the Markdown output is without them.
  */
 export function remarkCharts(): Transformer<Root, Root> {
   return async (tree, file) => {
@@ -31,7 +32,10 @@ export function remarkCharts(): Transformer<Root, Root> {
         children.push(await toExample(node, file))
       } else if (node.type === 'mdxJsxFlowElement' && node.name === 'Props') {
         children.push(...toProps(node, file))
-      } else children.push(node)
+      } else {
+        if (node.type === 'mdxJsxFlowElement') replaceSource(file, node, '')
+        children.push(node)
+      }
     }
     tree.children = children
   }
@@ -64,7 +68,7 @@ function toProps(node: MdxJsxFlowElement, file: VFile): Root['children'] {
   frontmatter.description ??= `${specSchemas[type as ChartType].description}.`
 
   const source = [
-    `The component is \`${componentName(type)}\`; in a spec, \`type\` is \`"${type}"\`. Props with \`?\` can be left out. [Options](/docs/options) has those that are only for code.`,
+    `The component is \`${componentName(type)}\`; in a spec, \`type\` is \`"${type}"\`. Props with \`?\` can be left out. [Options](/docs/options) has those that are only for code, and [Theme and language](/docs/theming) explains \`theme\` and \`mode\`.`,
     propsTable(type as ChartType),
   ].join('\n\n')
   const { children } = markdown.parse(source)

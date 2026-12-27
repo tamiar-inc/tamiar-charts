@@ -47,7 +47,7 @@ const features = [
   },
   {
     title: 'Fits your page',
-    body: 'Colors from shadcn tokens or CSS variables, in light and dark, with or without React.',
+    body: 'Text and background of your page, in light and dark. Four presets, or a theme of your own.',
     slug: 'theming',
   },
 ]
