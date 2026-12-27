@@ -103,11 +103,12 @@ export function createReader(props: Props, loading = false) {
   const number = (value: unknown, path: string, fix: string): Value => {
     if (typeof value === 'number' && Number.isFinite(value)) return value
     if (value != null) {
-      const quoted = typeof value === 'string' && value.trim() !== '' && Number.isFinite(+value)
+      const digits = typeof value === 'string' && value.replace(/,(?=\d{3}(\D|$))/g, '').trim()
+      const quoted = digits !== false && digits !== '' && Number.isFinite(+digits)
       report(
         path,
         `${path} is ${show(value)}`,
-        quoted ? `Write the number without quotes: ${+value}.` : fix,
+        quoted ? `Write the number without quotes: ${+digits}.` : fix,
       )
     }
     return null

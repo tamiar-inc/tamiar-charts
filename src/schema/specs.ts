@@ -9,12 +9,14 @@ const valueFormat = z
     z.enum(['number', 'compact', 'percent', 'duration']),
     z.templateLiteral(['currency:', z.string().regex(/^[A-Z]{3}$/)]),
   ])
-  .describe('percent: 0.25 is 25%. duration: seconds. currency: e.g. currency:USD')
+  .describe(
+    'currency:USD for money, with any ISO 4217 code. percent: 0.25 is 25%. duration: seconds. compact: 1.2M',
+  )
 
 const xFormat = z
   .union([z.enum(['year', 'date']), valueFormat])
   .describe(
-    'Only for numbers; year: 1998 without a separator. date: milliseconds since 1970. ISO dates need no format',
+    'Only for numbers. year: 1998 instead of 1,998. date: milliseconds since 1970. ISO dates need no format',
   )
 
 const values = z.array(z.number().nullable())
@@ -49,21 +51,24 @@ const incomplete = z
 
 const legend = z.boolean().optional().describe('Default: shown when there is more than one key')
 
-const colors = z
-  .record(z.string(), z.union([z.int().min(1).max(8), z.string().regex(colorPattern)]))
+const colorsByName = z.record(
+  z.string(),
+  z.union([z.int().min(1).max(8), z.string().regex(colorPattern)]),
+)
+
+const colors = colorsByName
   .optional()
   .describe('By name: a palette color 1 to 8, a hex color, or var(--name)')
 
-const references = z
-  .array(
-    z.strictObject({
-      label: z.string(),
-      value: z.number().optional().describe('A line at this value, e.g. a goal'),
-      x: z.union([z.string(), z.number()]).optional().describe('A line at this x, e.g. a release'),
-    }),
-  )
-  .optional()
-  .describe('Reference lines, each with either value or x')
+const referenceList = z.array(
+  z.strictObject({
+    label: z.string(),
+    value: z.number().optional().describe('A line at this value, e.g. a goal'),
+    x: z.union([z.string(), z.number()]).optional().describe('A line at this x, e.g. a release'),
+  }),
+)
+
+const references = referenceList.optional().describe('Reference lines, each with either value or x')
 
 const axisLabels = { xLabel: z.string().optional(), yLabel: z.string().optional() }
 
@@ -190,6 +195,15 @@ const metrics = {
   ...texts,
   legend,
   compareLabel,
+}
+
+/** Schemas that several types use, by the names they have in a prompt. */
+export const namedSchemas = {
+  Format: valueFormat,
+  XFormat: xFormat,
+  Values: values,
+  Colors: colorsByName,
+  References: referenceList,
 }
 
 export const specSchemas = {
@@ -389,7 +403,7 @@ export const specSchemas = {
     .describe('How many people of each cohort come back, as a table of shades'),
   'retention-curve': z
     .strictObject({ type: z.literal('retention-curve'), ...retention, colors, references })
-    .describe('The same as lines, to compare a few cohorts or groups'),
+    .describe('Retention as lines, to compare a few cohorts or groups'),
   path: z
     .strictObject({
       type: z.literal('path'),

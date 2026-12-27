@@ -1,0 +1,315 @@
+import type { Issue } from '../core/issue.ts'
+
+/*
+ * What the parser of OpenUI Lang does not say about a program: where it is still being written,
+ * which names are missing, and which numbers the parser would misread without a word.
+ */
+
+type Statement = {
+  /** Other statements it uses. */
+  names: Set<string>
+  /** The items of each array: a name, or '' for a value. */
+  lists: string[][]
+  /** The value is worked out from others, so parts of these give a wrong one. */
+  computes: boolean
+  /** Calls a tool, whose answer comes after the program. */
+  queries: boolean
+  /** The end is missing. */
+  isOpen: boolean
+  /** Nothing of it is certain yet. */
+  isEmpty: boolean
+  issues: Issue[]
+}
+
+export type Progress = {
+  /** Nothing can change anymore. */
+  isComplete: boolean
+  /** What is there so far would be drawn wrong. */
+  mustWait: boolean
+  issue: Issue | undefined
+}
+
+export type Program = {
+  /** The text without a number, name or expression that may be cut off. */
+  text: string
+  /** Of a statement and all it uses; of the whole program without a name. */
+  progressOf: (name?: string) => Progress
+  /** What is wrong with a program that is complete. */
+  issues: Issue[]
+  /** Statements that nothing uses, so that they are not shown. */
+  unused: string[]
+}
+
+/** Follows a string that may be cut off; it has no width, so that other components can show it. */
+export const CUT = '\u2060'
+
+/** The start of a statement, also right after the start of a code block. */
+const START = /\s*(?:```[ \t]*(?:[\w.+-]+[ \t]+)?)?(\$?[A-Za-z_]\w*)\s*=(?!=)/y
+const LINE = /[^\n]*(?:\n|$)/y
+const TOKEN = new RegExp(
+  [
+    /(?<text>"(?:\\[^]|[^"\\])*"?|'(?:\\[^]|[^'\\])*'?)/,
+    /(?<space>\s+|(?:\/\/|#)[^\n]*)/,
+    /(?<date>\d{4}-\d{2}(?:-\d{2})?(?:T[\d:.]+Z?)?(?![\w-]))/,
+    /(?<number>[+-]?[$€£]?\.?\d[\w.]*(?:(?<=\d[eE])[+-]\d+)?(?:%(?=\s*(?:[,\]})\n]|$)))?)/,
+    /(?<name>[@$]?[A-Za-z_]\w*)/,
+    /(?<sign>[^])/,
+  ]
+    .map(({ source }) => source)
+    .join('|'),
+  'y',
+)
+const NUMBER = /^-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/
+const constants = new Set(['true', 'false', 'null'])
+const closers: Record<string, string> = { '(': ')', '[': ']', '{': '}' }
+
+type Frame = {
+  /** The bracket it starts with; '' for the statement itself. */
+  open: string
+  /** What is called with it. */
+  callee: string
+  /** The value that the bracket ends cannot go on after it. */
+  isWhole: boolean
+  /** Where the current item starts in the text that is written, and its tokens so far. */
+  start: number
+  tokens: number
+  /** Which item it is. */
+  place: number
+  /** Whether an object expects the name of a prop. */
+  expectsKey: boolean
+  list: string[]
+}
+
+export function readProgram(source: string, isStreaming: boolean): Program {
+  const statements = new Map<string, Statement>()
+  /** Names that only exist inside of @Each. */
+  const loopNames = new Set<string>()
+  let text = ''
+  let at = 0
+  const take = (pattern: RegExp) => {
+    pattern.lastIndex = at
+    const match = pattern.exec(source)
+    if (match) at = pattern.lastIndex
+    return match
+  }
+
+  const readStatement = (path: string): Statement => {
+    const statement: Statement = {
+      names: new Set(),
+      lists: [],
+      computes: false,
+      queries: false,
+      isOpen: false,
+      isEmpty: false,
+      issues: [],
+    }
+    const report = (message: string, fix: string) => statement.issues.push({ path, message, fix })
+    const enter = (open: string, callee: string, isWhole: boolean): Frame => {
+      const list: string[] = []
+      if (open === '[') statement.lists.push(list)
+      const expectsKey = open === '{'
+      return { open, callee, isWhole, start: text.length, tokens: 0, place: 0, expectsKey, list }
+    }
+    const frames = [enter('', '', false)]
+    let last = ''
+    /** Whether the last token can be the left side of an operation. */
+    let isValue = false
+    /** Whether the current item has ended, though no comma says so yet. */
+    let isDone = false
+    let isCutText = false
+
+    while (at < source.length) {
+      const frame = frames.at(-1)!
+      if (frames.length === 1 && source[at] === '\n') break
+      const groups = take(TOKEN)!.groups!
+      const token = groups.text ?? groups.date ?? groups.number ?? groups.name ?? groups.sign
+      if (token === undefined) {
+        // Only the line break that ends a statement counts.
+        const end = frames.length === 1 ? groups.space!.indexOf('\n') : -1
+        if (end >= 0) at -= groups.space!.length - end
+        text += end >= 0 ? groups.space!.slice(0, end) : groups.space
+        continue
+      }
+      const isLast = isStreaming && at >= source.length
+      const isFirst = frame.tokens === 0
+      const wasValue = isValue
+      const before = last
+      last = token
+      isDone = false
+      isValue = groups.sign === undefined
+      // What the last token means is not certain either.
+      const compute = () => (statement.computes ||= !isLast)
+      if (!',:)]}'.includes(token)) {
+        frame.tokens++
+        if (isFirst && frame.open === '[') {
+          const isName = !!groups.name && /^[A-Za-z_]/.test(token) && !constants.has(token)
+          frame.list.push(isName && !/\s*\(/y.test(source.slice(at, at + 9)) ? token : '')
+        }
+      }
+
+      if (groups.text !== undefined) {
+        const isClosed = token.length > 1 && token.at(-1) === token[0]
+        if (frame.callee === '@Each' && frame.place === 1) loopNames.add(token.slice(1, -1))
+        if (isClosed) {
+          text += token
+          isDone = isFirst
+          continue
+        }
+        at = source.length
+        if (frame.expectsKey) break
+        // Half of the code of a character is none.
+        text += token.replace(/\\u[\da-fA-F]{0,3}$/, '') + CUT + token[0]
+        isCutText = true
+      } else if (groups.date !== undefined) {
+        text += `"${token}"`
+      } else if (groups.number !== undefined) {
+        const isOperation = wasValue && /^[+-]/.test(token)
+        if (isOperation) compute()
+        const plain = isOperation
+          ? token
+          : token
+              .replace(/^\+/, '')
+              .replace(/_(?=\d{3})/g, '')
+              .replace(/^(-?)\./, '$10.')
+              .replace(/\.$/, '')
+        if (isLast) {
+          // It may go on, so nothing can be said about it.
+        } else if (frame.expectsKey) {
+          report(
+            `${token} stands where a prop has to start`,
+            'Write numbers without separators, e.g. 1200 instead of 1,200.',
+          )
+        } else if (!NUMBER.test(isOperation ? plain.slice(1) : plain)) {
+          report(
+            `${token} is not a number`,
+            'Write plain digits without a unit, e.g. 48000 for 48k, and 0.12 for 12%.',
+          )
+        }
+        text += plain
+      } else if (groups.name !== undefined) {
+        const isCall = /\s*\(/y.test(source.slice(at, at + 9))
+        if (/^[@$]/.test(token)) compute()
+        else if (token === 'Query' || token === 'Mutation') {
+          statement.queries ||= isCall
+        } else if (!isCall && !frame.expectsKey && before !== '.' && !constants.has(token)) {
+          statement.names.add(token)
+        }
+        text += token
+      } else if ('([{'.includes(token)) {
+        const callee = token === '(' && wasValue ? before : ''
+        const isIndex = token === '[' && wasValue
+        if (isIndex || (token === '(' && !/^\w/.test(callee))) compute()
+        text += token
+        isValue = false
+        // The result of a function or of a group can still be part of an operation.
+        const isWhole = token === '(' ? /^\w/.test(callee) && frame.tokens === 2 : isFirst
+        frames.push(enter(token, callee, isWhole))
+      } else if (')]}'.includes(token)) {
+        text += token
+        isValue = true
+        if (frames.length === 1) continue
+        if (closers[frame.open] !== token) {
+          report(
+            `${token} stands where ${closers[frame.open]} has to close ${frame.callee}${frame.open}`,
+            'Close brackets in the order in which they were opened.',
+          )
+        }
+        frames.pop()
+        isDone = frame.isWhole
+      } else {
+        text += token
+        if (token === ',' || (token === ':' && frame.open === '{')) {
+          if (token === ',') frame.place++
+          frame.expectsKey = token === ',' && frame.open === '{'
+          frame.start = text.length
+          frame.tokens = 0
+        } else if (token === ':' && frame.callee && !statement.computes) {
+          statement.names.delete(before)
+          report(
+            `${frame.callee}(${before}: …) names an argument`,
+            'Write only the values, in the order of the signature.',
+          )
+        } else if (token !== ';') compute()
+      }
+    }
+
+    const frame = frames.at(-1)!
+    const isInside = frames.length > 1 || isCutText
+    if (at < source.length || (!isStreaming && !isInside)) return statement
+    if (!isCutText && frame.tokens > 0 && !isDone) {
+      text = text.slice(0, frame.start)
+      statement.isEmpty = frames.length === 1
+      statement.isOpen = true
+    }
+    statement.isOpen ||= isInside || frame.tokens === 0
+    statement.isEmpty ||= frames.length === 1 && frame.tokens === 0
+    if (!isStreaming) {
+      report(
+        `${path} has no end: a quote or bracket is not closed, or the answer was cut off`,
+        `Write ${path} again, to its end.`,
+      )
+    }
+    return statement
+  }
+
+  while (at < source.length) {
+    const start = take(START)
+    if (start) {
+      text += start[0]
+      statements.set(start[1]!, readStatement(start[1]!))
+    } else text += take(LINE)![0]
+  }
+
+  const isMissing = (name: string) => statements.get(name)?.isEmpty ?? !loopNames.has(name)
+  if (!isStreaming) {
+    for (const [path, { names, issues }] of statements) {
+      for (const name of names) {
+        if (!isMissing(name) || statements.has(name)) continue
+        issues.push({
+          path,
+          message: `${path} uses ${name}, which is not defined`,
+          fix: `Add a statement ${name} = …, or use the name of another one.`,
+        })
+      }
+    }
+  }
+
+  const reach = (name: string | undefined): Statement[] => {
+    if (name === undefined || !statements.has(name)) return [...statements.values()]
+    const found = new Set([name])
+    for (const own of found) {
+      for (const next of statements.get(own)!.names) if (statements.has(next)) found.add(next)
+    }
+    return [...found].map((own) => statements.get(own)!)
+  }
+  /** An item that is not there yet would leave its place to the next one. */
+  const hasGap = (list: string[]) => {
+    const missing = list.findIndex((name) => name !== '' && isMissing(name))
+    return missing >= 0 && list.slice(missing + 1).some((name) => name === '' || !isMissing(name))
+  }
+  const root = statements.has('root') ? new Set(reach('root')) : null
+  return {
+    text,
+    progressOf(name) {
+      const used = reach(name)
+      const isComplete =
+        !isStreaming ||
+        used.every(
+          ({ isOpen, queries, names }) => !isOpen && !queries && ![...names].some(isMissing),
+        )
+      const isUnsure = used.some(({ computes, queries }) => computes || queries)
+      return {
+        isComplete,
+        mustWait: !isComplete && (isUnsure || used.some(({ lists }) => lists.some(hasGap))),
+        issue: used.flatMap(({ issues }) => issues)[0],
+      }
+    },
+    issues: isStreaming ? [] : [...statements.values()].flatMap(({ issues }) => issues),
+    unused:
+      isStreaming || !root
+        ? []
+        : [...statements].flatMap(([name, own]) =>
+            root.has(own) || name.startsWith('$') ? [] : [name],
+          ),
+  }
+}

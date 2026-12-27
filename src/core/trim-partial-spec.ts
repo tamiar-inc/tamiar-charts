@@ -1,5 +1,5 @@
 /** Texts that may be shown while they grow. */
-const growing = new Set([
+export const growing: ReadonlySet<string> = new Set([
   'title',
   'description',
   'footnote',

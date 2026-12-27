@@ -1,0 +1,37 @@
+h1 {
+  font-size: 16px;
+}
+
+.controls {
+  display: flex;
+  gap: 12px;
+}
+
+.controls input {
+  flex: 1;
+  max-width: 480px;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 24px;
+}
+
+.columns pre {
+  margin: 0;
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.columns main {
+  flex-flow: column;
+  align-items: stretch;
+}
+
+@media (width < 700px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
