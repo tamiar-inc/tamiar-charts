@@ -1,4 +1,5 @@
 import { StrictMode, useSyncExternalStore } from 'react'
+import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { Chart, ChartProvider } from '../src/react/index.ts'
 import '../src/styles.css'
@@ -55,8 +56,12 @@ function Gallery() {
   )
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <Gallery />
-  </StrictMode>,
+const root = createRoot(document.getElementById('root')!)
+// Else the browser shows the page without charts first, which flickers on a reload.
+flushSync(() =>
+  root.render(
+    <StrictMode>
+      <Gallery />
+    </StrictMode>,
+  ),
 )
