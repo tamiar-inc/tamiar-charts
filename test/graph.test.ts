@@ -287,6 +287,36 @@ test('links of trees and networks go straight and turn in arcs, found where they
   }
 })
 
+test('what the links of one parent share is drawn once, as dashes take long', () => {
+  const nodes = Array.from({ length: 451 }, (_, index) => ({ id: `${index}` }))
+  const links = nodes.slice(1).map(({ id }) => ({ source: id, target: '0', kind: 'driver' }))
+  for (const direction of ['down', 'right'] as const) {
+    const { drawing } = draw(treeKind, { nodes, links, direction })
+    const lines = only(drawing.marks, 'path').filter(({ stroke }) => stroke)
+    expect(lines).toHaveLength(1)
+    const [from, ...cards] = drawing.cards!
+    const isDown = direction === 'down'
+    const ends = cards.map(({ x, y, width, height }) =>
+      isDown ? `${x + width / 2} ${y}` : `${x} ${y + height / 2}`,
+    )
+    const ways = lines[0]!.path.split('M').slice(1)
+    expect(ways.map((way) => way.split('L').at(-1)).toSorted()).toEqual(ends.toSorted())
+
+    let length = 0
+    for (const way of ways) {
+      const corners = way
+        .split(/[LA]/)
+        .map((step) => step.split(' ').slice(-2).map(Number) as [number, number])
+      corners.slice(1).forEach(([x, y], index) => {
+        length += Math.hypot(x - corners[index]![0], y - corners[index]![1])
+      })
+    }
+    // From the first card to the last, and from there to each.
+    const between = isDown ? cards[0]!.y - from!.y : cards[0]!.x - from!.x
+    expect(length).toBeLessThan((isDown ? drawing.width : drawing.height) + 450 * between)
+  }
+})
+
 test('links turn in lanes of their own, so that parallel ones do not cross', () => {
   const lanes = placeLanes(
     [

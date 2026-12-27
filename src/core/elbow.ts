@@ -31,8 +31,9 @@ function cornersOf({ direction, start, end, across, lanes }: Elbow): Point[] {
 }
 
 /** An SVG path with round turns, as large as there is room for. */
-export function elbowPath(elbow: Elbow): string {
-  const corners = cornersOf(elbow)
+export const elbowPath = (elbow: Elbow): string => roundPath(cornersOf(elbow))
+
+function roundPath(corners: Point[]): string {
   const last = corners.length - 1
   return corners
     .map((corner, index) => {
@@ -51,6 +52,30 @@ export function elbowPath(elbow: Elbow): string {
       }
       const isClockwise = (x - before.x) * (after.y - y) > (y - before.y) * (after.x - x)
       return `L${toward(before)}A${radius} ${radius} 0 0 ${isClockwise ? 1 : 0} ${toward(after)}`
+    })
+    .join('')
+}
+
+/**
+ * One path for dashed ways that leave a place together and turn in the same lane. Each starts where
+ * it parts from one that goes farther, as dashes drawn again and again over each other take seconds;
+ * solid lines do not.
+ */
+export function forkPath(elbows: Elbow[]): string {
+  const sideways = ({ across }: Elbow) => across[1]! - across[0]!
+  const reached = new Set<number>()
+  return elbows
+    .toSorted((a, b) => Math.abs(sideways(b)) - Math.abs(sideways(a)))
+    .map((elbow, index) => {
+      const corners = cornersOf(elbow)
+      const { direction, across, lanes } = elbow
+      const side = Math.sign(sideways(elbow))
+      const isPassed = reached.has(side) && Math.abs(sideways(elbow)) >= 2 * TURN
+      reached.add(side)
+      if (index === 0) return roundPath(corners)
+      return isPassed
+        ? roundPath([pointIn(direction, lanes[0]!, across[1]! - side * TURN), ...corners.slice(2)])
+        : roundPath([pointIn(direction, lanes[0]! - TURN, across[0]!), ...corners.slice(1)])
     })
     .join('')
 }

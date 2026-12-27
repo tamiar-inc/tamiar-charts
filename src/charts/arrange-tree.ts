@@ -6,7 +6,7 @@ import type { Mark } from '../core/marks.ts'
 import { truncate } from '../core/measure.ts'
 import { placeTree } from '../core/place-tree.ts'
 import type { MetricLink } from '../core/read-graph.ts'
-import { type Elbow, elbowPath, TURN } from '../core/elbow.ts'
+import { type Elbow, elbowPath, forkPath, TURN } from '../core/elbow.ts'
 import { pointIn } from '../core/direction.ts'
 import type { Wire } from './graph.ts'
 import {
@@ -117,13 +117,14 @@ function drawLinks(links: MetricLink[], wires: Wire<Elbow>[]): Mark[] {
     const shared = own.some(({ kind }) => kind === 'component') ? 'component' : 'driver'
     const { start, across, direction } = own[0]!.route
     const isShared = ({ kind }: (typeof own)[number]) => kind === shared
-    const paths = own.map((link) => {
+    const lines = own.map((link) => {
       const line = { ...link.route, start: start + ARROW }
-      return elbowPath(isShared(link) ? line : { ...line, end: turnEnd(link.route) })
+      return isShared(link) ? line : { ...line, end: turnEnd(link.route) }
     })
+    const path = shared === 'driver' ? forkPath(lines) : lines.map(elbowPath).join('')
     const tip = pointIn(direction, start, across[0]!)
     return [
-      lineMark(paths.join(''), shared),
+      lineMark(path, shared),
       ...own
         .filter((link) => !isShared(link))
         .map(({ route, kind }) =>
