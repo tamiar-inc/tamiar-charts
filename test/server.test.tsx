@@ -2,10 +2,13 @@ import { Window } from 'happy-dom'
 import { useLayoutEffect } from 'react'
 import { renderToString } from 'react-dom/server'
 import { expect, test, vi } from 'vitest'
+import { createSSRApp } from 'vue'
+import { renderToString as renderVue } from 'vue/server-renderer'
 import { createDemoLibrary } from '../demo/openui/library.tsx'
 import { stories } from '../demo/stories.ts'
 import { Chart, LineChart, NumberChart } from '../src/react/index.ts'
 import { ChartRenderer } from '../src/openui/index.ts'
+import { Chart as VueChart } from '../src/vue/index.ts'
 
 vi.mock('react', async (load) => {
   const react = await load<typeof import('react')>()
@@ -18,6 +21,16 @@ test('renders without a browser, and without the layout effects React 18 warns a
     expect(renderToString(<Chart {...chart} />), `${chart.type}: ${name}`).toContain('<figure')
   }
   expect(useLayoutEffect).not.toHaveBeenCalled()
+})
+
+test('a server sends the same charts for Vue', async () => {
+  const figure = (html: string) =>
+    /<figure.*<\/figure>/s.exec(html)![0].replaceAll(/(?:v-\d+|_R_\w*_)(?=-)/g, 'id')
+  for (const { name, chart } of Object.values(stories).flat()) {
+    const html = await renderVue(createSSRApp(VueChart, { ...chart }))
+    const expected = renderToString(<Chart {...chart} />)
+    expect(figure(html), `${chart.type}: ${name}`).toBe(figure(expected))
+  }
 })
 
 test('a server sends the title, summary, legend and data', () => {
