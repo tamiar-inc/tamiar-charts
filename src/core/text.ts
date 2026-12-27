@@ -1,3 +1,4 @@
+import type { LinkKind, Status } from './read-graph.ts'
 import type { Interval, LifecycleStage } from './read-presets.ts'
 import type { ChartType } from '../schema/specs.ts'
 
@@ -43,6 +44,17 @@ export type ChartText = {
   ofPreviousStep: string
   /** Who was at the step before but not at this one. */
   lost: string
+  change: string
+  status: string
+  statuses: Record<Status, string>
+  linkKinds: Record<LinkKind, string>
+  /** What a metric is to another one. */
+  linkTo: (kind: LinkKind, target: string) => string
+  step: string
+  /** Where people go from a node. */
+  next: string
+  stopped: string
+  shareOf: (share: string, whole: string) => string
   size: string
   /** For a number of points, by series. */
   pointCount: (count: string) => string
@@ -102,6 +114,10 @@ export const defaultText: ChartText = {
     heatmap: 'Heatmap',
     retention: 'Retention',
     'retention-curve': 'Retention curve',
+    path: 'Paths',
+    journey: 'Journey',
+    tree: 'Metric tree',
+    graph: 'Relation graph',
   },
   stages: {
     new: 'New',
@@ -131,6 +147,15 @@ export const defaultText: ChartText = {
   ofFirstStep: 'Of the first step',
   ofPreviousStep: 'Of the step before',
   lost: 'Lost since the step before',
+  change: 'Change',
+  status: 'Status',
+  statuses: { good: 'On track', warning: 'At risk', bad: 'Off track' },
+  linkKinds: { component: 'Component', driver: 'Driver' },
+  linkTo: (kind, target) => `${kind === 'component' ? 'Component' : 'Driver'} of ${target}`,
+  step: 'Step',
+  next: 'Next',
+  stopped: 'Stopped here',
+  shareOf: (share, whole) => `${share} of ${whole}`,
   size: 'Size',
   pointCount: (count) => `${count} points`,
   areaMeans: (name) => `The area of a point is its ${name}.`,

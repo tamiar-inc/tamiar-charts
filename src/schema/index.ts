@@ -9,12 +9,15 @@ export {
   type BoxSpec,
   type DonutSpec,
   type FunnelSpec,
+  type GraphSpec,
   type HeatmapSpec,
   type HistogramSpec,
+  type JourneySpec,
   type LifecycleSpec,
   type LineSpec,
   type MapSpec,
   type NumberSpec,
+  type PathSpec,
   type PieSpec,
   type ProportionSpec,
   type RetentionCurveSpec,
@@ -22,6 +25,7 @@ export {
   type ScatterSpec,
   type SlopeSpec,
   type StickinessSpec,
+  type TreeSpec,
   specSchemas,
 } from './specs.ts'
 export { validate, type Validation } from './validate.ts'

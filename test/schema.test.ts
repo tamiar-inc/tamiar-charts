@@ -161,7 +161,17 @@ test('times that differ by less than a second are different', () => {
 test('what decides the look of a chart comes before its data', () => {
   const look =
     'format height xFormat incomplete stacked horizontal cumulative interval total additive'
-  const dataProps = new Set(['x', 'series', 'value', 'parts', 'steps', 'boxes', 'bins'])
+  const dataProps = new Set([
+    'x',
+    'series',
+    'value',
+    'parts',
+    'steps',
+    'boxes',
+    'bins',
+    'nodes',
+    'columns',
+  ])
   for (const type of Object.keys(stories) as ChartType[]) {
     const { properties } = jsonSchema(type) as { properties: object }
     const keys = Object.keys(properties)

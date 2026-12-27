@@ -8,6 +8,7 @@ import { type NumberOptions, readNumber, type SeriesOptions } from '../core/read
 import { createSeriesModel, hasValues, type SeriesModel } from '../core/series.ts'
 import type { ChartText } from '../core/text.ts'
 import { resolveX } from '../core/x.ts'
+import { Change } from '../parts/change.tsx'
 import { type ChartExtras, Frame } from '../parts/frame.tsx'
 import { Guard } from '../parts/guard.tsx'
 import { Plot } from '../parts/plot.tsx'
@@ -117,27 +118,6 @@ function NumberBody({
         />
       )}
     </Frame>
-  )
-}
-
-function Change({
-  value,
-  previous,
-  text,
-}: {
-  value: number
-  previous: number
-  text: string
-}): ReactElement {
-  const arrow =
-    value > previous ? 'M0 6L4 0L8 6Z' : value < previous ? 'M0 0L4 6L8 0Z' : 'M0 2H8V4H0Z'
-  return (
-    <span className="tc-delta">
-      <svg width="8" height="6" aria-hidden="true">
-        <path d={arrow} />
-      </svg>
-      {text}
-    </span>
   )
 }
 

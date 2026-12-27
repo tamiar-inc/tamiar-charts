@@ -34,6 +34,8 @@ export type PlotProps = {
   /** Marks the active place. */
   highlight: (active: Active) => ReactNode
   onSelect?: ((active: Active) => void) | undefined
+  /** Elements between the marks and the texts. */
+  cards?: ReactNode
   /** Texts, as SVG. */
   children?: ReactNode
 }
@@ -52,6 +54,7 @@ export function Plot({
   anchor,
   highlight,
   onSelect,
+  cards,
   children,
 }: PlotProps): ReactElement {
   const root = useRef<HTMLDivElement>(null)
@@ -124,9 +127,10 @@ export function Plot({
       onBlur={() => setState(null)}
     >
       <Canvas width={width} height={height} marks={marks} emphasis={emphasis} />
+      {cards}
       <svg width={width} height={height} aria-hidden="true">
-        {children}
         {active && highlight(active)}
+        {children}
       </svg>
       {content && point && <Tooltip content={content} {...point} />}
       <div className="tc-hidden" role="status">

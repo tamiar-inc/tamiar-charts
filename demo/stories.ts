@@ -1,4 +1,6 @@
 import type { ChartProps, ChartSpec, ChartType } from '../src/index.ts'
+import { journey, path } from './stories/flows.ts'
+import { graph, tree } from './stories/metrics.ts'
 import { heatmap, retention, retentionCurve } from './stories/matrix.ts'
 import { donut, funnel, map, pie, proportion } from './stories/parts.ts'
 import { box, histogram, scatter } from './stories/points.ts'
@@ -575,6 +577,10 @@ export const stories: Record<ChartType, Story[]> = {
   heatmap,
   retention,
   'retention-curve': retentionCurve,
+  path,
+  journey,
+  tree,
+  graph,
 }
 
 /** A repeatable random walk with one spike and one gap, which have to stay visible. */

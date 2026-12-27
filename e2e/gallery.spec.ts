@@ -15,9 +15,10 @@ const findLayoutProblems = (page: Page) =>
       const texts = [...section.querySelectorAll('.tc-surface text')].map((node) => ({
         name: node.textContent,
         box: node.getBoundingClientRect(),
+        scrolls: node.closest('.tc-scroll') !== null,
       }))
-      texts.forEach(({ name, box }, index) => {
-        if (box.left < bounds.left + 4 || box.right > bounds.right - 4) {
+      texts.forEach(({ name, box, scrolls }, index) => {
+        if (!scrolls && (box.left < bounds.left + 4 || box.right > bounds.right - 4)) {
           problems.push(`${story}: "${name}" leaves the card`)
         }
         for (const other of texts.slice(index + 1)) {

@@ -1,10 +1,11 @@
 import { extent } from 'd3-array'
 import { formatChange } from './format.ts'
 import type { Active } from './geometry.ts'
+import type { lineStyles } from './marks.ts'
 import type { SeriesData, SeriesModel } from './series.ts'
 import type { ChartText } from './text.ts'
 
-export type SwatchKind = 'line' | 'point' | 'fill' | 'previous' | 'target' | 'incomplete'
+export type SwatchKind = keyof typeof lineStyles | 'point' | 'fill' | 'target'
 export type Swatch = { kind: SwatchKind; color: string; slot: number }
 
 export type TooltipRow = {

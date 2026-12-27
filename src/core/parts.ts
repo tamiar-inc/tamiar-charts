@@ -19,6 +19,8 @@ export type PartsModel = {
   parts: PartData[]
   /** What the parts are part of; null when they overlap and nobody says. */
   whole: number | null
+  /** Whether the whole is all there will be, so that shares of it are true. */
+  isKnown: boolean
   format: Formatter
   notes: string[]
 }
@@ -27,11 +29,14 @@ export function createPartsModel(
   options: PartsOptions,
   locale: string,
   text: ChartText,
+  loading = false,
 ): PartsModel {
   const { additive, total } = options
   const listed = sum(options.parts, ({ value }) => value)
   const whole = total ?? (additive ? listed : null)
-  const share = (value: number) => (whole ? formatShare(value, whole, locale) : null)
+  // Of a sum that still grows, no share is known yet.
+  const isKnown = !!whole && (total !== null || !loading)
+  const share = (value: number) => (isKnown ? formatShare(value, whole, locale) : null)
 
   const own = options.parts.filter(({ other }) => !other).map(({ label }) => label)
   const palette = new Map(
@@ -53,6 +58,7 @@ export function createPartsModel(
     options,
     parts,
     whole,
+    isKnown,
     format: createFormatter(options.format, locale),
     notes: additive ? [] : [text.overlapping],
   }
@@ -95,13 +101,13 @@ export const summarizeParts = ({ parts, format }: PartsModel, text: ChartText): 
     text,
   )
 
-export function tabulateParts({ parts, format, whole }: PartsModel, text: ChartText): TableData {
+export function tabulateParts({ parts, format, isKnown }: PartsModel, text: ChartText): TableData {
   return {
-    columns: ['', text.value, ...(whole ? [text.share] : [])],
+    columns: ['', text.value, ...(isKnown ? [text.share] : [])],
     rows: parts.map(({ label, value, share }) => [
       label,
       format.full(value),
-      ...(whole ? [share ?? ''] : []),
+      ...(isKnown ? [share ?? ''] : []),
     ]),
   }
 }

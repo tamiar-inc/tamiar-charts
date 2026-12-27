@@ -1,5 +1,6 @@
 import * as z from 'zod'
 import { colorPattern } from '../core/color.ts'
+import { linkKinds, statuses } from '../core/read-graph.ts'
 import { MIN_HEIGHT } from '../core/read.ts'
 import { intervals, lifecycleStages } from '../core/read-presets.ts'
 
@@ -136,6 +137,57 @@ const retention = {
   ...texts,
   ...axisLabels,
   legend,
+}
+
+const id = z.string().describe('Unique; the links name it')
+
+const label = z.string().optional().describe('Default: the id')
+
+const flowNode = {
+  id,
+  label,
+  value: z
+    .number()
+    .min(0)
+    .optional()
+    .describe('People; default: as many as the links bring or take'),
+  stopped: z.number().min(0).optional().describe('How many of them went nowhere from here'),
+  other,
+}
+
+const flowLinks = z
+  .array(z.strictObject({ source: z.string(), target: z.string(), value: z.number().min(0) }))
+  .describe('How many people went from the node source to the node target')
+
+const metrics = {
+  nodes: z.array(
+    z.strictObject({
+      id,
+      label,
+      value: z.number().nullable().optional().describe('null: there is no value'),
+      previous: z.number().optional().describe('Value to compare with; shows the change'),
+      format: valueFormat.optional().describe('Default: format of the chart'),
+      status: z.enum(statuses).optional(),
+      description: z.string().optional(),
+    }),
+  ),
+  links: z
+    .array(
+      z.strictObject({
+        source: z.string(),
+        target: z.string(),
+        kind: z
+          .enum(linkKinds)
+          .describe(
+            'component: source is a part of target. driver: source has an effect on target',
+          ),
+        label: z.string().optional().describe('Short, e.g. × or +0.4'),
+      }),
+    )
+    .describe('From the part or cause (source) to the whole or effect (target)'),
+  ...texts,
+  legend,
+  compareLabel,
 }
 
 export const specSchemas = {
@@ -336,6 +388,43 @@ export const specSchemas = {
   'retention-curve': z
     .strictObject({ type: z.literal('retention-curve'), ...retention, colors, references })
     .describe('The same as lines, to compare a few cohorts or groups'),
+  path: z
+    .strictObject({
+      type: z.literal('path'),
+      ...first,
+      nodes: z
+        .array(z.strictObject(flowNode))
+        .describe(
+          'A page that comes again later is another node, e.g. ids 1:/pricing and 3:/pricing',
+        ),
+      links: flowLinks,
+      ...texts,
+    })
+    .describe('Where people go from page to page or event to event (sankey)'),
+  journey: z
+    .strictObject({
+      type: z.literal('journey'),
+      ...first,
+      nodes: z.array(
+        z.strictObject({
+          ...flowNode,
+          step: z
+            .int()
+            .min(1)
+            .optional()
+            .describe('Number of the funnel step it is; leave out for what people did in between'),
+        }),
+      ),
+      links: flowLinks,
+      ...texts,
+    })
+    .describe('A funnel with the paths that people take before, between and after its steps'),
+  tree: z
+    .strictObject({ type: z.literal('tree'), ...first, ...metrics })
+    .describe('What a metric is made of and driven by; every node but the root has one target'),
+  graph: z
+    .strictObject({ type: z.literal('graph'), ...first, ...metrics })
+    .describe('Metrics that act on each other in any way'),
 }
 
 export const chartSchema = z.discriminatedUnion('type', [
@@ -357,6 +446,10 @@ export const chartSchema = z.discriminatedUnion('type', [
   specSchemas.heatmap,
   specSchemas.retention,
   specSchemas['retention-curve'],
+  specSchemas.path,
+  specSchemas.journey,
+  specSchemas.tree,
+  specSchemas.graph,
 ])
 
 export type LineSpec = z.infer<typeof specSchemas.line>
@@ -377,5 +470,9 @@ export type HistogramSpec = z.infer<typeof specSchemas.histogram>
 export type HeatmapSpec = z.infer<typeof specSchemas.heatmap>
 export type RetentionSpec = z.infer<typeof specSchemas.retention>
 export type RetentionCurveSpec = z.infer<(typeof specSchemas)['retention-curve']>
+export type PathSpec = z.infer<typeof specSchemas.path>
+export type JourneySpec = z.infer<typeof specSchemas.journey>
+export type TreeSpec = z.infer<typeof specSchemas.tree>
+export type GraphSpec = z.infer<typeof specSchemas.graph>
 export type ChartSpec = z.infer<typeof chartSchema>
 export type ChartType = ChartSpec['type']

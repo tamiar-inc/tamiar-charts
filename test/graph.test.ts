@@ -1,0 +1,320 @@
+import { expect, test } from 'vitest'
+import { stories } from '../demo/stories.ts'
+import { flowKind } from '../src/charts/flow-kind.tsx'
+import { LINKS, NODES } from '../src/charts/graph.tsx'
+import { metricKind } from '../src/charts/metric-kind.tsx'
+import {
+  assignLayers,
+  type Edge,
+  findCycle,
+  placeLayers,
+  withoutCycles,
+} from '../src/core/layers.ts'
+import { routeAt } from '../src/core/route.ts'
+import { spread } from '../src/core/spread.ts'
+import { validate } from '../src/schema/index.ts'
+import { context, draw, only } from './draw.ts'
+
+test('a node comes after everything that leads to it', () => {
+  const edges: Edge[] = [
+    [0, 1],
+    [1, 2],
+    [0, 3],
+    [2, 3],
+  ]
+  expect(assignLayers(5, edges)).toEqual([0, 1, 2, 3, 0])
+  expect(findCycle(4, edges)).toBeNull()
+  expect(findCycle(4, [...edges, [3, 1]])).toEqual([1, 2, 3])
+  // Only the link that closes the circle turns around, so what was there stays in place.
+  expect(withoutCycles(4, [...edges, [3, 1]])).toEqual([...edges, [1, 3]])
+})
+
+test('things move apart around their middle, whatever their sizes', () => {
+  expect(spread([50, 50], 10, 0, 100)).toEqual([45, 55])
+  expect(spread([50, 50, 10], [10, 30, 10], 0, 100)).toEqual([40, 60, 10])
+  expect(spread([0, 0], 10, 0, 100)).toEqual([5, 15])
+})
+
+test('a link over several layers passes beside the nodes in between', () => {
+  const edges: Edge[] = [
+    [0, 1],
+    [1, 2],
+    [0, 2],
+  ]
+  const { centers, ways } = placeLayers({
+    layers: assignLayers(3, edges),
+    sizes: [40, 40, 40],
+    edges,
+    edgeSizes: [10, 10, 10],
+    gap: 12,
+    length: 200,
+  })
+  expect(ways[2]).toHaveLength(1)
+  expect(Math.abs(ways[2]![0]! - centers[1]!)).toBeGreaterThanOrEqual(20 + 12 + 5 - 1e-6)
+})
+
+const flow = {
+  nodes: [
+    { id: 'a', value: 100, stopped: 30 },
+    { id: 'b' },
+    { id: 'c', label: 'Other', other: true },
+  ],
+  links: [
+    { source: 'a', target: 'b', value: 50 },
+    { source: 'a', target: 'c', value: 20 },
+  ],
+}
+
+test('bars and links of a path are as high as they have people', () => {
+  const { model, drawing } = draw(flowKind('path'), flow)
+  const bars = only(drawing.marks, 'box').filter(({ width }) => width === 10)
+  expect(bars.map(({ height }) => height / bars[0]!.height)).toEqual([1, 0.5, 0.2])
+  expect(bars.map(({ fill }) => fill)).toEqual([
+    'var(--tc-c1)',
+    'var(--tc-c1)',
+    'var(--tc-c-other)',
+  ])
+  const [stub] = only(drawing.marks, 'box').filter(({ width }) => width === 8)
+  expect(stub!.height / bars[0]!.height).toBeCloseTo(0.3)
+  // Links and stops take the whole height of the bar, one below the other.
+  expect(stub!.y + stub!.height).toBeCloseTo(bars[0]!.y + bars[0]!.height)
+  expect(model.table().rows).toEqual([
+    ['a', '100', 'b 50; Other 20; Stopped here 30'],
+    ['b', '50', '–'],
+    ['Other', '20', '–'],
+  ])
+})
+
+test('nodes and links are found by pointer and keys, and selected by their ids', () => {
+  for (const type of ['path', 'journey'] as const) {
+    const { model, drawing } = draw(flowKind(type), flow)
+    const link = { index: 0, series: LINKS }
+    for (const active of [...[0, 1, 2].map((index) => ({ index, series: NODES })), link]) {
+      const { x, y } = drawing.anchor(active)
+      expect(drawing.find(x, y), `${type} ${active.series} ${active.index}`).toEqual(active)
+    }
+    const first = drawing.move(null, 'ArrowRight')
+    expect(first).toEqual({ index: 0, series: NODES })
+    const next = drawing.move(first, 'ArrowRight')!
+    expect(next.series).toBe(LINKS)
+    const other = drawing.move(next, 'ArrowDown') ?? next
+    expect(other.index).not.toBe(next.index)
+    expect(drawing.move(link, 'ArrowRight')).toEqual({ index: 1, series: NODES })
+    expect(drawing.move(link, 'ArrowLeft')).toEqual(first)
+    expect(model.select(link)).toEqual({ source: 'a', target: 'b' })
+    expect(model.select({ index: 2, series: NODES })).toEqual({ id: 'c' })
+    expect(model.describe(link)).toEqual({
+      title: 'a → b',
+      rows: [{ name: 'Value', value: '50', change: '50% of a' }],
+    })
+  }
+})
+
+test('steps of a journey say how many of the first are left', () => {
+  const { model, drawing } = draw(flowKind('journey'), {
+    nodes: [
+      { id: 'cart', value: 200, step: 1, stopped: 120 },
+      { id: 'login', value: 30 },
+      { id: 'order', value: 80, step: 2 },
+    ],
+    links: [
+      { source: 'cart', target: 'order', value: 50 },
+      { source: 'cart', target: 'login', value: 30 },
+      { source: 'login', target: 'order', value: 30 },
+    ],
+  })
+  expect(drawing.cards!.map(({ badge, value, note }) => [badge, value, note])).toEqual([
+    ['1', '200', undefined],
+    [undefined, '30', undefined],
+    ['2', '80', '40%'],
+  ])
+  expect(model.describe({ index: 2, series: NODES })).toMatchObject({ note: 'Step 2' })
+})
+
+test('while a graph arrives, nodes wait for their links and sums for the last one', () => {
+  const kind = flowKind('path')
+  const read = (spec: Record<string, unknown>) => kind.read(spec, { ...context, loading: true })
+  expect(read({ nodes: flow.nodes }).model.empty).toBe(true)
+  const { model, issues } = read({ nodes: flow.nodes, links: flow.links.slice(0, 1) })
+  expect(issues).toEqual([])
+  expect(model.table().rows.map(([name, value]) => [name, value])).toEqual([
+    ['a', '100'],
+    ['b', '–'],
+  ])
+})
+
+const tree = {
+  nodes: [
+    { id: 'revenue', value: 110, previous: 100, status: 'good', format: 'currency:USD' },
+    { id: 'orders', value: null },
+    {
+      id: 'speed',
+      value: 0.2,
+      previous: 0.25,
+      format: 'percent',
+      description: 'At the 95th percentile',
+    },
+  ],
+  links: [
+    { source: 'orders', target: 'revenue', kind: 'component' },
+    { source: 'speed', target: 'orders', kind: 'driver', label: '+0.4' },
+  ],
+}
+
+test('a tree grows from its root, and says value, change, status and kind of link', () => {
+  const { model, drawing } = draw(metricKind('tree'), tree)
+  const { cards = [], marks } = drawing
+  expect(cards[0]!.x).toBeLessThan(cards[1]!.x)
+  expect(cards[1]!.x).toBeLessThan(cards[2]!.x)
+  expect(cards[0]).toMatchObject({ value: '$110', status: 'good', change: { text: '+10%' } })
+  expect(cards[1]).toMatchObject({ value: 'No data', quiet: true })
+  expect(only(marks, 'path').filter(({ dash }) => dash)).toHaveLength(1)
+  expect(model.table()).toEqual({
+    columns: ['', 'Value', 'Previous period', 'Change', 'Status', 'Next'],
+    rows: [
+      ['revenue', '$110', '$100', '+10%', 'On track', '–'],
+      ['orders', 'No data', '–', '–', '–', 'Component of revenue'],
+      ['speed', '20%', '25%', '−5 pp', '–', 'Driver of orders (+0.4)'],
+    ],
+  })
+  expect(model.describe({ index: 2, series: NODES })!.more).toBe('At the 95th percentile')
+  // From the root, right goes to what it is made of.
+  const link = drawing.move({ index: 0, series: NODES }, 'ArrowRight')!
+  expect(drawing.move(link, 'ArrowRight')).toEqual({ index: 1, series: NODES })
+})
+
+test('a graph shows a circle, with every arrow at its target', () => {
+  const { drawing } = draw(metricKind('graph'), {
+    nodes: [{ id: 'a' }, { id: 'b' }],
+    links: [
+      { source: 'a', target: 'b', kind: 'driver' },
+      { source: 'b', target: 'a', kind: 'driver' },
+    ],
+  })
+  const [a, b] = drawing.cards!
+  const arrows = only(drawing.marks, 'path').filter(({ fill }) => fill)
+  expect(arrows.map(({ x }) => x)).toEqual([b!.x, a!.x + a!.width])
+})
+
+test('cards never lie on each other, and links end at them, at any size', () => {
+  for (const type of ['journey', 'tree', 'graph'] as const) {
+    const kind = type === 'journey' ? flowKind(type) : metricKind(type)
+    for (const { name, chart } of stories[type]) {
+      if (['empty', 'loading', 'error', 'invalid'].includes(name)) continue
+      for (const [width, height] of [
+        [248, 120],
+        [900, 500],
+      ] as const) {
+        const {
+          cards = [],
+          width: total,
+          height: high,
+        } = draw(kind as never, chart, width, height).drawing
+        cards.forEach((card, index) => {
+          expect(card.x + card.width).toBeLessThanOrEqual(total + 0.01)
+          expect(Math.min(card.y, high - card.y - card.height)).toBeGreaterThanOrEqual(-0.01)
+          for (const other of cards.slice(index + 1)) {
+            const apart =
+              card.x + card.width <= other.x ||
+              other.x + other.width <= card.x ||
+              card.y + card.height <= other.y + 0.01 ||
+              other.y + other.height <= card.y + 0.01
+            expect(apart, `${type} ${name}: ${card.label} and ${other.label}`).toBe(true)
+          }
+        })
+      }
+    }
+  }
+})
+
+test('a place on a curve is found from its x', () => {
+  const route = { x: [0, 100, 140, 200], y: [0, 50, 50, 10], width: 4 }
+  expect([0, 50, 100, 120, 200].map((x) => Math.round(routeAt(route, x)!))).toEqual([
+    0, 25, 50, 50, 10,
+  ])
+  expect(routeAt(route, 201)).toBeNull()
+})
+
+test.each<[string, object, string, RegExp]>([
+  [
+    'a link to nobody',
+    { type: 'path', nodes: [{ id: 'a' }], links: [{ source: 'a', target: 'b', value: 1 }] },
+    'links[0].target',
+    /id of a node/,
+  ],
+  [
+    'more people than came',
+    { type: 'path', nodes: [{ id: 'a', value: 5, stopped: 6 }], links: [] },
+    'nodes[0].value',
+    /Correct/,
+  ],
+  [
+    'a circle of people',
+    {
+      type: 'journey',
+      nodes: [{ id: 'a' }, { id: 'b' }],
+      links: [
+        { source: 'a', target: 'b', value: 1 },
+        { source: 'b', target: 'a', value: 1 },
+      ],
+    },
+    'links',
+    /node of its own/,
+  ],
+  [
+    'a step that is missing',
+    { type: 'journey', nodes: [{ id: 'a', step: 2 }], links: [] },
+    'nodes[0].step',
+    /1, 2, 3/,
+  ],
+  [
+    'two nodes with one id',
+    { type: 'tree', nodes: [{ id: 'a' }, { id: 'a' }], links: [] },
+    'nodes[1].id',
+    /unique/,
+  ],
+  [
+    'a tree that is the wrong way around',
+    {
+      type: 'tree',
+      nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+      links: [
+        { source: 'a', target: 'b', kind: 'component' },
+        { source: 'a', target: 'c', kind: 'component' },
+      ],
+    },
+    'links',
+    /Swap them/,
+  ],
+  [
+    'two roots',
+    { type: 'tree', nodes: [{ id: 'a' }, { id: 'b' }], links: [] },
+    'links',
+    /all nodes but one/,
+  ],
+  [
+    'a link without a kind',
+    { type: 'graph', nodes: [{ id: 'a' }, { id: 'b' }], links: [{ source: 'a', target: 'b' }] },
+    'links[0].kind',
+    /component/,
+  ],
+  [
+    'another status',
+    { type: 'graph', nodes: [{ id: 'a', status: 'red' }], links: [] },
+    'nodes[0].status',
+    /good/,
+  ],
+])('explains %s', (_, spec, path, fix) => {
+  const result = validate(spec)
+  const errors = result.ok ? [] : result.errors
+  expect(errors.map((error) => error.path)).toEqual([path])
+  expect(errors[0]!.fix).toMatch(fix)
+})
+
+test('a metric without a value keeps its null', () => {
+  const spec = { type: 'graph', nodes: [{ id: 'a', value: null, previous: null }], links: [] }
+  expect(validate(spec)).toEqual({
+    ok: true,
+    spec: { type: 'graph', nodes: [{ id: 'a', value: null }], links: [] },
+  })
+})

@@ -354,6 +354,12 @@ button.tc-key[aria-pressed='true'] {
   font-weight: 600;
 }
 
+/* Links of the active node, over those on the canvas. */
+.tc-wire {
+  fill: var(--tc-c1);
+  opacity: 0.4;
+}
+
 /* Around the active mark, readable on any color. */
 .tc-outline {
   fill: none;
@@ -370,6 +376,82 @@ button.tc-key[aria-pressed='true'] {
 .tc-dot {
   stroke: var(--tc-bg);
   stroke-width: 2;
+}
+
+/* Nodes over the links on the canvas */
+
+.tc-card {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 8px;
+  border: 1px solid var(--tc-axis);
+  border-radius: 6px;
+  background: var(--tc-bg);
+}
+
+.tc-card-quiet {
+  border-color: var(--tc-rule);
+  color: var(--tc-dim);
+}
+
+.tc-card-label,
+.tc-card-value {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.tc-card-label span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tc-card-label b {
+  flex: none;
+  min-width: 16px;
+  border-radius: 8px;
+  background: var(--tc-fg);
+  color: var(--tc-bg);
+  font-size: 10px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.tc-card-label svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tc-card-value {
+  overflow: hidden;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tc-card-value strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tc-good {
+  color: var(--tc-good, light-dark(#1a7f4b, #4cc38a));
+}
+
+.tc-warning {
+  color: var(--tc-warning, light-dark(#9a6200, #f0b429));
+}
+
+.tc-bad {
+  color: var(--tc-bad, light-dark(#c62a2f, #ff8a80));
 }
 
 /* Tooltip */

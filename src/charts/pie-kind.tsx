@@ -59,13 +59,18 @@ export const pieKind = (type: 'pie' | 'donut'): PartsKind =>
     type,
     hasLegend: ({ parts }) => parts.length > MAX_NAMED,
     layout({ data }, { width, height }, measure, { text }) {
-      const { options, parts, whole, format } = data
+      const { options, parts, whole, isKnown, format } = data
       const slices = pie<PartData>()
         .sort(null)
         .value(({ value }) => value)(parts)
       const size = { width, height }
       const shareOf = ({ share }: PartData) => share ?? ''
-      const named = labelSlices(slices, (part) => `${shareOf(part)} ${part.label}`, size, measure)
+      const named = labelSlices(
+        slices,
+        (part) => `${shareOf(part)} ${part.label}`.trim(),
+        size,
+        measure,
+      )
       const isNamed =
         options.legend === false ||
         (parts.length <= MAX_NAMED && named.moved <= LINE_HEIGHT && named.radius >= MIN_RADIUS)
@@ -78,7 +83,7 @@ export const pieKind = (type: 'pie' | 'donut'): PartsKind =>
       const inner = type === 'donut' ? radius * HOLE : 0
       const [middleX, middleY] = [width / 2, height / 2]
       const total = format.short(whole ?? 0)
-      const isRoomy = measure(total) * 1.5 < inner * 1.7
+      const isRoomy = (isKnown || !whole) && measure(total) * 1.5 < inner * 1.7
       const shape = arc<Slice>().innerRadius(inner).outerRadius(radius)
       const full = arc()({
         innerRadius: inner,

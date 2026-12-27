@@ -26,14 +26,14 @@ export function validate(input: unknown): Validation {
   return errors.length > 0 ? { ok: false, errors } : { ok: true, spec }
 }
 
-/** Models write null for props they leave out; only the value of a number may be null. */
-function withoutNulls(input: unknown, top = true): unknown {
-  if (Array.isArray(input)) return input.map((item) => withoutNulls(item, false))
+/** Models write null for props they leave out; it only says something as a value of these. */
+function withoutNulls(input: unknown, isValued = true): unknown {
+  if (Array.isArray(input)) return input.map((item) => withoutNulls(item, isValued))
   if (typeof input !== 'object' || input === null) return input
   return Object.fromEntries(
     Object.entries(input)
-      .filter(([key, value]) => value !== null || (top && key === 'value'))
-      .map(([key, value]) => [key, withoutNulls(value, false)]),
+      .filter(([key, value]) => value !== null || (isValued && key === 'value'))
+      .map(([key, value]) => [key, withoutNulls(value, key === 'nodes')]),
   )
 }
 
@@ -137,6 +137,8 @@ const needed: Record<string, string> = {
   points: 'Give an array of {x, y}.',
   boxes: 'Give an array of {label, min, q1, median, q3, max}.',
   y: 'Give an array of strings or numbers.',
+  nodes: 'Give an array of {id, label}.',
+  links: 'Give an array of {source, target}.',
   size: 'Give how many people the cohort has.',
   bins: 'Give an array of {from, to, count}.',
 }

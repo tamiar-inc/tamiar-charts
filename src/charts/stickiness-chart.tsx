@@ -24,11 +24,11 @@ const stickiness = /* @__PURE__ */ presetKind({
     labelX: String,
     formatX: (count) => formatPeriods(Number(count), interval, locale),
   }),
-  describe(data, active, { locale, text }) {
+  describe(data, active, { locale, text, loading }) {
     const content = describeMark(data, active, locale, text)
     const { values } = data.series[active.series]!
     const value = values[active.index] ?? null
-    if (value === null) return content
+    if (value === null || loading) return content
     // Everybody has one number of active periods, so the values add up to all people.
     const share = { name: text.share, value: formatShare(value, sum(values), locale) }
     return { ...content, rows: [...content.rows, share] }

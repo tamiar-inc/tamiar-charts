@@ -31,7 +31,7 @@ export function partsKind({ type, height, hasLegend, layout }: Whole): PartsKind
     height,
     read(spec, { locale, text, loading }) {
       const { options, issues } = readParts(spec, loading)
-      const data = createPartsModel(options, locale, text)
+      const data = createPartsModel(options, locale, text, loading)
       const { parts } = data
       const isWhole = options.additive
       const model: PartsChartModel = {

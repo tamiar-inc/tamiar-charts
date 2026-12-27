@@ -42,12 +42,14 @@ export const colors = {
 
 /** The same on the canvas, in the legend and in the tooltip. */
 export const lineStyles: Record<
-  'line' | 'incomplete' | 'previous',
+  'line' | 'incomplete' | 'previous' | 'component' | 'driver',
   Pick<Style, 'lineWidth' | 'dash' | 'opacity'>
 > = {
   line: { lineWidth: 2 },
   incomplete: { lineWidth: 2, dash: [4, 5] },
   previous: { lineWidth: 1, opacity: 0.6 },
+  component: { lineWidth: 1.5 },
+  driver: { lineWidth: 1.5, dash: [3, 4] },
 }
 export const TARGET_WIDTH = 2
 

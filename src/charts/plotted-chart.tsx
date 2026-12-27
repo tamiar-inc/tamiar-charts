@@ -1,4 +1,4 @@
-import { type ReactElement, type ReactNode, useMemo } from 'react'
+import { type ReactElement, type ReactNode, useMemo, useState } from 'react'
 import { joinSentences, type TableData, type TooltipContent } from '../core/describe.ts'
 import type { Active } from '../core/geometry.ts'
 import type { Issue } from '../core/issue.ts'
@@ -10,6 +10,7 @@ import type { ReferenceMark } from '../core/references.ts'
 import type { Shades } from '../core/shades.ts'
 import type { ChartText } from '../core/text.ts'
 import { Axes, type AxesProps } from '../parts/axes.tsx'
+import { type Card, Cards } from '../parts/cards.tsx'
 import { DataLabel } from '../parts/data-label.tsx'
 import { type ChartExtras, Frame } from '../parts/frame.tsx'
 import { Guard } from '../parts/guard.tsx'
@@ -27,7 +28,12 @@ export type SelectExtras<Selection> = ChartExtras & {
   onSelect?: ((selection: Selection) => void) | undefined
 }
 
-export type Context = { locale: string; text: ChartText; loading: boolean }
+export type Context = {
+  locale: string
+  text: ChartText
+  /** More of the spec may come. Data that was complete before and only loads again is not. */
+  loading: boolean
+}
 
 /** A spec made ready to be drawn at any size. */
 export type ChartModel<Selection> = {
@@ -58,6 +64,8 @@ export type Drawing = {
   marks: Mark[]
   axes?: AxesProps
   references?: ReferenceMark[]
+  /** Nodes that are elements instead of marks. */
+  cards?: Card[]
   labels?: DataLabelMark[]
   /** There is no room for names beside the marks, so the legend has to give them. */
   needsLegend?: boolean
@@ -118,8 +126,11 @@ function PlottedBody<Model extends ChartModel<Selection>, Selection>({
   text,
 }: PlottedProps<Model, Selection> & Omit<Context, 'loading'>): ReactElement {
   const loading = props.loading === true
-  const context = useMemo(() => ({ locale, text, loading }), [locale, text, loading])
   const spec = useSpec(props)
+  const [complete, setComplete] = useState<Props | null>(null)
+  if (!loading && complete !== spec) setComplete(spec)
+  const arriving = loading && complete !== spec
+  const context = useMemo(() => ({ locale, text, loading: arriving }), [locale, text, arriving])
   const { model, issues } = useMemo(() => kind.read(spec, context), [kind, spec, context])
   const [plotRef, size] = useSize()
   const drawing = useMemo(
@@ -166,6 +177,7 @@ function PlottedBody<Model extends ChartModel<Selection>, Selection>({
             emphasis={emphasis}
             label={joinSentences([title ?? '', type, model.summary])}
             text={text}
+            cards={drawing.cards && <Cards cards={drawing.cards} />}
             describe={model.describe}
             onSelect={onSelect && ((active) => onSelect(model.select(active)))}
           >

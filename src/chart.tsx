@@ -19,6 +19,12 @@ import { type CellExtras, HeatmapChart } from './charts/heatmap-chart.tsx'
 import { RetentionChart } from './charts/retention-chart.tsx'
 import { RetentionCurveChart } from './charts/retention-curve-chart.tsx'
 import { MapChart } from './charts/map-chart.tsx'
+import type { GraphSelection } from './charts/graph.tsx'
+import { GraphChart } from './charts/graph-chart.tsx'
+import { TreeChart } from './charts/tree-chart.tsx'
+import { JourneyChart } from './charts/journey-chart.tsx'
+import { PathChart } from './charts/path-chart.tsx'
+import type { SelectExtras } from './charts/plotted-chart.tsx'
 import type { Issue } from './core/issue.ts'
 import { type Props, readFrame } from './core/read.ts'
 import { type ChartExtras, Frame, type Problem } from './parts/frame.tsx'
@@ -31,6 +37,7 @@ type Extras = Record<
   'line' | 'area' | 'bar' | 'slope' | 'lifecycle' | 'stickiness' | 'retention' | 'retention-curve',
   SeriesExtras
 > &
+  Record<'path' | 'journey' | 'tree' | 'graph', SelectExtras<GraphSelection>> &
   Record<'pie' | 'donut' | 'proportion' | 'map' | 'funnel', PartExtras> & {
     number: ChartExtras
     scatter: PointExtras
@@ -62,6 +69,10 @@ const charts: { [Type in ChartType]: ComponentType<Extract<ChartProps, { type: T
   heatmap: HeatmapChart,
   retention: RetentionChart,
   'retention-curve': RetentionCurveChart,
+  path: PathChart,
+  journey: JourneyChart,
+  tree: TreeChart,
+  graph: GraphChart,
 }
 
 /** Draws any spec; each type is also a component of its own with the same props. */
