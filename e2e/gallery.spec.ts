@@ -41,7 +41,7 @@ for (const type of types) {
       page.on('pageerror', (error) => errors.push(error.message))
       for (const width of [320, 1200]) {
         await page.setViewportSize({ width, height: 900 })
-        await page.goto(`/?type=${type}&locale=${locale}`)
+        await page.goto(`?type=${type}&locale=${locale}`)
         await expect(page.locator('.tc').first()).toBeVisible()
         const content = type === 'table' ? '.tc-table' : '.tc-surface'
         await expect(page.locator(content).first()).toBeVisible()
@@ -57,7 +57,7 @@ const story = (page: Page, name: string) =>
 
 test('the tooltip stays inside a narrow window and leaves with the pointer', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 })
-  await page.goto('/?type=line')
+  await page.goto('?type=line')
   const plot = story(page, 'eight series').locator('.tc-surface')
   await plot.scrollIntoViewIfNeeded()
   const box = (await plot.boundingBox())!
@@ -74,7 +74,7 @@ test('the tooltip stays inside a narrow window and leaves with the pointer', asy
 })
 
 test('bars are found under the pointer', async ({ page }) => {
-  await page.goto('/?type=bar')
+  await page.goto('?type=bar')
   const card = story(page, 'stacked')
   await card.scrollIntoViewIfNeeded()
   const [april, tick] = await Promise.all(
@@ -88,7 +88,7 @@ test('bars are found under the pointer', async ({ page }) => {
 })
 
 test('one tab stop per plot, arrow keys read it', async ({ page }) => {
-  await page.goto('/?type=line')
+  await page.goto('?type=line')
   const card = story(page, 'two series')
   await card.locator('.tc-surface').focus()
   await page.keyboard.press('ArrowRight')
@@ -101,7 +101,7 @@ test('one tab stop per plot, arrow keys read it', async ({ page }) => {
 })
 
 test('the table shows the same data', async ({ page }) => {
-  await page.goto('/?type=bar')
+  await page.goto('?type=bar')
   const card = story(page, 'grouped')
   await card.getByRole('button', { name: 'Show as table' }).click()
   await expect(card.getByRole('row', { name: 'Mobile 2.1% 2.9%' })).toBeVisible()
@@ -110,9 +110,10 @@ test('the table shows the same data', async ({ page }) => {
 })
 
 for (const [format, { write }] of Object.entries(formats)) {
-  test(`a chart streamed as ${format} stands next to its text`, async ({ page }) => {
+  test(`a chart streamed as ${format} stands next to its text`, async ({ page }, { project }) => {
+    test.skip(format !== 'JSON' && project.name !== 'react', 'OpenUI is only for React')
     await page.setViewportSize({ width: 1200, height: 900 })
-    await page.goto('/?type=line')
+    await page.goto('?type=line')
     const { chart, streamed } = stories.line.find(({ name }) => name === 'streaming, late')!
     const text = write(chart)
     const card = story(page, `streaming, late (${format})`)
@@ -125,7 +126,7 @@ for (const [format, { write }] of Object.entries(formats)) {
     expect(source!.x).toBeGreaterThan(plot!.x + plot!.width)
     expect(source!.y).toBe(plot!.y)
 
-    await page.goto('/?type=line&play=1')
+    await page.goto('?type=line&play=1')
     const written = async () => (await card.locator('mark').textContent())!.length
     const before = await written()
     await expect.poll(written).not.toBe(before)
@@ -136,10 +137,37 @@ test.describe('touch', () => {
   test.use({ hasTouch: true })
 
   test('a tap opens the tooltip and a tap elsewhere closes it', async ({ page }) => {
-    await page.goto('/?type=line')
+    await page.goto('?type=line')
     await story(page, 'two series').locator('.tc-surface').tap()
     await expect(page.locator('.tc-tooltip')).toBeVisible()
     await page.locator('h2').first().tap()
     await expect(page.locator('.tc-tooltip')).toHaveCount(0)
   })
+})
+
+test('charts have the same pixels as those of React, in every type', async ({ page }, {
+  project,
+}) => {
+  test.skip(project.name === 'react', 'It is the one the others are compared with')
+  test.setTimeout(180_000)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  // As high as the longest page, because charts far off the screen are not painted.
+  await page.setViewportSize({ width: 1200, height: 7000 })
+  const shoot = async (address: string) => {
+    await page.goto(address)
+    await page.addStyleTag({
+      content: '[data-story$="(OpenUI Lang)"] { display: none !important }',
+    })
+    await expect(page.locator('.tc-surface, .tc-table').first()).toBeVisible()
+    // The borders of the map come later.
+    await page.waitForLoadState('networkidle')
+    return page.locator('main').screenshot()
+  }
+  for (const type of types) {
+    for (const scheme of ['light', 'dark']) {
+      const query = `?type=${type}&scheme=${scheme}`
+      const [own, expected] = [await shoot(query), await shoot(`/${query}`)]
+      expect(own.equals(expected), query).toBe(true)
+    }
+  }
 })

@@ -6,7 +6,7 @@ import { BLUE, middle, pixel } from './pixels.ts'
 import { readPrinted } from './printed.ts'
 
 const open = async (page: Page, spec: ChartSpec) => {
-  await page.goto(`/?spec=${encodeURIComponent(JSON.stringify(spec))}`)
+  await page.goto(`?spec=${encodeURIComponent(JSON.stringify(spec))}`)
   await expect(page.locator('canvas').first()).toBeAttached()
 }
 
@@ -105,7 +105,7 @@ test('hover and keyboard do not paint, in any type', async ({ page }) => {
   await countPaints(page)
   for (const type of Object.keys(stories)) {
     if (type === 'table') continue
-    await page.goto(`/?type=${type}`)
+    await page.goto(`?type=${type}`)
     const card = page.locator('section').first()
     await expect(card.locator('canvas').first()).toBeAttached()
     // The borders of the map come later.
@@ -127,7 +127,7 @@ test('hover and keyboard do not paint, in any type', async ({ page }) => {
 
 test('a graph wider than its chart scrolls to what the keyboard is at', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 })
-  await page.goto('/?type=tree')
+  await page.goto('?type=tree')
   const plot = page.locator('section').first().locator('.tc-surface')
   await plot.focus()
   await page.keyboard.press('End')
@@ -226,7 +226,7 @@ const isEmpty = (canvas: Locator) =>
   )
 
 test('a chart off the screen is painted when it comes near', async ({ page }) => {
-  await page.goto('/?type=line')
+  await page.goto('?type=line')
   const last = page.locator('canvas').last()
   await expect(page.locator('canvas').first()).toBeAttached()
   expect(await isEmpty(page.locator('canvas').first())).toBe(false)
@@ -236,7 +236,7 @@ test('a chart off the screen is painted when it comes near', async ({ page }) =>
 })
 
 test('printing paints every chart, in more detail', async ({ page }) => {
-  await page.goto('/?type=line')
+  await page.goto('?type=line')
   const last = page.locator('canvas').last()
   await expect(page.locator('canvas').first()).toBeAttached()
   await page.evaluate(() =>
@@ -386,7 +386,7 @@ for (const ratio of [1.25, 1.5]) {
 test('a chart that goes while it is updated leaves nothing', async ({ page }) => {
   const errors: string[] = []
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()))
-  await page.goto('/?type=line')
+  await page.goto('?type=line')
   const left = await page.evaluate(
     async (path) => {
       const { Chart, createChart } = (await import(path)) as typeof import('../src/index.ts')
