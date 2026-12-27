@@ -285,7 +285,7 @@ for (const [framework, app] of Object.entries(frameworks)) {
         const look = async (javaScriptEnabled: boolean) => {
           const page = await browser.newPage({ colorScheme: system, javaScriptEnabled })
           const errors: string[] = []
-          page.on('console', ({ text, type }) => type() !== 'log' && errors.push(text()))
+          page.on('console', (message) => message.type() !== 'log' && errors.push(message.text()))
           page.on('pageerror', (error) => errors.push(error.message))
           // Every color the key has in any frame.
           await page.addInitScript((key) => {
