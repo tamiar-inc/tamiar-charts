@@ -103,6 +103,29 @@ test('what is wrong is in the chart at once, and reported when the whole text is
   expect(content()).toContain('$48,000')
 })
 
+test('data that is nested without end is an error in its chart, and the others stay', async () => {
+  const [open, closed] = ['['.repeat(20_000), ']'.repeat(20_000)]
+  const names = Array.from({ length: 5000 }, (_, index) => `v${index} = [v${index + 1}]`)
+  const tooDeep = 'value is nested too deeply'
+  for (const [value, isStreaming, message] of [
+    [open, true, tooDeep],
+    [open, false, 'NumberChart(…) has no end'],
+    [`${open}${closed})`, true, tooDeep],
+    [`${open}${closed})`, false, tooDeep],
+    ['{a: '.repeat(20_000), true, tooDeep],
+    [`v0)\n${names.join('\n')}`, false, tooDeep],
+  ] as const) {
+    const fine = 'b = NumberChart("Fine", "number", 7)'
+    await show(
+      `root = Stack([b, a])\n${fine}\na = NumberChart("Deep", "number", ${value}`,
+      isStreaming,
+    )
+    expect(content()).toContain('Fine7')
+    expect(content()).toContain(message)
+    expect(errors).toHaveLength(isStreaming ? 0 : 1)
+  }
+})
+
 test('without its own renderer a chart says what it needs', async () => {
   const text = program('NumberChart("MRR", "currency:USD", 48,200)')
   await render(<Renderer library={library} response={text} />)

@@ -67,6 +67,9 @@ const textOf = (raw: string) =>
       code ? String.fromCharCode(Number.parseInt(code, 16)) : (escapes[sign] ?? sign),
     )
 
+/** More levels of values than any chart has, also when each has a name. */
+const DEEPEST = 20
+
 /** How to write what is not a finished value. */
 function adviceFor(raw: string): string {
   if (/^\w+\s*:/.test(raw)) return 'Write only the values, in the order of the signature.'
@@ -95,6 +98,7 @@ export function createReader(
 ): (call: ChartCall, at: number, until: Range, statement: Statement) => ProgramChart {
   /** How often something was left out because it has not ended. */
   let missing = 0
+  let depth = 0
 
   const rawOf = ({ from, to }: Pick<Range, 'from' | 'to'>) =>
     code.slice(tokens[from]!.start, tokens[to - 1]!.end)
@@ -177,6 +181,17 @@ export function createReader(
 
   /** What has ended of a value; undefined when it is nothing yet. */
   const read = (range: Range, path: string, names: string[], key = ''): unknown => {
+    if (depth === DEEPEST) {
+      const [prop = ''] = path.split(/[.[]/)
+      fail(prop, `${prop} is nested too deeply`, 'Use only the brackets that its type has.')
+    }
+    depth++
+    const value = readValue(range, path, names, key)
+    depth--
+    return value
+  }
+
+  const readValue = (range: Range, path: string, names: string[], key: string): unknown => {
     const { from, to, isEnded } = range
     if (!isEnded) missing++
     const raw = tokens[from]?.raw ?? ''
@@ -300,6 +315,7 @@ export function createReader(
   /** Reads the call at a token; it ends before `until` does. */
   return (call, at, until, statement) => {
     missing = 0
+    depth = 0
     const given: Record<string, unknown> = {}
     const chart = {
       call,
