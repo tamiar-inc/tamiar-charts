@@ -5,13 +5,20 @@ import {
   createXFormatter,
   type Formatter,
 } from '../core/format.ts'
+import { barSlots, inOrder } from '../core/layout.ts'
 import { type MatrixOptions, readMatrix } from '../core/read-matrix.ts'
 import { createShades, type Shades } from '../core/shades.ts'
 import { xTicks } from '../core/ticks.ts'
 import { resolveX, type XValue } from '../core/x.ts'
 import type { HeatmapSpec } from '../schema/specs.ts'
 import { cellsHeight, drawCells } from './cells.tsx'
-import { type ChartModel, type Kind, PlottedChart, type SelectExtras } from './plotted-chart.tsx'
+import {
+  type ChartModel,
+  GROWING_HEIGHT,
+  type Kind,
+  PlottedChart,
+  type SelectExtras,
+} from './plotted-chart.tsx'
 
 export type CellSelection = { x: XValue; y: XValue; value: number | null }
 export type CellExtras = SelectExtras<CellSelection>
@@ -24,8 +31,11 @@ type HeatmapModel = ChartModel<CellSelection> & {
   shades: Shades
 }
 
+const rowSlots = (y: XValue[]) => barSlots(inOrder(resolveX('heatmap', y)))
+
 export const heatmap: Kind<HeatmapModel, CellSelection> = {
   type: 'heatmap',
+  height: GROWING_HEIGHT,
   read(spec, { locale, text, loading }) {
     const { options, issues } = readMatrix(spec, loading)
     const { x, y, values } = options
@@ -57,7 +67,7 @@ export const heatmap: Kind<HeatmapModel, CellSelection> = {
       shades,
       frame: options.frame,
       empty: known.length === 0 && !(loading && x.length > 0 && y.length > 0),
-      height: cellsHeight(y.length),
+      height: cellsHeight(rowSlots(y).count),
       legend: [],
       scale: options.legend === false ? undefined : shades,
       showLegend: undefined,
@@ -94,15 +104,11 @@ export const heatmap: Kind<HeatmapModel, CellSelection> = {
 
   layout({ options, format, formatX, shades }, size, measure, { locale }) {
     const { x, y, values, xLabel, yLabel } = options
-    const resolved = resolveX('heatmap', x, options.xFormat)
-    // Columns stay as given, so only dates in order can be labeled by their periods.
-    const isAscending = resolved.at.every(
-      (at, index) => index === 0 || at > resolved.at[index - 1]!,
-    )
+    const resolved = inOrder(resolveX('heatmap', x, options.xFormat))
     return drawCells(
       {
-        rows: y.map(createLabelFormatter(y, locale)),
-        columns: x.length,
+        rows: { ...rowSlots(y), names: y.map(createLabelFormatter(y, locale)) },
+        columns: barSlots(resolved),
         cells: y.map((_, order) =>
           x.map((_, index) => {
             const value = values[order]?.[index] ?? null
@@ -114,7 +120,7 @@ export const heatmap: Kind<HeatmapModel, CellSelection> = {
         ticks: (along, slot, length) =>
           xTicks({
             x,
-            resolved: isAscending ? resolved : { ...resolved, kind: 'category' },
+            resolved,
             formatX,
             along,
             slot,

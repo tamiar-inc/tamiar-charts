@@ -3,7 +3,7 @@ import { assignColors, type Paletted } from './color.ts'
 import type { TableData, TooltipContent } from './describe.ts'
 import { createFormatter, type Formatter, formatShare } from './format.ts'
 import { colors } from './marks.ts'
-import type { PartsOptions } from './read-parts.ts'
+import type { Part, PartsOptions } from './read-parts.ts'
 import type { ChartText } from './text.ts'
 
 export type PartData = Paletted & {
@@ -38,7 +38,8 @@ export function createPartsModel(
   const isKnown = !!whole && (total !== null || !loading)
   const share = (value: number) => (isKnown ? formatShare(value, whole, locale) : null)
 
-  const own = options.parts.filter(({ other }) => !other).map(({ label }) => label)
+  const isOwn = ({ label, other }: Part) => !other || Object.hasOwn(options.colors, label)
+  const own = options.parts.filter(isOwn).map(({ label }) => label)
   const palette = new Map(
     assignColors(own, options.colors).map((paletted, index) => [own[index]!, paletted]),
   )

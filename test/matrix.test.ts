@@ -29,6 +29,35 @@ test('shades of close values far from zero start at the lowest, and the legend s
   expect(shades([0, 0]).looks[0]!.opacity).toBe(looks[0]!.opacity)
 })
 
+test('zero is neither a gain nor a loss where there are losses', () => {
+  const zero = 'var(--tc-c-other)'
+  expect(shades([-3, 0, 3]).looks.map(({ fill }) => fill === zero)).toEqual([false, true, false])
+  const { steps } = createShades([-20, -10], createFormatter('number', 'en-US'))
+  expect(steps.map(({ fill }) => fill)).toEqual([
+    ...Array.from({ length: 4 }, () => 'var(--tc-c2)'),
+    zero,
+  ])
+  expect(shades([0, 3]).looks[0]!.fill).toBe('var(--tc-c1)')
+})
+
+test('a missing day leaves its place, if the days ascend', () => {
+  const place = (x: string[], y = ['a']) => {
+    const values = y.map(() => x.map(() => 1))
+    const { drawing } = draw(heatmap, { x, y, values })
+    return { drawing, at: x.map((_, index) => drawing.anchor({ index, series: 0 })) }
+  }
+  const days = ['2026-01-01', '2026-01-02', '2026-01-04']
+  const { drawing, at } = place(days)
+  expect(at[2]!.x - at[1]!.x).toBeCloseTo(2 * (at[1]!.x - at[0]!.x))
+  expect(drawing.find((at[1]!.x + at[2]!.x) / 2, at[0]!.y)).toBeNull()
+  expect(drawing.find(at[2]!.x, at[2]!.y)).toEqual({ index: 2, series: 0 })
+  const back = place(days.toReversed()).at
+  expect(back[1]!.x - back[0]!.x).toBeCloseTo(back[2]!.x - back[1]!.x)
+  const rows = place(['a'], days).drawing
+  const down = [0, 1, 2].map((series) => rows.anchor({ index: 0, series }).y)
+  expect(down[2]! - down[1]!).toBeCloseTo(2 * (down[1]! - down[0]!))
+})
+
 test('a cell per value, nothing where there is none, and the pointer reads both', () => {
   const { model, drawing } = draw(heatmap, {
     x: ['a', 'b'],

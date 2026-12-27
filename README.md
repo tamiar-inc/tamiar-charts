@@ -79,19 +79,20 @@ Only for React, not part of the spec: `loading`, `error`, `locale`, `actions`, `
 
 - `null` is a gap, never 0. Totals that leave out missing values say so.
 - Bars, areas, slopes and running totals start at 0. A line whose values are close together far from 0 does not; its axis is then torn and a note says where it starts.
-- Missing dates leave a space between bars.
+- Missing dates leave a space between bars, boxes, and the columns and rows of a heatmap whose dates ascend.
 - With more points than pixels, the lowest and highest value of every pixel column are drawn. Tooltip and table have every value.
 - Lines are straight between points. After the eighth, series are gray.
 - What cannot be drawn truthfully, e.g. a negative part of a stacked area, is an error with the reason.
 - No line runs through a text: names of reference lines stand beside the plot or under the chart, and values on bars move past the lines.
-- Shades start at 0, or the legend says where. Bins of different width are as high as their count per width.
-- People do not get lost: a node of a path or journey cannot have fewer than its links bring or take.
+- Shades start at 0, or the legend says where. If some values are negative, 0 is gray. Countries without data are outlines. Bins of different width are as high as their count per width.
+- People do not get lost: a node of a path or journey cannot have fewer than its links bring or take. A step of a journey counts who did all steps before, as in a funnel.
+- Points without a `size` among others that have one are hollow.
 - Countries that are too small to see are points. What is not on the map is listed under it.
 - Graphs that are wider than the chart scroll.
 
 ## Loading and streaming
 
-With `loading`, a chart without data is a placeholder of the final height, and missing parts are not errors yet; what is wrong already is. What is given is drawn as it is, so a dashboard can keep its data on the page while it loads new data. A number is as high as its content: give it a `height` to keep room for a trend. `error` shows a message in place of the chart.
+With `loading`, a chart without data is a placeholder as high as its type is at least, and missing parts are not errors yet; what is wrong already is. Funnels, heatmaps, retention, journeys, trees, graphs and tables grow with their data unless they have a `height`. What is given is drawn as it is, so a dashboard can keep its data on the page while it loads new data. A number is as high as its content: give it a `height` to keep room for a trend. `error` shows a message in place of the chart.
 
 A server sends the title, legend and a summary, and a table for pages without scripts. The browser adds the plot.
 

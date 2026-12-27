@@ -1,6 +1,6 @@
 import type { AxesLayout } from '../core/axes.ts'
 import { moveMark } from '../core/geometry.ts'
-import type { DataLabelMark, Rect } from '../core/layout.ts'
+import type { DataLabelMark, Rect, Slots } from '../core/layout.ts'
 import type { Mark, Style } from '../core/marks.ts'
 import { type Measure, truncate } from '../core/measure.ts'
 import { LABEL_GAP, LINE_HEIGHT } from '../core/references.ts'
@@ -19,7 +19,7 @@ const TOP = 4
 const BOTTOM = 24
 
 /** Total height with a title and legend, for that many rows. */
-export const cellsHeight = (rows: number): number => Math.max(200, rows * ROW + 100)
+export const cellsHeight = (rows: number): number => rows * ROW + 100
 
 /** Cells in rows and columns, named at the left and below. */
 export function drawCells(
@@ -31,10 +31,8 @@ export function drawCells(
     yLabel = '',
     ticks,
   }: {
-    /** Names of the rows. */
-    rows: string[]
-    /** Number of columns. */
-    columns: number
+    rows: Slots & { names: string[] }
+    columns: Slots
     cells: Cell[][]
     xLabel: string | undefined
     yLabel: string | undefined
@@ -44,7 +42,7 @@ export function drawCells(
   { width, height }: { width: number; height: number },
   measure: Measure,
 ): Drawing {
-  const names = rows.map((name) => truncate(name, width * MAX_NAME, measure))
+  const names = rows.names.map((name) => truncate(name, width * MAX_NAME, measure))
   const left = Math.max(0, ...names.map(measure)) + LABEL_GAP
   const top = TOP + (yLabel ? LINE_HEIGHT + 4 : 0)
   const bottom = BOTTOM + (xLabel ? LINE_HEIGHT : 0)
@@ -54,12 +52,13 @@ export function drawCells(
     width: Math.max(1, width - left),
     height: Math.max(1, height - top - bottom),
   }
-  const slot = plot.width / Math.max(1, columns)
-  const row = plot.height / Math.max(1, rows.length)
-  const along = Array.from({ length: columns }, (_, index) => (index + 0.5) * slot)
+  const slot = plot.width / Math.max(1, columns.count)
+  const row = plot.height / Math.max(1, rows.count)
+  const along = columns.slots.map((place) => (place + 0.5) * slot)
+  const down = rows.slots.map((place) => (place + 0.5) * row)
   const boxAt = (index: number, order: number): Rect => ({
-    x: plot.x + index * slot,
-    y: plot.y + order * row,
+    x: plot.x + columns.slots[index]! * slot,
+    y: plot.y + rows.slots[order]! * row,
     // A hairline between neighbors, where there is something to spare.
     width: slot - (slot > 3 ? 1 : 0),
     height: row - (row > 3 ? 1 : 0),
@@ -85,7 +84,7 @@ export function drawCells(
       ? []
       : cells.flatMap((line, order) =>
           line.flatMap((cell, index) => {
-            const y = plot.y + (order + 0.5) * row + 4
+            const y = plot.y + down[order]! + 4
             return cell
               ? [{ x: plot.x + along[index]!, y, anchor: 'middle' as const, label: cell.label }]
               : []
@@ -99,14 +98,10 @@ export function drawCells(
     {
       plot,
       horizontal: false,
-      valueTicks: numberTicks(
-        rows.map((_, order) => (order + 0.5) * row),
-        names,
-        plot.height,
-        () => LINE_HEIGHT - 8,
-      ).map((tick, index, { length }) =>
-        // Names keep to the middle of their rows also at the edges.
-        shift(plot.y)(length === rows.length ? { ...tick, center: (index + 0.5) * row } : tick),
+      valueTicks: numberTicks(down, names, plot.height, () => LINE_HEIGHT - 8).map(
+        (tick, index, { length }) =>
+          // Names keep to the middle of their rows also at the edges.
+          shift(plot.y)(length === down.length ? { ...tick, center: down[index]! } : tick),
       ),
       topLabel: truncate(yLabel, width, measure),
       bottomLabel: truncate(xLabel, width, measure),
@@ -122,14 +117,13 @@ export function drawCells(
       ...(axes.bottomLabel === xLabel ? [] : [`${xLabel}.`]),
     ],
     find(x, y) {
-      const index = Math.floor((x - plot.x) / slot)
-      const series = Math.floor((y - plot.y) / row)
-      const isInside = index >= 0 && index < columns && series >= 0 && series < rows.length
-      return isInside ? { index, series } : null
+      const index = columns.slots.indexOf(Math.floor((x - plot.x) / slot))
+      const series = rows.slots.indexOf(Math.floor((y - plot.y) / row))
+      return index >= 0 && series >= 0 ? { index, series } : null
     },
     move: (active, key) =>
       moveMark(
-        rows.map(() => columns),
+        rows.slots.map(() => columns.slots.length),
         active,
         key,
       ),

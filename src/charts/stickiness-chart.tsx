@@ -11,7 +11,7 @@ import { presetKind, type SeriesExtras } from './series-kind.tsx'
 export type StickinessChartProps = Omit<StickinessSpec, 'type'> & SeriesExtras
 
 /** Bars over the number of active periods. */
-const stickiness = /* @__PURE__ */ presetKind({
+export const stickiness = /* @__PURE__ */ presetKind({
   type: 'stickiness',
   marksOf: barMarks,
   read(spec, { loading, text }) {
@@ -24,15 +24,14 @@ const stickiness = /* @__PURE__ */ presetKind({
     labelX: String,
     formatX: (count) => formatPeriods(Number(count), interval, locale),
   }),
-  describe(data, active, { locale, text, loading }) {
-    const content = describeMark(data, active, locale, text)
-    const { values } = data.series[active.series]!
-    const value = values[active.index] ?? null
-    if (value === null || loading) return content
-    // Everybody has one number of active periods, so the values add up to all people.
-    const share = { name: text.share, value: formatShare(value, sum(values), locale) }
-    return { ...content, rows: [...content.rows, share] }
-  },
+  describe: (data, active, { locale, text, loading }) =>
+    describeMark(data, active, locale, text, (order) => {
+      const { values } = data.series[order]!
+      // Everybody has one number of active periods, so the values add up to all people, but only
+      // if every one of them is known.
+      if (loading || values.includes(null)) return null
+      return text.shareOfAll(formatShare(values[active.index]!, sum(values), locale))
+    }),
 })
 
 export const StickinessChart = (props: StickinessChartProps): ReactElement => (

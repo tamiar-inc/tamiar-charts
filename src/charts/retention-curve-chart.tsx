@@ -53,19 +53,10 @@ export const retentionCurve = /* @__PURE__ */ presetKind<
   },
   select: ({ index, series }, { retention }) => selectPeople(retention, index, series),
   describe(data, active, context, { retention }) {
-    const { locale, text } = context
-    const { nameOf, people, valueAt } = describeCohorts(retention, context)
-    const content = describeMark(data, active, locale, text)
-    const cohorts = new Map(retention.cohorts.map((cohort) => [nameOf(cohort.name), cohort]))
-    return {
-      ...content,
-      rows: content.rows.map((row) => {
-        const cohort = cohorts.get(row.name)!
-        if (valueAt(cohort, active.index) === null) return row
-        const count = people(cohort, active.index)
-        return { ...row, change: row.change ? `${count}, ${row.change}` : count }
-      }),
-    }
+    const { people } = describeCohorts(retention, context)
+    return describeMark(data, active, context.locale, context.text, (order) =>
+      people(retention.cohorts[order]!, active.index),
+    )
   },
 })
 

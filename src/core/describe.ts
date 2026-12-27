@@ -5,7 +5,7 @@ import type { lineStyles } from './marks.ts'
 import type { SeriesData, SeriesModel } from './series.ts'
 import type { ChartText } from './text.ts'
 
-export type SwatchKind = keyof typeof lineStyles | 'point' | 'fill' | 'target'
+export type SwatchKind = keyof typeof lineStyles | 'point' | 'fill' | 'target' | 'empty'
 export type Swatch = { kind: SwatchKind; color: string; slot: number }
 
 export type TooltipRow = {
@@ -54,6 +54,8 @@ export function describeMark(
   active: Active,
   locale: string,
   text: ChartText,
+  /** More about the value of a series, before how it changed. */
+  detailOf: (order: number) => string | null = () => null,
 ): TooltipContent {
   const { index } = active
   const { full } = model.format
@@ -71,10 +73,12 @@ export function describeMark(
       active: order === active.series && model.series.length > 1,
     }
     if (value !== null && isIncomplete(series) && !unfinished) row.change = text.incomplete
-    if (previous === null) return [row]
-    if (value !== null && !isIncomplete(series)) {
+    if (previous !== null && value !== null && !isIncomplete(series)) {
       row.change = formatChange(value, previous, model.options.format, locale, text.points)
     }
+    const detail = value === null ? null : detailOf(order)
+    if (detail) row.change = [detail, row.change].filter(Boolean).join(', ')
+    if (previous === null) return [row]
     return [
       row,
       {

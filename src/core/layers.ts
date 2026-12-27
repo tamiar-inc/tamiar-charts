@@ -4,7 +4,7 @@ import { spread } from './spread.ts'
 export type Edge = readonly [from: number, to: number]
 
 /** The shortest way from a node to another along the edges, with both ends; null without one. */
-function findWay(start: number, end: number, next: number[][]): number[] | null {
+export function findWay(start: number, end: number, next: number[][]): number[] | null {
   const before = new Map([[start, start]])
   const open = [start]
   for (const node of open) {
@@ -20,6 +20,13 @@ function findWay(start: number, end: number, next: number[][]): number[] | null 
     }
   }
   return null
+}
+
+/** The nodes that each node leads to. */
+export function listNext(count: number, edges: readonly Edge[]): number[][] {
+  const next = Array.from({ length: count }, (): number[] => [])
+  for (const [from, to] of edges) next[from]!.push(to)
+  return next
 }
 
 /** The nodes of a circle, if there is one. */

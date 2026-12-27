@@ -40,7 +40,7 @@ export type ChartModel<Selection> = {
   frame: FrameOptions
   /** Nothing to draw yet or at all. */
   empty: boolean
-  /** Total height unless the spec has one. */
+  /** Total height that the data needs, unless the spec has one. */
   height?: number
   legend: LegendItem[]
   /** Default: when the drawing needs it. */
@@ -81,7 +81,7 @@ export type Drawing = {
 /** What makes a type: everything else is the same for all of them. */
 export type Kind<Model extends ChartModel<Selection>, Selection> = {
   type: ChartType
-  /** Total height before there is data to tell. */
+  /** The least total height by default, also without data, so that no chart shrinks. */
   height?: number
   read: (spec: Props, context: Context) => { model: Model; issues: Issue[] }
   layout: (
@@ -94,6 +94,8 @@ export type Kind<Model extends ChartModel<Selection>, Selection> = {
 
 const LABEL_SIZE = 11
 export const DEFAULT_HEIGHT = 320
+/** For types that are as high as they have rows, with room for a few. */
+export const GROWING_HEIGHT = 240
 
 type PlottedProps<Model extends ChartModel<Selection>, Selection> = {
   /** Has to be the same object as long as it does the same. */
@@ -132,6 +134,10 @@ function PlottedBody<Model extends ChartModel<Selection>, Selection>({
   const arriving = loading && complete !== spec
   const context = useMemo(() => ({ locale, text, loading: arriving }), [locale, text, arriving])
   const { model, issues } = useMemo(() => kind.read(spec, context), [kind, spec, context])
+  const needed = Math.max(kind.height ?? DEFAULT_HEIGHT, model.height ?? 0)
+  // Half a graph can need more than the whole. The page should not move when the rest arrives.
+  const [tallest, setTallest] = useState(0)
+  if (arriving && needed > tallest) setTallest(needed)
   const [plotRef, size] = useSize()
   const drawing = useMemo(
     () =>
@@ -155,7 +161,7 @@ function PlottedBody<Model extends ChartModel<Selection>, Selection>({
       loading={loading}
       problem={issues.length > 0 ? { message: text.error, fixes: issues } : null}
       empty={model.empty}
-      defaultHeight={model.height ?? kind.height ?? DEFAULT_HEIGHT}
+      defaultHeight={Math.max(needed, tallest)}
       legend={
         (hasKeys || model.scale) && (
           <div className="tc-keys">

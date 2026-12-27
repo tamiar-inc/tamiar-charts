@@ -50,8 +50,14 @@ export const mapKind = (world: World | null): Kind<MapModel, PartSelection> => (
       shades,
       frame: options.frame,
       empty: all.length === 0,
-      legend: [],
-      showLegend: undefined,
+      legend: [
+        {
+          name: text.noData,
+          swatch: { kind: 'empty', color: colors.axis, slot: 1 },
+          passive: true,
+        },
+      ],
+      showLegend: options.legend ?? regions.length > 0,
       scale: options.legend === false || regions.length === 0 ? undefined : shades,
       notes: missing.length > 0 ? [text.notOnMap(missing.map(print).join(', '))] : [],
       summary: listValues(
@@ -105,10 +111,11 @@ export const mapKind = (world: World | null): Kind<MapModel, PartSelection> => (
       x: left,
       y: top,
       scale,
-      stroke: colors.background,
       lineWidth: 0.5,
       ...style,
     })
+    // An outline is no shade of anything.
+    const unknown = { fill: colors.background, stroke: colors.axis }
     const placeOf = ({ label }: Region) => {
       const { x, y, path, extent } = countries.get(label)!
       const isSmall = extent * scale < 2 * POINT
@@ -118,15 +125,19 @@ export const mapKind = (world: World | null): Kind<MapModel, PartSelection> => (
       const { path, x, y } = placeOf(region)
       return path ? [] : [{ index, x, y, value: region.value }]
     })
+    const outlines = [...countries].flatMap(([code, { path }]) =>
+      path ? [{ path, region: values.get(code) }] : [],
+    )
     return {
       ...nothing,
       marks: [
-        ...rest.map((path) => land(path, { fill: colors.rule })),
-        ...[...countries].flatMap(([code, { path }]): Mark[] => {
-          if (!path) return []
-          const region = values.get(code)
-          return [land(path, region ? shades.of(region.value) : { fill: colors.rule })]
-        }),
+        ...rest.map((path) => land(path, unknown)),
+        ...outlines.filter(({ region }) => !region).map(({ path }) => land(path, unknown)),
+        ...outlines.flatMap(({ path, region }) =>
+          region
+            ? [land(path, shades.of(region.value)), land(path, { stroke: colors.background })]
+            : [],
+        ),
         ...small.flatMap(({ x, y, value }): Mark[] => {
           const point = { kind: 'path' as const, path: symbolPath(1), x, y, scale: POINT / 4 }
           const { fill, opacity } = shades.of(value)

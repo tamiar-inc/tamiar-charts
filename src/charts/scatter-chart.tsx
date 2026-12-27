@@ -4,7 +4,7 @@ import { layoutAxes } from '../core/axes.ts'
 import { assignColors, type Paletted } from '../core/color.ts'
 import { createFormatter, createXFormatter, type Formatter } from '../core/format.ts'
 import { type Active, moveMark } from '../core/geometry.ts'
-import { colors, type Mark, symbolPath } from '../core/marks.ts'
+import { colors, type Mark, type Style, symbolPath } from '../core/marks.ts'
 import { type Point, type PointsOptions, readPoints } from '../core/read-points.ts'
 import { createValueScale } from '../core/scale.ts'
 import { thinCloud } from '../core/thin.ts'
@@ -36,6 +36,8 @@ type PointsModel = ChartModel<PointSelection> & {
 /** Radius of the symbols, and of the largest point where the size says something. */
 const SYMBOL = 4
 const LARGEST = 18
+/** A size close to 0 is still there. */
+const SMALLEST = 2.5
 /** How far from a point the pointer finds it. */
 const REACH = 24
 /** More points than this are smaller and let each other show through. */
@@ -67,6 +69,7 @@ export const scatter: Kind<PointsModel, PointSelection> = {
       locale,
     )
     const sizeOf = ({ size }: Point) => (size === null ? '–' : sizes.full(size))
+    const isHollow = largest !== null && all.some(({ size }) => size === null)
     const isLabeled = all.some(({ label }) => label)
     const model: PointsModel = {
       options,
@@ -81,7 +84,10 @@ export const scatter: Kind<PointsModel, PointSelection> = {
         swatch: { kind: 'point', color, slot },
       })),
       showLegend: options.legend ?? series.length > (frame.title ? 1 : 0),
-      notes: largest === null ? [] : [text.areaMeans(sizeLabel)],
+      notes: [
+        ...(largest === null ? [] : [text.areaMeans(sizeLabel)]),
+        ...(isHollow ? [text.hollowMeans(sizeLabel)] : []),
+      ],
       summary: series
         .slice(0, 5)
         .map(({ name, points }) => {
@@ -118,7 +124,14 @@ export const scatter: Kind<PointsModel, PointSelection> = {
             { swatch: { kind: 'point', color, slot }, name, value: '' },
             { name: xLabel, value: formatX(point.x) },
             { name: yLabel, value: format.full(point.y) },
-            ...(point.size === null ? [] : [{ name: sizeLabel, value: sizeOf(point) }]),
+            ...(largest === null
+              ? []
+              : [
+                  {
+                    name: sizeLabel,
+                    value: point.size === null ? text.noData : sizeOf(point),
+                  },
+                ]),
           ],
         }
       },
@@ -182,27 +195,38 @@ export const scatter: Kind<PointsModel, PointSelection> = {
       y: item.points.map((point) => axes.value(point.y)),
       radius: item.points.map(({ size }) => {
         if (largest === null) return many ? SYMBOL * 0.7 : SYMBOL
-        // The area says how large; what has no size is as small as nothing.
-        return Math.max(1, LARGEST * Math.sqrt((size ?? 0) / (largest || 1)))
+        if (size === null) return SYMBOL
+        return Math.max(SMALLEST, LARGEST * Math.sqrt(size / (largest || 1)))
       }),
     }))
-    const marks = placed.map((item): Mark => {
-      const order =
-        many && largest === null ? thinCloud(item.x, item.y) : item.radius.map((_, index) => index)
-      // Small points lie on top of large ones.
-      if (largest !== null) order.sort((a, b) => item.radius[b]! - item.radius[a]!)
-      return {
+    const marks = placed.flatMap((item): Mark[] => {
+      const draw = (indexes: number[], style: Style): Mark => ({
         kind: 'points',
         path: symbolPath(item.slot),
-        x: order.map((index) => item.x[index]!),
-        y: order.map((index) => item.y[index]!),
-        scale: order.map((index) => item.radius[index]! / SYMBOL),
-        fill: item.color,
+        x: indexes.map((index) => item.x[index]!),
+        y: indexes.map((index) => item.y[index]!),
+        scale: indexes.map((index) => item.radius[index]! / SYMBOL),
         series: item.name,
-        ...(largest !== null || many
-          ? { opacity: 0.6 }
-          : { stroke: colors.background, lineWidth: 1 }),
+        ...style,
+      })
+      const all = item.radius.map((_, index) => index)
+      const edge = { stroke: colors.background, lineWidth: 1 }
+      if (largest === null) {
+        const look = { fill: item.color, ...(many ? { opacity: 0.6 } : edge) }
+        return [draw(many ? thinCloud(item.x, item.y) : all, look)]
       }
+      const isSized = (index: number) => item.points[index]!.size !== null
+      return [
+        // Small points lie on top of large ones.
+        draw(
+          all.filter(isSized).sort((a, b) => item.radius[b]! - item.radius[a]!),
+          { fill: item.color, opacity: 0.6 },
+        ),
+        draw(
+          all.filter((index) => !isSized(index)),
+          { fill: colors.background, stroke: item.color, lineWidth: 1.5 },
+        ),
+      ]
     })
 
     const at = ({ series, index }: Active) => {

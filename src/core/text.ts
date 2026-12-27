@@ -55,10 +55,14 @@ export type ChartText = {
   next: string
   stopped: string
   shareOf: (share: string, whole: string) => string
+  /** Of all people in a series. */
+  shareOfAll: (share: string) => string
   size: string
   /** For a number of points, by series. */
   pointCount: (count: string) => string
   areaMeans: (name: string) => string
+  /** For points that do not say how large they are. */
+  hollowMeans: (name: string) => string
   count: string
   mean: string
   quantiles: Record<'min' | 'q1' | 'median' | 'q3' | 'max', string>
@@ -71,6 +75,7 @@ export type ChartText = {
   axisEnd: (value: string) => string
   partial: (name: string, count: number, expected: number) => string
   missingInTotal: string
+  missingInBars: string
   /** One sentence per series for screen readers. */
   summary: (series: {
     name: string
@@ -157,9 +162,11 @@ export const defaultText: ChartText = {
   next: 'Next',
   stopped: 'Stopped here',
   shareOf: (share, whole) => `${share} of ${whole}`,
+  shareOfAll: (share) => `${share} of all`,
   size: 'Size',
   pointCount: (count) => `${count} points`,
   areaMeans: (name) => `The area of a point is its ${name}.`,
+  hollowMeans: (name) => `Of hollow points, the ${name} is not known.`,
   count: 'Count',
   mean: 'Mean',
   quantiles: {
@@ -176,6 +183,7 @@ export const defaultText: ChartText = {
   axisEnd: (value) => `The axis ends at ${value}, not at 0.`,
   partial: (name, count, expected) => `${name} has ${count} of ${expected} values.`,
   missingInTotal: 'Totals leave out missing values.',
+  missingInBars: 'The bars leave out missing values.',
   summary: ({ name, first, last, low, high }) =>
     `${name}: from ${first} to ${last}, low ${low}, high ${high}.`,
 }

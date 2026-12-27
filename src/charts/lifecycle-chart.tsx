@@ -8,7 +8,7 @@ import { presetKind, type SeriesExtras } from './series-kind.tsx'
 export type LifecycleChartProps = Omit<LifecycleSpec, 'type'> & SeriesExtras
 
 /** Stacked bars, with the people who left below the axis. */
-const lifecycle = /* @__PURE__ */ presetKind({
+export const lifecycle = /* @__PURE__ */ presetKind({
   type: 'lifecycle',
   marksOf: barMarks,
   read(spec, { loading, text }) {
@@ -19,8 +19,12 @@ const lifecycle = /* @__PURE__ */ presetKind({
     }))
     return { options: { ...options, series }, issues }
   },
-  // Who is active and who left are two numbers.
-  adapt: (data) => ({ ...data, totals: null, notes: [] }),
+  // Who is active and who left are two numbers, so there is no total to leave a value out of.
+  adapt: (data, _options, { text }) => ({
+    ...data,
+    totals: null,
+    notes: data.notes.map((note) => (note === text.missingInTotal ? text.missingInBars : note)),
+  }),
 })
 
 export const LifecycleChart = (props: LifecycleChartProps): ReactElement => (

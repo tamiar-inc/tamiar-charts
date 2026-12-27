@@ -15,7 +15,13 @@ import {
 import { ribbonPath } from '../core/route.ts'
 import type { Card } from '../parts/cards.tsx'
 import { type GraphSelection, NODES, readGraphDrawing, selectFrom, type Wire } from './graph.tsx'
-import { type ChartModel, DEFAULT_HEIGHT, type Drawing, type Kind } from './plotted-chart.tsx'
+import {
+  type ChartModel,
+  DEFAULT_HEIGHT,
+  GROWING_HEIGHT,
+  type Drawing,
+  type Kind,
+} from './plotted-chart.tsx'
 
 /** A node with as many people as given, or else as the links bring or take. */
 type Stop = Omit<FlowNode, 'value' | 'stopped'> & {
@@ -64,6 +70,7 @@ const OTHER = 'var(--tc-c-other)'
 /** People who move from node to node; links and stops are as wide as they are many. */
 export const flowKind = (type: 'path' | 'journey'): FlowKind => ({
   type,
+  height: looks[type].card ? GROWING_HEIGHT : DEFAULT_HEIGHT,
   read(spec, { locale, text, loading }) {
     const { options: given, issues } = readFlow(spec, loading)
     const options = loading ? { ...given, ...linkedOnly(given.nodes, given.links) } : given
@@ -101,7 +108,7 @@ export const flowKind = (type: 'path' | 'journey'): FlowKind => ({
       conversion,
       frame: options.frame,
       empty: nodes.length === 0,
-      height: Math.max(card ? 200 : DEFAULT_HEIGHT, needed),
+      height: needed,
       legend: hasStops
         ? [{ name: text.stopped, swatch: { kind: 'fill', color: OTHER, slot: 1 }, passive: true }]
         : [],

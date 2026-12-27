@@ -43,7 +43,8 @@ export const histogram: Kind<BinsModel, Bin> = {
     // Not what edges like 0.1 are off by.
     const isEven = wide - narrow <= wide * 1e-6
     const all = sum(bins, ({ count }) => count)
-    const share = (count: number) => (all > 0 ? formatShare(count, all, locale) : '–')
+    // Of a sum that still grows, no share is known yet.
+    const share = (count: number) => (all > 0 && !loading ? formatShare(count, all, locale) : '–')
     const range = ({ from, to }: Bin) => `${formatX(from)} – ${formatX(to)}`
     const model: BinsModel = {
       options,

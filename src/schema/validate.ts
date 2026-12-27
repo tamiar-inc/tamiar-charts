@@ -70,10 +70,41 @@ function checkExact(spec: ChartSpec, options: object): Issue[] {
     case 'lifecycle':
     case 'stickiness':
       return checkSeries(spec, options as SeriesOptions)
+    case 'pie':
+    case 'donut':
+    case 'proportion':
+      return knownNames(
+        spec.colors,
+        spec.parts.map(({ label }) => label),
+      )
+    case 'scatter':
+      return knownNames(spec.colors, namesOf(spec.series))
+    case 'box':
+      return [
+        ...oddDates(
+          spec.boxes.map(({ label }) => label),
+          (index) => `boxes[${index}].label`,
+        ),
+        ...notTooMany('incomplete', spec.incomplete, spec.boxes.length, 'boxes'),
+      ]
+    case 'retention':
+    case 'retention-curve':
+      return [
+        ...('colors' in spec ? knownNames(spec.colors, namesOf(spec.series)) : []),
+        ...spec.series.flatMap(({ values, incomplete }, index) =>
+          notTooMany(
+            `series[${index}].incomplete`,
+            incomplete,
+            values.filter((value) => value !== null).length,
+            `series[${index}].values`,
+          ),
+        ),
+      ]
     case 'heatmap':
       return [
         ...sameLength('values', spec.values, spec.y.length, 'y'),
         ...spec.values.flatMap((row, index) => sameLength(`values[${index}]`, row, spec.x.length)),
+        ...oddDates(spec.x),
       ]
     case 'table':
       return spec.rows.flatMap((row, index) =>
@@ -87,42 +118,53 @@ function checkExact(spec: ChartSpec, options: object): Issue[] {
 type SeriesSpec = Extract<ChartSpec, { x: unknown[]; series: { values: unknown[] }[] }>
 
 function checkSeries(spec: SeriesSpec, options: SeriesOptions): Issue[] {
-  const names = options.series.map((item) => item.name)
   const items: { values: unknown[]; previous?: unknown[] }[] = spec.series
   return [
     ...items.flatMap(({ values, previous }, index) => [
       ...sameLength(`series[${index}].values`, values, spec.x.length),
       ...sameLength(`series[${index}].previous`, previous, spec.x.length),
     ]),
-    ...oddDates(options),
-    ...Object.keys('colors' in spec && spec.colors ? spec.colors : {})
-      .filter((name) => !names.includes(name))
-      .map((name) => ({
-        path: `colors.${name}`,
-        message: `No series is named "${name}"`,
-        fix: `Use one of ${names.map((other) => `"${other}"`).join(', ')}, or remove it.`,
-      })),
-    ...(options.incomplete > spec.x.length
-      ? [
-          {
-            path: 'incomplete',
-            message: `incomplete is ${options.incomplete} but x has ${spec.x.length} values`,
-            fix: 'Use how many of the last x have not ended yet.',
-          },
-        ]
-      : []),
+    ...oddDates(options.x),
+    ...('colors' in spec ? knownNames(spec.colors, namesOf(options.series)) : []),
+    ...notTooMany('incomplete', options.incomplete, spec.x.length, 'x'),
+  ]
+}
+
+const namesOf = (series: { name: string }[]) => series.map(({ name }) => name)
+
+function knownNames(colors: object = {}, names: string[]): Issue[] {
+  return Object.keys(colors)
+    .filter((name) => !names.includes(name))
+    .map((name) => ({
+      path: `colors.${name}`,
+      message: `Nothing is named "${name}"`,
+      fix: `Use one of ${names.map((other) => `"${other}"`).join(', ')}, or remove it.`,
+    }))
+}
+
+function notTooMany(path: string, incomplete = 0, count: number, of: string): Issue[] {
+  if (incomplete <= count) return []
+  return [
+    {
+      path,
+      message: `${path} is ${incomplete} but ${of} has ${count} values`,
+      fix: `Use how many of the last ${of === 'x' || of === 'boxes' ? of : 'values'} have not ended yet.`,
+    },
   ]
 }
 
 /** One wrong date would turn a time axis into categories. */
-function oddDates({ x }: SeriesOptions): Issue[] {
+function oddDates(
+  x: readonly unknown[],
+  pathAt = (index: number): string => `x[${index}]`,
+): Issue[] {
   const odd = x.flatMap((value, index) =>
     typeof value === 'string' && parseDate(value) ? [] : [index],
   )
   if (odd.length === 0 || odd.length >= x.length / 2) return []
   return odd.map((index) => ({
-    path: `x[${index}]`,
-    message: `x[${index}] is ${JSON.stringify(x[index])}, which is not a date like the others`,
+    path: pathAt(index),
+    message: `${pathAt(index)} is ${JSON.stringify(x[index])}, which is not a date like the others`,
     fix: 'Use an ISO date such as 2026-01-31.',
   }))
 }

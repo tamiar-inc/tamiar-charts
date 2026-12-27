@@ -341,6 +341,30 @@ test('the provider sets language and words', async () => {
   expect(texts('.tc-state')).toEqual(['Keine Daten'])
 })
 
+test('no chart is lower with data than without, or lower with an error', async () => {
+  const height = () => parseInt(container.querySelector('figure')!.style.minHeight)
+  for (const list of Object.values(stories)) {
+    const { chart } = list[0]!
+    if (chart.type === 'number' || chart.height) continue
+    const json = JSON.stringify(chart)
+    const { type } = chart
+    await render(<Chart {...({ type } as ChartProps)} loading />)
+    let before = height()
+    const least = before
+    expect(least, type).toBeGreaterThan(100)
+    for (const share of [0.3, 0.6, 0.9, 1]) {
+      const partial = parsePartialJson(json.slice(0, json.length * share)) as ChartProps
+      await render(
+        <Chart {...(share < 1 ? trimPartialSpec(partial) : chart)} loading={share < 1} />,
+      )
+      expect(height(), type).toBeGreaterThanOrEqual(before)
+      before = height()
+    }
+    await render(<Chart {...chart} error="No" />)
+    expect(height(), type).toBe(least)
+  }
+})
+
 test('a table prints numbers, dates and gaps, and aligns by what a column has', async () => {
   await render(
     <TableChart

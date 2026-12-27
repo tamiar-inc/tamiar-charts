@@ -27,7 +27,7 @@ export function readBoxes(props: Props, loading = false): Read<BoxOptions> {
   const read = createReader(props, loading)
   const { report, reportMissing } = read
   const labels = new Set<string>()
-  const boxes = read
+  const given = read
     .items(props.boxes, 'boxes', '{label, min, q1, median, q3, max}')
     .flatMap((found): Box[] => {
       const { item, path } = found
@@ -54,10 +54,13 @@ export function readBoxes(props: Props, loading = false): Read<BoxOptions> {
       return [box]
     })
 
-  const resolved = resolveX(
-    'box',
-    boxes.map(({ label }) => label),
-  )
+  // Dates are put in order, as in the series charts.
+  const labelsOf = (list: Box[]) => list.map(({ label }) => label)
+  const { kind, at } = resolveX('box', labelsOf(given))
+  const order = given.map((_, index) => index)
+  if (kind === 'time') order.sort((a, b) => at[a]! - at[b]!)
+  const boxes = order.map((index) => given[index]!)
+  const resolved = resolveX('box', labelsOf(boxes))
   const options: BoxOptions = {
     frame: read.frame(),
     format: read.format('format') ?? 'number',

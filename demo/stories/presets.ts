@@ -28,6 +28,19 @@ export const lifecycle: Story[] = [
       references: [{ label: 'Forecast', value: -4_000_000_000 }],
     },
   },
+  {
+    name: 'missing value',
+    chart: {
+      type: 'lifecycle',
+      title: 'Monthly active people',
+      x: ['2026-01', '2026-02', '2026-03', '2026-04'],
+      series: [
+        { name: 'new', values: [30, null, 30, 30] },
+        { name: 'returning', values: [50, 50, 50, 50] },
+        { name: 'dormant', values: [5, 5, null, 5] },
+      ],
+    },
+  },
   ...states(lifecycleSpec, ['x', 'series'], {
     series: [{ name: 'churned', values: [-20] }],
   }),

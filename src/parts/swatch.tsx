@@ -21,6 +21,9 @@ export function Swatch({ kind, color, slot }: SwatchData): ReactElement {
         <path d={symbolPath(slot)} fill={color} transform="scale(0.85)" />
       )}
       {kind === 'fill' && <rect x="-5" y="-5" width="10" height="10" rx="2" fill={color} />}
+      {kind === 'empty' && (
+        <rect x="-4.5" y="-4.5" width="9" height="9" rx="2" fill="none" stroke={color} />
+      )}
       {kind === 'target' && <path d="M-6 0H6" stroke={colors.text} strokeWidth={TARGET_WIDTH} />}
     </svg>
   )

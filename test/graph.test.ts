@@ -13,7 +13,7 @@ import {
 import { routeAt } from '../src/core/route.ts'
 import { spread } from '../src/core/spread.ts'
 import { validate } from '../src/schema/index.ts'
-import { context, draw, only } from './draw.ts'
+import { context, draw, measure, only } from './draw.ts'
 
 test('a node comes after everything that leads to it', () => {
   const edges: Edge[] = [
@@ -235,6 +235,36 @@ test('a place on a curve is found from its x', () => {
   expect(routeAt(route, 201)).toBeNull()
 })
 
+test('links that run back or cross all have their label, and none lies on another', () => {
+  const back = [
+    ['a', 'b'],
+    ['b', 'a'],
+  ]
+  const crossing = [
+    ['a', 'c'],
+    ['a', 'd'],
+    ['b', 'c'],
+    ['b', 'd'],
+  ]
+  for (const pairs of [back, crossing]) {
+    const { labels = [] } = draw(
+      metricKind('graph'),
+      {
+        nodes: [...new Set(pairs.flat())].toSorted().map((id) => ({ id })),
+        links: pairs.map(([source, target]) => ({ source, target, kind: 'driver', label: '+0.5' })),
+      },
+      568,
+    ).drawing
+    expect(labels).toHaveLength(pairs.length)
+    labels.forEach(({ x, y }, index) => {
+      for (const other of labels.slice(index + 1)) {
+        const apart = Math.abs(x - other.x) > measure('+0.5') || Math.abs(y - other.y) > 14 - 1e-6
+        expect(apart).toBe(true)
+      }
+    })
+  }
+})
+
 test.each<[string, object, string, RegExp]>([
   [
     'a link to nobody',
@@ -266,6 +296,53 @@ test.each<[string, object, string, RegExp]>([
     { type: 'journey', nodes: [{ id: 'a', step: 2 }], links: [] },
     'nodes[0].step',
     /1, 2, 3/,
+  ],
+  [
+    'a step with more people than the one before',
+    {
+      type: 'journey',
+      nodes: [
+        { id: 'visit', value: 100, step: 1 },
+        { id: 'cart', value: 300, step: 2 },
+      ],
+      links: [{ source: 'visit', target: 'cart', value: 80 }],
+    },
+    'nodes[1].value',
+    /path chart/,
+  ],
+  [
+    'a way to a step past the one before',
+    {
+      type: 'journey',
+      nodes: [
+        { id: 'visit', value: 100, step: 1 },
+        { id: 'direct', value: 10 },
+        { id: 'cart', value: 90, step: 2 },
+      ],
+      links: [
+        { source: 'visit', target: 'cart', value: 80 },
+        { source: 'direct', target: 'cart', value: 10 },
+      ],
+    },
+    'links',
+    /every way to it has to pass "visit"/,
+  ],
+  [
+    'a way back to an earlier step',
+    {
+      type: 'journey',
+      nodes: [
+        { id: 'first', value: 100, step: 1 },
+        { id: 'between' },
+        { id: 'second', value: 80, step: 2 },
+      ],
+      links: [
+        { source: 'second', target: 'between', value: 80 },
+        { source: 'between', target: 'first', value: 80 },
+      ],
+    },
+    'links',
+    /order in which/,
   ],
   [
     'two nodes with one id',

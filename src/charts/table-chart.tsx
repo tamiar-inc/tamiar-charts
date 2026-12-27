@@ -12,10 +12,13 @@ import type { Context } from './plotted-chart.tsx'
 
 export type TableChartProps = Omit<TableSpec, 'type'> & ChartExtras
 
+/** The least total height, also without data, so that no table shrinks. */
+const HEIGHT = 108
+
 export function TableChart(props: TableChartProps): ReactElement {
   const config = useChartConfig(props.locale)
   return (
-    <Guard type="table" props={props} text={config.text}>
+    <Guard type="table" props={props} text={config.text} defaultHeight={HEIGHT}>
       <TableBody props={props} {...config} />
     </Guard>
   )
@@ -60,6 +63,7 @@ function TableBody({
       loading={loading}
       problem={issues.length > 0 ? { message: text.error, fixes: issues } : null}
       empty={options.rows.length === 0 || options.columns.length === 0}
+      defaultHeight={HEIGHT}
       table={null}
       actions={props.actions}
       className={props.className}

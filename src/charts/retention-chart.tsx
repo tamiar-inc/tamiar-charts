@@ -1,12 +1,14 @@
 import type { ReactElement } from 'react'
 import { createFormatter, createLabelFormatter } from '../core/format.ts'
+import { barSlots, inOrder } from '../core/layout.ts'
 import { colors } from '../core/marks.ts'
 import { readRetention, type RetentionOptions } from '../core/read-retention.ts'
 import { createShades, type Shades } from '../core/shades.ts'
 import { categoryTicks } from '../core/ticks.ts'
+import { resolveX } from '../core/x.ts'
 import type { RetentionSpec } from '../schema/specs.ts'
 import { type Cell, cellsHeight, drawCells, MAX_NAME } from './cells.tsx'
-import { type ChartModel, type Kind, PlottedChart } from './plotted-chart.tsx'
+import { type ChartModel, GROWING_HEIGHT, type Kind, PlottedChart } from './plotted-chart.tsx'
 import { describeCohorts, selectPeople } from './retention.ts'
 import type { Selection, SeriesExtras } from './series-kind.tsx'
 
@@ -18,9 +20,21 @@ type RetentionModel = ChartModel<Selection> & {
   shades: Shades
 }
 
+/** A period in which nobody is said to have started leaves its row empty. */
+const cohortSlots = ({ cohorts }: RetentionOptions) =>
+  barSlots(
+    inOrder(
+      resolveX(
+        'retention',
+        cohorts.map(({ name }) => name),
+      ),
+    ),
+  )
+
 /** A row per cohort, a column per period. */
 export const retention: Kind<RetentionModel, Selection> = {
   type: 'retention',
+  height: GROWING_HEIGHT,
   read(spec, context) {
     const { locale, text, loading } = context
     const { options, issues } = readRetention(spec, loading)
@@ -42,7 +56,7 @@ export const retention: Kind<RetentionModel, Selection> = {
       empty:
         !options.cohorts.some(({ values }) => values.some((value) => value !== null)) &&
         !(loading && x.length > 0 && options.cohorts.length > 0),
-      height: cellsHeight(options.cohorts.length),
+      height: cellsHeight(cohortSlots(options).count),
       legend: isUnfinished
         ? [
             {
@@ -103,8 +117,8 @@ export const retention: Kind<RetentionModel, Selection> = {
     const isRoomy = sized.every((name) => measure(name) <= size.width * MAX_NAME)
     return drawCells(
       {
-        rows: isRoomy ? sized : names,
-        columns: x.length,
+        rows: { ...cohortSlots(options), names: isRoomy ? sized : names },
+        columns: { slots: x.map((_, index) => index), count: x.length },
         cells: options.cohorts.map((_, order) => x.map((_, index) => cellAt(order, index))),
         xLabel: options.xLabel ?? text.periodsAfter[interval],
         yLabel: options.yLabel ?? (isRoomy ? `${text.cohort} · ${text.people}` : text.cohort),

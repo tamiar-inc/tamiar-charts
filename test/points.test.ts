@@ -33,6 +33,22 @@ test('the area of a point is true to its size, and small ones lie on top', () =>
   expect(mark!.scale).toEqual(mark!.scale.toSorted((a, b) => b - a))
 })
 
+test('a point without a size is hollow, and not one of size 0', () => {
+  const some = [...points, { x: 40, y: 2 }]
+  const { model, drawing } = draw(scatter, { series: [{ name: 's', points: some }] })
+  const [sized, hollow] = only(drawing.marks, 'points')
+  expect([sized!.x.length, hollow!.x.length]).toEqual([3, 1])
+  expect(hollow).toMatchObject({ fill: 'var(--tc-bg)', stroke: 'var(--tc-c1)', scale: [1] })
+  // Radius 2.5, which can be seen.
+  expect(sized!.scale.at(-1)).toBe(2.5 / 4)
+  expect(model.notes).toContain('Of hollow points, the Size is not known.')
+  expect(model.describe({ index: 3, series: 0 })!.rows.at(-1)).toEqual({
+    name: 'Size',
+    value: 'No data',
+  })
+  expect(draw(scatter, { series: [{ name: 's', points }] }).model.notes).toHaveLength(1)
+})
+
 test('a dense cloud is thinned, but nothing that stands alone is missing', () => {
   const next = random(5)
   const cloud = Array.from({ length: 20_000 }, () => ({ x: bell(next), y: bell(next) }))
@@ -79,6 +95,19 @@ test('a missing month leaves its place between boxes', () => {
   const { drawing } = draw(box, { boxes })
   const at = [0, 1, 2].map((index) => drawing.anchor({ index, series: 0 }).x)
   expect(at[2]! - at[1]!).toBeCloseTo(2 * (at[1]! - at[0]!))
+})
+
+test('boxes of dates are put in order', () => {
+  const boxes = ['2026-03', '2026-01', '2026-02'].map((label) => ({ label, ...quartiles }))
+  const { model, drawing } = draw(box, { boxes })
+  expect([0, 1, 2].map((index) => model.select({ index, series: 0 }).label)).toEqual([
+    '2026-01',
+    '2026-02',
+    '2026-03',
+  ])
+  const at = [0, 1, 2].map((index) => drawing.anchor({ index, series: 0 }).x)
+  expect(at).toEqual(at.toSorted((a, b) => a - b))
+  expect(at[2]).toBeLessThan(600)
 })
 
 test('the area of a bin is true to its count, whatever its width', () => {

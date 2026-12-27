@@ -4,7 +4,13 @@ import { listValues } from '../core/parts.ts'
 import { readFunnel } from '../core/read-parts.ts'
 import type { FunnelSpec } from '../schema/specs.ts'
 import type { PartSelection } from './parts-kind.tsx'
-import { type ChartModel, type Kind, PlottedChart, type SelectExtras } from './plotted-chart.tsx'
+import {
+  type ChartModel,
+  GROWING_HEIGHT,
+  type Kind,
+  PlottedChart,
+  type SelectExtras,
+} from './plotted-chart.tsx'
 import { drawRows, rowsHeight } from './rows.tsx'
 
 export type FunnelChartProps = Omit<FunnelSpec, 'type'> & SelectExtras<PartSelection>
@@ -23,6 +29,7 @@ type FunnelModel = ChartModel<PartSelection> & { steps: Step[]; format: Formatte
 
 export const funnel: Kind<FunnelModel, PartSelection> = {
   type: 'funnel',
+  height: GROWING_HEIGHT,
   read(spec, { locale, text, loading }) {
     const { options, issues } = readFunnel(spec, loading)
     const format = createFormatter(options.format, locale)

@@ -16,8 +16,8 @@ export type Row = {
 
 const ROW = 44
 const MIN_ROW = 34
-const MAX_ROW = 60
-const MAX_BAR = 24
+const MAX_ROW = 84
+const MAX_BAR = 32
 /** Space for the text of a row over its bar. */
 const TEXT = 18
 

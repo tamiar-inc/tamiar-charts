@@ -42,8 +42,11 @@ export type SeriesLayout = AxesLayout & {
 
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b))
 
+/** The place of each value in a row of equal ones, and how many places there are. */
+export type Slots = { slots: number[]; count: number }
+
 /** Even slots for bars; dates get a slot for every period, so that a missing one shows. */
-export function barSlots({ kind, at }: ResolvedX): { slots: number[]; count: number } {
+export function barSlots({ kind, at }: ResolvedX): Slots {
   const byIndex = { slots: at.map((_, index) => index), count: at.length }
   if (kind !== 'time' || at.length < 2) return byIndex
   const first = at[0]!
@@ -57,6 +60,13 @@ export function barSlots({ kind, at }: ResolvedX): { slots: number[]; count: num
   const slots = steps.map((step) => step / unit)
   const count = slots.at(-1)! + 1
   return Number.isFinite(count) && count <= at.length * 3 ? { slots, count } : byIndex
+}
+
+/** Values that keep their order: only of dates that ascend it is known that some are missing. */
+export function inOrder(resolved: ResolvedX): ResolvedX {
+  const isAscending = resolved.at.every((at, index) => index === 0 || at > resolved.at[index - 1]!)
+  if (isAscending) return resolved
+  return { ...resolved, kind: 'category', at: resolved.at.map((_, index) => index) }
 }
 
 /** Where the middle of each slot is along an axis, and how much space each has. */

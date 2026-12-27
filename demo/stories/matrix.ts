@@ -46,6 +46,20 @@ export const heatmap: Story[] = [
     },
   },
   {
+    name: 'missing day, only losses',
+    chart: {
+      type: 'heatmap',
+      title: 'Change by day',
+      format: 'percent',
+      x: ['2026-01-01', '2026-01-02', '2026-01-04', '2026-01-05'],
+      y: ['Web', 'Mobile'],
+      values: [
+        [-0.1, -0.2, -0.05, 0],
+        [-0.02, 0, -0.15, -0.08],
+      ],
+    },
+  },
+  {
     name: 'many rows and columns',
     chart: {
       type: 'heatmap',

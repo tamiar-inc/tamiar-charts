@@ -1,7 +1,7 @@
 import { group, rollup, sum } from 'd3-array'
 import type { ValueFormat } from './format.ts'
 import type { Report } from './issue.ts'
-import { findCycle } from './layers.ts'
+import { type Edge, findCycle, findWay, listNext } from './layers.ts'
 import {
   createReader,
   type FrameOptions,
@@ -189,6 +189,13 @@ export function readFlow(props: Props, loading = false): Read<FlowOptions> {
     const fix = 'Number them 1, 2, 3 and so on, each once.'
     reportMissing(`nodes[${index}].step`, `The steps are ${all}`, fix)
   })
+  checkFunnel(
+    nodes,
+    links,
+    steps.map(({ index }) => index),
+    loading,
+    report,
+  )
   checkCycle(
     nodes,
     links,
@@ -199,6 +206,77 @@ export function readFlow(props: Props, loading = false): Read<FlowOptions> {
     options: { frame: read.frame(), format: read.format('format') ?? 'number', nodes, links },
     issues: read.issues,
   }
+}
+
+/** A step counts who did all steps before it, so nobody can join a journey after its first one. */
+function checkFunnel(
+  nodes: FlowNode[],
+  links: FlowLink[],
+  steps: number[],
+  loading: boolean,
+  report: Report,
+): void {
+  const flows = countFlows({ nodes, links })
+  const edges = links.map(({ source, target }): Edge => [source, target])
+  const next = listNext(nodes.length, edges)
+  const before = listNext(
+    nodes.length,
+    edges.map(([from, to]): Edge => [to, from]),
+  )
+  const idOf = (node: number) => show(nodes[node]!.id)
+  const valueOf = (node: number): Value => {
+    const { value } = nodes[node]!
+    if (value != null || loading) return value ?? null
+    const flow = flows[node]
+    return flow ? Math.max(flow.come, flow.go) : null
+  }
+  const only = 'Count only who did all steps before it'
+
+  steps.forEach((node, place) => {
+    const earlier = steps[place - 1]
+    if (earlier === undefined) return
+    const [value, most] = [valueOf(node), valueOf(earlier)]
+    if (value !== null && most !== null && value > most * EXACT) {
+      report(
+        `nodes[${node}].value`,
+        `Step ${place + 1}, ${idOf(node)}, has ${value} people, more than the ${most} of the step before`,
+        `${only}, or use a path chart.`,
+      )
+    }
+    const back = steps.slice(0, place).find((other) => findWay(node, other, next))
+    if (back !== undefined) {
+      report(
+        'links',
+        `The links lead from step ${place + 1}, ${idOf(node)}, back to the earlier step ${idOf(back)}`,
+        'Number the steps in the order in which people do them.',
+      )
+    }
+    // While a journey arrives, the link that leads to this one may still come.
+    const start = loading ? null : findStart(node, earlier, steps, before)
+    if (start !== null) {
+      report(
+        'links',
+        `People get from ${idOf(start)} to step ${place + 1}, ${idOf(node)}, without the step before`,
+        `${only}: every way to it has to pass ${idOf(earlier)}.`,
+      )
+    }
+  })
+}
+
+/** A beginning, or another step, from which one gets to a step without passing the one before. */
+function findStart(
+  step: number,
+  earlier: number,
+  steps: number[],
+  before: number[][],
+): number | null {
+  const seen = new Set([step])
+  for (const node of seen) {
+    if (node === earlier) continue
+    if (node !== step && (before[node]!.length === 0 || steps.includes(node))) return node
+    for (const other of before[node]!) seen.add(other)
+  }
+  return null
 }
 
 function readStep(value: unknown, path: string, read: Reader): number | null {

@@ -16,7 +16,7 @@ import {
 import { linePath, type Route, routeAt } from '../core/route.ts'
 import type { Card } from '../parts/cards.tsx'
 import { type GraphSelection, NODES, readGraphDrawing, selectFrom, type Wire } from './graph.tsx'
-import type { ChartModel, Kind } from './plotted-chart.tsx'
+import { type ChartModel, GROWING_HEIGHT, type Kind } from './plotted-chart.tsx'
 
 type MetricModel = ChartModel<GraphSelection> & {
   options: MetricsOptions
@@ -39,6 +39,7 @@ const ARROW = 6
 /** Metrics as cards: a tree from its root, any other graph from cause to effect. */
 export const metricKind = (type: 'tree' | 'graph'): MetricKind => ({
   type,
+  height: GROWING_HEIGHT,
   read(spec, { locale, text, loading }) {
     const { options: given, issues } = readMetrics(type, spec, loading)
     const options = loading ? { ...given, ...linkedOnly(given.nodes, given.links) } : given
@@ -70,7 +71,7 @@ export const metricKind = (type: 'tree' | 'graph'): MetricKind => ({
       edges: drawn,
       frame: options.frame,
       empty: nodes.length === 0,
-      height: Math.max(200, lengthOf(layers, drawn) + HEADER),
+      height: lengthOf(layers, drawn) + HEADER,
       legend: kinds.map((kind) => ({
         name: text.linkKinds[kind],
         swatch: { kind, color: 'currentColor', slot: 1 },
@@ -261,7 +262,7 @@ function connect(
       const own = all
         .filter((link) => edges[link]![end] === node)
         .sort((a, b) => toward(a) - toward(b))
-      const step = Math.min(10, (CARD.height - 16) / Math.max(1, own.length - 1))
+      const step = Math.min(14, (CARD.height - 16) / Math.max(1, own.length - 1))
       own.forEach((link, index) => {
         placed[link] = middle(node) + (index - (own.length - 1) / 2) * step
       })
@@ -303,7 +304,10 @@ function linkMarks({ kind }: MetricLink, route: Route, isBack: boolean): Mark[] 
   ]
 }
 
-/** Each in the first gap of its link, where no other stands; the tooltip has them all. */
+/** Where along a gap a label may stand, the best place first. */
+const PLACES = [1 / 2, 1 / 3, 2 / 3, 1 / 5, 4 / 5]
+
+/** Each in a gap of its link, where no other stands; the tooltip has them all. */
 function placeLabels(
   wires: Wire[],
   labels: string[],
@@ -311,21 +315,33 @@ function placeLabels(
   measure: Measure,
 ): DataLabelMark[] {
   const taken: Rect[] = []
+  const isFree = (box: Rect) =>
+    taken.every(
+      (other) =>
+        box.x > other.x + other.width + 4 ||
+        other.x > box.x + box.width + 4 ||
+        Math.abs(box.y - other.y) >= 14,
+    )
   return wires.flatMap(({ route }, index): DataLabelMark[] => {
     if (!labels[index]) return []
     const label = truncate(labels[index], between - 2 * ARROW, measure)
-    const x = route.x[0]! + between / 2
-    const y = routeAt(route, x)!
     const width = measure(label)
-    const box = { x: x - width / 2, y: y - 7, width, height: 14 }
-    const isFree = taken.every(
-      (other) =>
-        box.x > other.x + other.width ||
-        other.x > box.x + box.width ||
-        Math.abs(box.y - other.y) >= 14,
+    const reach = Math.max(0, between / 2 - ARROW - width / 2)
+    // The stops of a route come in pairs: the two ends of each gap.
+    const gaps = route.x.filter((_, stop) => stop % 2 === 0)
+    const places = gaps.flatMap((start) =>
+      PLACES.map((share) => {
+        const middle = start + between / 2
+        const wanted = start + share * between
+        const x = Math.min(middle + reach, Math.max(middle - reach, wanted))
+        return { x, y: routeAt(route, x)! }
+      }),
     )
-    if (!isFree) return []
-    taken.push(box)
-    return [{ x, y: y + 4, anchor: 'middle', label, quiet: true }]
+    const found = places
+      .map(({ x, y }) => ({ x, y, box: { x: x - width / 2, y: y - 7, width, height: 14 } }))
+      .find(({ box }) => isFree(box))
+    if (!found) return []
+    taken.push(found.box)
+    return [{ x: found.x, y: found.y + 4, anchor: 'middle', label, quiet: true }]
   })
 }

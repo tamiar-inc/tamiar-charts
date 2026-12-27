@@ -150,6 +150,18 @@ export const graph: Story[] = [
   { name: 'relations with a circle', chart: relations, width: 900 },
   { name: 'in a column', chart: relations },
   {
+    name: 'both ways',
+    chart: {
+      type: 'graph',
+      title: 'Price and demand',
+      nodes: [{ id: 'Price' }, { id: 'Demand' }],
+      links: [
+        { source: 'Price', target: 'Demand', kind: 'driver', label: '−1' },
+        { source: 'Demand', target: 'Price', kind: 'driver', label: '+1' },
+      ],
+    },
+  },
+  {
     name: 'not linked',
     chart: { type: 'graph', title: 'Metrics', nodes: revenue.nodes.slice(0, 3), links: [] },
   },

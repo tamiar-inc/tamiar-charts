@@ -149,6 +149,28 @@ test('a table has a cell per column, in the format of the column', () => {
   expect(errors({ ...table, rows: [['a', true]] })).toMatchObject([{ path: 'rows[0][1]' }])
 })
 
+test('names in colors and unfinished periods are checked in every type that has them', () => {
+  const colors = { b: 1 }
+  const quartiles = { min: 1, q1: 1, median: 1, q3: 1, max: 1 }
+  const cohort = { x: [0, 1], series: [{ name: 'a', size: 5, values: [5, null], incomplete: 2 }] }
+  const found = [
+    { type: 'pie', colors, parts: [{ label: 'a', value: 1 }] },
+    { type: 'proportion', colors, parts: [{ label: 'a', value: 1 }] },
+    { type: 'scatter', colors, series: [{ name: 'a', points: [] }] },
+    { type: 'box', incomplete: 2, boxes: [{ label: 'a', ...quartiles }] },
+    { type: 'retention', ...cohort },
+    { type: 'retention-curve', colors, ...cohort },
+  ].map((spec) => errors(spec).map(({ path }) => path))
+  expect(found).toEqual([
+    ['colors.b'],
+    ['colors.b'],
+    ['colors.b'],
+    ['incomplete'],
+    ['series[0].incomplete'],
+    ['colors.b', 'series[0].incomplete'],
+  ])
+})
+
 test('reports every error at once', () => {
   const found = errors({ type: 'line', x: 'a', series: [{ name: 1, values: [true] }] })
   expect(found.map((error) => error.path)).toEqual(['x', 'series[0].name', 'series[0].values[0]'])

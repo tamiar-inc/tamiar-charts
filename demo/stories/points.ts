@@ -53,6 +53,25 @@ export const scatter: Story[] = [
     },
   },
   {
+    name: 'some sizes unknown',
+    chart: {
+      type: 'scatter',
+      title: 'Projects',
+      sizeLabel: 'budget',
+      series: [
+        {
+          name: 'Projects',
+          points: [
+            { x: 1, y: 1, size: 500 },
+            { x: 2, y: 3 },
+            { x: 3, y: 2, size: 1000 },
+            { x: 4, y: 2, size: 0 },
+          ],
+        },
+      ],
+    },
+  },
+  {
     name: 'far from zero, dates',
     chart: {
       type: 'scatter',

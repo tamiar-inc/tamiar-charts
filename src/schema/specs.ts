@@ -412,7 +412,9 @@ export const specSchemas = {
             .int()
             .min(1)
             .optional()
-            .describe('Number of the funnel step it is; leave out for what people did in between'),
+            .describe(
+              'Number of the funnel step it is, which counts who did all steps before; leave out for what people did in between',
+            ),
         }),
       ),
       links: flowLinks,
