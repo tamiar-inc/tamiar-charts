@@ -11,6 +11,7 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
+import { svelte } from '@sveltejs/vite-plugin-svelte'
 import vue from '@vitejs/plugin-vue'
 import { build, type PluginOption, preview, type PreviewServer } from 'vite'
 import { BLUE, barColor, DARK_BLUE } from './pixels.ts'
@@ -163,6 +164,46 @@ const frameworks: Record<string, AppOfFramework> = {
         createSSRApp(App).mount('#root')`,
     },
   },
+  svelte: {
+    packages: ['svelte'],
+    plugins: [svelte({ configFile: false })],
+    files: {
+      'app.svelte': `
+        <script>
+          import { BarChart, TreeChart } from '@tamiar/charts/svelte'
+          import { charts } from './charts.js'
+          const all = { BarChart, TreeChart }
+        </script>
+        {#each charts as [name, props]}
+          {@const One = all[name]}
+          <div><One {...props} /></div>
+        {/each}`,
+      'main.js': `
+        import { mount } from 'svelte'
+        import '@tamiar/charts/styles.css'
+        import App from './app.svelte'
+        mount(App, { target: document.querySelector('#root') })`,
+      'served.svelte': `
+        <script>
+          import { ChartProvider, LineChart } from '@tamiar/charts/svelte'
+          import { served, servedTheme } from './charts.js'
+        </script>
+        <ChartProvider theme={servedTheme}>
+          <LineChart {...served}>
+            {#snippet actions()}<button type="button">Menu</button>{/snippet}
+          </LineChart>
+        </ChartProvider>`,
+      'server.js': `
+        import { render } from 'svelte/server'
+        import App from './served.svelte'
+        export default () => render(App).body`,
+      'hydrate.js': `
+        import { hydrate } from 'svelte'
+        import '@tamiar/charts/styles.css'
+        import App from './served.svelte'
+        hydrate(App, { target: document.querySelector('#root'), recover: false })`,
+    },
+  },
 }
 
 /** Installs the packed package, builds the pages with Vite, and serves them. */
@@ -184,7 +225,8 @@ async function serve({ packages, plugins, define, files }: AppOfFramework, app: 
   ;[...packages, ...Object.keys(dependencies)].forEach(install)
 
   const write = (name: string, text: string) => writeFileSync(join(app, name), text)
-  write('package.json', '{ "type": "module" }')
+  // By the dependencies, Svelte finds what has to be compiled.
+  write('package.json', '{ "type": "module", "dependencies": { "@tamiar/charts": "*" } }')
   write('charts.js', charts)
   for (const [name, code] of Object.entries(files)) write(name, code)
   for (const [name, { html = '', css = '' }] of Object.entries(hosts)) {
