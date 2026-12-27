@@ -15,7 +15,9 @@ type Shape =
       sharp?: boolean
     }
   /** An SVG path around (x, y). */
-  | { kind: 'path'; path: string; x: number; y: number }
+  | { kind: 'path'; path: string; x: number; y: number; scale?: number }
+  /** The same path around many places. */
+  | { kind: 'points'; path: string; x: number[]; y: number[]; scale: number[] }
 
 export type Style = {
   /** CSS colors, variables included. */

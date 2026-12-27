@@ -47,3 +47,15 @@ export function states(chart: ChartSpec, data: string[], invalid: object): Story
     { name: 'narrow', chart, width: 280 },
   ]
 }
+
+/** A repeatable sequence of numbers from 0 to 1. */
+export function random(seed: number): () => number {
+  let state = seed
+  return () => {
+    state = (state * 16_807) % 2_147_483_647
+    return state / 2_147_483_647
+  }
+}
+
+/** About normal, from 0 to 1. */
+export const bell = (next: () => number): number => (next() + next() + next() + next()) / 4

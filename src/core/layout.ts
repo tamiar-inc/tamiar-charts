@@ -59,8 +59,15 @@ export function barSlots({ kind, at }: ResolvedX): { slots: number[]; count: num
   return Number.isFinite(count) && count <= at.length * 3 ? { slots, count } : byIndex
 }
 
+/** Where the middle of each slot is along an axis, and how much space each has. */
+export function placeSlots(resolved: ResolvedX, length: number): { slot: number; along: number[] } {
+  const { slots, count } = barSlots(resolved)
+  const slot = length / Math.max(1, count)
+  return { slot, along: slots.map((place) => (place + 0.5) * slot) }
+}
+
 /** Pixel of any place on x, between the data points around it. */
-function interpolate(at: number[], pixels: number[], target: number): number {
+export function interpolate(at: number[], pixels: number[], target: number): number {
   const next = at.findIndex((value) => value >= target)
   if (next <= 0) return pixels[Math.max(0, next)]!
   const share = (target - at[next - 1]!) / (at[next]! - at[next - 1]!)

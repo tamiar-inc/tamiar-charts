@@ -124,6 +124,9 @@ const needed: Record<string, string> = {
   value: 'Give a number, or null if there is no value.',
   parts: 'Give an array of {label, value}.',
   steps: 'Give an array of {label, value}.',
+  points: 'Give an array of {x, y}.',
+  boxes: 'Give an array of {label, min, q1, median, q3, max}.',
+  bins: 'Give an array of {from, to, count}.',
 }
 
 function explain(

@@ -23,29 +23,34 @@ export function paint(
   context.lineCap = 'round'
   context.lineJoin = 'round'
   for (const mark of marks) {
-    const { fill, stroke, series, opacity = 1 } = mark
-    const [x, y] = mark.kind === 'path' ? [mark.x, mark.y] : [0, 0]
+    const { fill, stroke, series, lineWidth = 1, opacity = 1 } = mark
     const path = trace(mark, ratio)
-    context.setTransform(ratio, 0, 0, ratio, x * ratio, y * ratio - offset)
     const dimmed = emphasis !== null && series !== undefined && series !== emphasis
     context.globalAlpha = dimmed ? opacity * DIMMED : opacity
-    if (fill) {
-      context.fillStyle = resolve(fill)
-      context.fill(path)
-    }
+    if (fill) context.fillStyle = resolve(fill)
     if (stroke) {
       context.strokeStyle = resolve(stroke)
-      context.lineWidth = mark.lineWidth ?? 1
       context.setLineDash(mark.dash ?? [])
+    }
+    const drawAt = (x: number, y: number, scale: number) => {
+      const size = ratio * scale
+      context.setTransform(size, 0, 0, size, x * ratio, y * ratio - offset)
+      if (fill) context.fill(path)
+      if (!stroke) return
+      context.lineWidth = lineWidth / scale
       context.stroke(path)
     }
+    if (mark.kind === 'points') {
+      mark.x.forEach((x, index) => drawAt(x, mark.y[index]!, mark.scale[index]!))
+    } else if (mark.kind === 'path') drawAt(mark.x, mark.y, mark.scale ?? 1)
+    else drawAt(0, 0, 1)
   }
 }
 
 const isKnown = (value: number) => !Number.isNaN(value)
 
 function trace(mark: Mark, ratio: number): Path2D {
-  if (mark.kind === 'path') return new Path2D(mark.path)
+  if (mark.kind === 'path' || mark.kind === 'points') return new Path2D(mark.path)
   const path = new Path2D()
   // d3 only draws a path, but its types ask for a whole context.
   const target = path as unknown as CanvasRenderingContext2D

@@ -1,4 +1,18 @@
 /**
+ * Indexes of the points of a cloud that make a difference on the screen: every other one is less
+ * than `cell` pixels from one of them, across and down.
+ */
+export function thinCloud(x: number[], y: number[], cell = 2): number[] {
+  const taken = new Set<number>()
+  return x.flatMap((left, index) => {
+    const place = Math.floor(left / cell) * 65_536 + Math.floor(y[index]! / cell)
+    if (taken.has(place)) return []
+    taken.add(place)
+    return [index]
+  })
+}
+
+/**
  * Indexes of the points that make a difference on the screen: of each pixel column the first,
  * the last and the extremes of every edge, and one of each gap. `x` ascends, NaN is a gap.
  */

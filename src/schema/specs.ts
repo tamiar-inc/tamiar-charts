@@ -211,6 +211,69 @@ export const specSchemas = {
       ...texts,
     })
     .describe('How many people get through the steps of a process'),
+  scatter: z
+    .strictObject({
+      type: z.literal('scatter'),
+      ...first,
+      xFormat: xFormat.optional(),
+      sizeFormat: valueFormat.optional(),
+      series: z.array(
+        z.strictObject({
+          name: z.string(),
+          points: z.array(
+            z.strictObject({
+              x: z.number(),
+              y: z.number(),
+              size: z.number().min(0).optional().describe('A third number, shown as area'),
+              label: z.string().optional(),
+            }),
+          ),
+        }),
+      ),
+      ...texts,
+      ...axisLabels,
+      sizeLabel: z.string().optional(),
+      legend,
+      colors,
+      references,
+    })
+    .describe('How two numbers go together'),
+  box: z
+    .strictObject({
+      type: z.literal('box'),
+      ...first,
+      incomplete,
+      boxes: z.array(
+        z.strictObject({
+          label: z.string().describe('A category or an ISO date'),
+          min: z.number().describe('End of the lower whisker: the lowest value but outliers'),
+          q1: z.number(),
+          median: z.number(),
+          q3: z.number(),
+          max: z.number().describe('End of the upper whisker: the highest value but outliers'),
+          mean: z.number().optional(),
+          count: z.number().min(0).optional().describe('How many values there are'),
+          outliers: z.array(z.number()).optional(),
+        }),
+      ),
+      ...texts,
+      ...axisLabels,
+      references,
+    })
+    .describe('How values spread, compared between groups or periods'),
+  histogram: z
+    .strictObject({
+      type: z.literal('histogram'),
+      ...first,
+      xFormat: xFormat.optional(),
+      bins: z
+        .array(z.strictObject({ from: z.number(), to: z.number(), count: z.number().min(0) }))
+        .describe('Ranges that do not overlap, each from (included) to (not included)'),
+      ...texts,
+      ...axisLabels,
+      references,
+    })
+    .describe('How often values of one number occur'),
 }
 
 export const chartSchema = z.discriminatedUnion('type', [
@@ -225,6 +288,9 @@ export const chartSchema = z.discriminatedUnion('type', [
   specSchemas.donut,
   specSchemas.proportion,
   specSchemas.funnel,
+  specSchemas.scatter,
+  specSchemas.box,
+  specSchemas.histogram,
 ])
 
 export type LineSpec = z.infer<typeof specSchemas.line>
@@ -238,5 +304,8 @@ export type PieSpec = z.infer<typeof specSchemas.pie>
 export type DonutSpec = z.infer<typeof specSchemas.donut>
 export type ProportionSpec = z.infer<typeof specSchemas.proportion>
 export type FunnelSpec = z.infer<typeof specSchemas.funnel>
+export type ScatterSpec = z.infer<typeof specSchemas.scatter>
+export type BoxSpec = z.infer<typeof specSchemas.box>
+export type HistogramSpec = z.infer<typeof specSchemas.histogram>
 export type ChartSpec = z.infer<typeof chartSchema>
 export type ChartType = ChartSpec['type']

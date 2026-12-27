@@ -1,7 +1,8 @@
 import type { ChartProps, ChartSpec, ChartType } from '../src/index.ts'
 import { donut, funnel, pie, proportion } from './stories/parts.ts'
+import { box, histogram, scatter } from './stories/points.ts'
 import { lifecycle, stickiness } from './stories/presets.ts'
-import { DAY, days, months, START, type Story, wave } from './story.ts'
+import { bell, DAY, days, months, random, START, type Story, wave } from './story.ts'
 
 export type { Story } from './story.ts'
 
@@ -566,6 +567,9 @@ export const stories: Record<ChartType, Story[]> = {
   donut,
   proportion,
   funnel,
+  scatter,
+  box,
+  histogram,
 }
 
 /** A repeatable random walk with one spike and one gap, which have to stay visible. */
@@ -581,25 +585,49 @@ function walk(count: number, seed: number): (number | null)[] {
   return values.fill(null, Math.floor(count * 0.6), Math.floor(count * 0.63))
 }
 
-/** More points than pixels. Not part of `stories`, as streaming them by character takes forever. */
-export const large: Story[] = (
-  [
-    { type: 'line' },
-    { type: 'area' },
-    { type: 'area', stacked: true },
-    { type: 'bar' },
-    { type: 'bar', stacked: true },
-  ] as const
-).map((props) => ({
-  name: `${'stacked' in props ? 'stacked ' : ''}${props.type}`,
+const largeScatter: Story = {
+  name: 'scatter',
   width: 900,
   chart: {
-    ...props,
+    type: 'scatter',
     title: '5 series of 10,000 points',
-    x: Array.from({ length: 10_000 }, (_, index) => new Date(START + index * 60_000).toISOString()),
-    series: Array.from({ length: 5 }, (_, index) => ({
-      name: plans[index]!,
-      values: walk(10_000, index + 1),
-    })),
+    series: Array.from({ length: 5 }, (_, index) => {
+      const next = random(index + 1)
+      return {
+        name: plans[index]!,
+        points: Array.from({ length: 10_000 }, () => ({
+          x: bell(next) * 1000,
+          y: bell(next) * 400 + index * 120,
+        })),
+      }
+    }),
   },
-}))
+}
+
+/** More points than pixels. Not part of `stories`, as streaming them by character takes forever. */
+export const large: Story[] = [
+  ...(
+    [
+      { type: 'line' },
+      { type: 'area' },
+      { type: 'area', stacked: true },
+      { type: 'bar' },
+      { type: 'bar', stacked: true },
+    ] as const
+  ).map((props) => ({
+    name: `${'stacked' in props ? 'stacked ' : ''}${props.type}`,
+    width: 900,
+    chart: {
+      ...props,
+      title: '5 series of 10,000 points',
+      x: Array.from({ length: 10_000 }, (_, index) =>
+        new Date(START + index * 60_000).toISOString(),
+      ),
+      series: Array.from({ length: 5 }, (_, index) => ({
+        name: plans[index]!,
+        values: walk(10_000, index + 1),
+      })),
+    },
+  })),
+  largeScatter,
+]

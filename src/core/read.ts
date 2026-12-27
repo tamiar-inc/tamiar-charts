@@ -365,13 +365,30 @@ function checkSeries(options: SeriesOptions, report: Report, reportMissing: Repo
       )
     }
   })
-  if (x.length === 0) return
+  checkReferences(
+    references,
+    { locate: resolved.locate, isEmpty: x.length === 0, isOrdered: ordered },
+    reportMissing,
+  )
+}
+
+/** A reference to an x has to be in the chart; what is not there yet may still come. */
+export function checkReferences(
+  references: Reference[],
+  {
+    locate,
+    isEmpty,
+    isOrdered,
+  }: { locate: ResolvedX['locate']; isEmpty: boolean; isOrdered: boolean },
+  reportMissing: Report,
+): void {
+  if (isEmpty) return
   references.forEach((reference, index) => {
-    if (reference.x === undefined || resolved.locate(reference.x) !== null) return
+    if (reference.x === undefined || locate(reference.x) !== null) return
     reportMissing(
       `references[${index}].x`,
       `The reference x ${show(reference.x)} is not within x`,
-      ordered ? 'Use an x between the first and the last x.' : 'Use one of the values of x.',
+      isOrdered ? 'Use an x between the first and the last x.' : 'Use one of the values of x.',
     )
   })
 }

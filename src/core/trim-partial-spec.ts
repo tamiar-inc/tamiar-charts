@@ -7,6 +7,7 @@ const growing = new Set([
   'label',
   'xLabel',
   'yLabel',
+  'sizeLabel',
   'compareLabel',
 ])
 

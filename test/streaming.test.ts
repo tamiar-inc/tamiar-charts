@@ -26,7 +26,7 @@ export function* prefixes(spec: object): Generator<Props> {
   }
 }
 
-const texts = /^(title|description|footnote|name|label|xLabel|yLabel|compareLabel)$/
+const texts = /^(title|description|footnote|name|label|xLabel|yLabel|sizeLabel|compareLabel)$/
 
 /** Whether every value is in the final spec, at the same place. */
 function isPartOf(part: unknown, whole: unknown, key = ''): boolean {
@@ -88,7 +88,7 @@ function cells(type: ChartType, props: Props, loading = false): string[] {
     return [...list('value', [value, previous]), ...list('trend', trend), ...list('x', x)]
   }
   const options = readers[type](props, loading).options
-  if (!('resolved' in options)) return leaves(Object.values(options).filter(Array.isArray), type)
+  if (!('stacked' in options)) return leaves(Object.values(options).filter(Array.isArray), type)
   const { x, series } = createSeriesModel(options as SeriesOptions, 'en-US', defaultText, loading)
   return series.flatMap(({ name, values, previous }, order) => {
     // Its series have an order of their own.

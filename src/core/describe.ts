@@ -4,7 +4,7 @@ import type { Active } from './geometry.ts'
 import type { SeriesData, SeriesModel } from './series.ts'
 import type { ChartText } from './text.ts'
 
-export type SwatchKind = 'line' | 'fill' | 'previous' | 'target' | 'incomplete'
+export type SwatchKind = 'line' | 'point' | 'fill' | 'previous' | 'target' | 'incomplete'
 export type Swatch = { kind: SwatchKind; color: string; slot: number }
 
 export type TooltipRow = {
@@ -94,7 +94,7 @@ export const speak = ({ title, note, rows }: TooltipContent): string => {
   const read = active ? [active, ...rows.filter((row) => row !== active)] : rows
   return [
     ...(title ? [note ? `${title}, ${note}` : title] : []),
-    ...read.map((row) => `${row.name} ${row.value}${row.change ? ` ${row.change}` : ''}`),
+    ...read.map((row) => [row.name, row.value, row.change].filter(Boolean).join(' ')),
   ].join('. ')
 }
 

@@ -7,6 +7,9 @@ import { NumberChart } from './charts/number-chart.tsx'
 import type { SeriesExtras } from './charts/series-kind.tsx'
 import { SlopeChart } from './charts/slope-chart.tsx'
 import { StickinessChart } from './charts/stickiness-chart.tsx'
+import { type BinExtras, HistogramChart } from './charts/histogram-chart.tsx'
+import { BoxChart, type BoxExtras } from './charts/box-chart.tsx'
+import { type PointExtras, ScatterChart } from './charts/scatter-chart.tsx'
 import { DonutChart } from './charts/donut-chart.tsx'
 import { FunnelChart } from './charts/funnel-chart.tsx'
 import { PieChart } from './charts/pie-chart.tsx'
@@ -23,6 +26,9 @@ import type { ChartSpec, ChartType } from './schema/specs.ts'
 type Extras = Record<'line' | 'area' | 'bar' | 'slope' | 'lifecycle' | 'stickiness', SeriesExtras> &
   Record<'pie' | 'donut' | 'proportion' | 'funnel', PartExtras> & {
     number: ChartExtras
+    scatter: PointExtras
+    box: BoxExtras
+    histogram: BinExtras
   }
 
 export type ChartProps = {
@@ -41,6 +47,9 @@ const charts: { [Type in ChartType]: ComponentType<Extract<ChartProps, { type: T
   donut: DonutChart,
   proportion: ProportionChart,
   funnel: FunnelChart,
+  scatter: ScatterChart,
+  box: BoxChart,
+  histogram: HistogramChart,
 }
 
 /** Draws any spec; each type is also a component of its own with the same props. */

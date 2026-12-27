@@ -22,6 +22,7 @@ export type ChartText = {
   stages: Record<LifecycleStage, string>
   /** What stickiness counts. */
   activePeriods: Record<Interval, string>
+  series: string
   value: string
   share: string
   /** The part of a total that no listed part has. */
@@ -32,6 +33,16 @@ export type ChartText = {
   ofPreviousStep: string
   /** Who was at the step before but not at this one. */
   lost: string
+  size: string
+  /** For a number of points, by series. */
+  pointCount: (count: string) => string
+  areaMeans: (name: string) => string
+  count: string
+  mean: string
+  quantiles: Record<'min' | 'q1' | 'median' | 'q3' | 'max', string>
+  outliers: string
+  /** For bins of different width: what a bar is as high as. */
+  countPer: (width: string) => string
   more: (count: number) => string
   axisStart: (value: string) => string
   /** For an axis that ends below 0. */
@@ -74,6 +85,9 @@ export const defaultText: ChartText = {
     donut: 'Donut chart',
     proportion: 'Proportion bar',
     funnel: 'Funnel',
+    scatter: 'Scatter chart',
+    box: 'Box plot',
+    histogram: 'Histogram',
   },
   stages: {
     new: 'New',
@@ -82,6 +96,7 @@ export const defaultText: ChartText = {
     dormant: 'Dormant',
   },
   activePeriods: { day: 'Active days', week: 'Active weeks', month: 'Active months' },
+  series: 'Series',
   value: 'Value',
   share: 'Share',
   rest: 'Not listed',
@@ -90,6 +105,20 @@ export const defaultText: ChartText = {
   ofFirstStep: 'Of the first step',
   ofPreviousStep: 'Of the step before',
   lost: 'Lost since the step before',
+  size: 'Size',
+  pointCount: (count) => `${count} points`,
+  areaMeans: (name) => `The area of a point is its ${name}.`,
+  count: 'Count',
+  mean: 'Mean',
+  quantiles: {
+    min: 'Lower whisker',
+    q1: 'Lower quartile',
+    median: 'Median',
+    q3: 'Upper quartile',
+    max: 'Upper whisker',
+  },
+  outliers: 'Outliers',
+  countPer: (width) => `The bins differ in width, so the height is the count per ${width}.`,
   more: (count) => `${count} more`,
   axisStart: (value) => `The axis starts at ${value}, not at 0.`,
   axisEnd: (value) => `The axis ends at ${value}, not at 0.`,

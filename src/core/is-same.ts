@@ -1,5 +1,5 @@
-/** Props to series, to one of them, to its values, to a value. Deeper is not a spec. */
-const SPEC_DEPTH = 4
+/** Props to series, to one of them, to its points, to one, to its x. Deeper is not a spec. */
+const SPEC_DEPTH = 5
 
 /** Whether two specs say the same. */
 export function isSame(a: unknown, b: unknown, depth = SPEC_DEPTH): boolean {
