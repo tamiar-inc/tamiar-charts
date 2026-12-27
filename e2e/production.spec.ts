@@ -1,20 +1,13 @@
 import { execFileSync } from 'node:child_process'
-import {
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import solid from '@solidjs/vite-plugin'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import vue from '@vitejs/plugin-vue'
 import { build, type PluginOption, preview, type PreviewServer } from 'vite'
+import { installPacked } from './install-packed.ts'
 import { BLUE, barColor, DARK_BLUE } from './pixels.ts'
 
 /*
@@ -249,27 +242,10 @@ const frameworks: Record<string, AppOfFramework> = {
   },
 }
 
-/** Installs the packed package, builds the pages with Vite, and serves them. */
+/** Builds the pages with Vite, and serves them. */
 async function serve({ packages, plugins, define, files }: AppOfFramework, app: string) {
-  const install = (name: string) => {
-    const place = join(app, 'node_modules', name)
-    mkdirSync(dirname(place), { recursive: true })
-    symlinkSync(resolve('node_modules', name), place)
-  }
-  // Packing builds dist first.
-  execFileSync('bun', ['pm', 'pack', '--destination', app], { stdio: 'pipe' })
-  const packed = readdirSync(app).find((name) => name.endsWith('.tgz'))!
-  const own = join(app, 'node_modules/@tamiar/charts')
-  mkdirSync(own, { recursive: true })
-  execFileSync('tar', ['-xzf', join(app, packed), '--strip-components=1', '-C', own])
-  const { dependencies } = JSON.parse(readFileSync(join(own, 'package.json'), 'utf8')) as {
-    dependencies: object
-  }
-  ;[...packages, ...Object.keys(dependencies)].forEach(install)
-
+  installPacked(app, packages)
   const write = (name: string, text: string) => writeFileSync(join(app, name), text)
-  // By the dependencies, Svelte finds what has to be compiled.
-  write('package.json', '{ "type": "module", "dependencies": { "@tamiar/charts": "*" } }')
   write('charts.js', charts)
   for (const [name, code] of Object.entries(files)) write(name, code)
   for (const [name, { html = '', css = '' }] of Object.entries(hosts)) {

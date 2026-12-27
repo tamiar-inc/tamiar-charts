@@ -9,6 +9,7 @@ export const sidebar: readonly SidebarSection[] = [
     title: 'Guide',
     slugs: [
       'getting-started',
+      'react',
       'vue',
       'svelte',
       'solid',

@@ -6,22 +6,21 @@ Charts from one plain JSON spec, for React, Vue, Svelte, Solid and pages without
 npm install @tamiar/charts
 ```
 
+In React:
+
 ```tsx
-import { Chart, LineChart } from '@tamiar/charts/react'
+import { LineChart } from '@tamiar/charts/react'
 import '@tamiar/charts/styles.css'
 
-<LineChart
-  title="Monthly recurring revenue"
-  format="currency:USD"
-  x={['2026-01', '2026-02', '2026-03']}
-  series={[{ name: 'Revenue', values: [31000, 32500, 34100] }]}
-/>
+const x = ['2026-01', '2026-02', '2026-03']
+const series = [{ name: 'Revenue', values: [31000, 32500, 34100] }]
 
-// The same chart from a spec
-<Chart type="line" title="Monthly recurring revenue" x={x} series={series} />
+export const Revenue = () => (
+  <LineChart title="Monthly recurring revenue" format="currency:USD" x={x} series={series} />
+)
 ```
 
-The same in Vue:
+In Vue:
 
 ```vue
 <script setup>
@@ -37,7 +36,7 @@ const series = [{ name: 'Revenue', values: [31000, 32500, 34100] }]
 </template>
 ```
 
-And in Svelte:
+In Svelte:
 
 ```svelte
 <script>
@@ -59,13 +58,70 @@ Without a framework, the same charts and props are in the root entry:
 import { createChart, LineChart } from '@tamiar/charts'
 import '@tamiar/charts/styles.css'
 
-const chart = createChart(LineChart, { title: 'Monthly recurring revenue', x, series })
-chart.mount(element)
-chart.update({ title: 'Monthly recurring revenue', x: newX, series: newSeries }) // all props, with new arrays
-chart.destroy()
+const options = { title: 'Monthly recurring revenue', format: 'currency:USD' } as const
+const chart = createChart(LineChart, {
+  ...options,
+  x: ['2026-01', '2026-02'],
+  series: [{ name: 'Revenue', values: [31000, 32500] }],
+})
+chart.mount(document.querySelector<HTMLElement>('#chart')!)
+
+// Replaces all props
+chart.update({
+  ...options,
+  x: ['2026-01', '2026-02', '2026-03'],
+  series: [{ name: 'Revenue', values: [31000, 32500, 34100] }],
+})
 ```
 
-A third argument sets `locale`, `text`, `theme`, `mode` and `actions` (an element at the top right). `Chart` in place of `LineChart` takes any spec. On a server, `prerender()` gives the HTML, and `mount` takes it over.
+New data needs new arrays, and `destroy()` empties the element. A third argument sets `locale`, `text`, `theme`, `mode` and `actions` (an element at the top right). On a server, `prerender()` gives the HTML, and `mount` takes it over if both have the same `idPrefix` there.
+
+Every type has a component of its own, and `Chart` draws any of them from a spec:
+
+```json
+{
+  "type": "line",
+  "title": "Visits",
+  "x": ["Mon", "Tue"],
+  "series": [{ "name": "Web", "values": [120, 98] }]
+}
+```
+
+That is `<Chart {...spec} />`, in Vue `<Chart v-bind="spec" />`, and without a framework `createChart(Chart, spec)`.
+
+## React
+
+`@tamiar/charts/react` needs React 18 or later, with `react-dom`:
+
+```tsx
+import { ChartProvider, LineChart, type Selection } from '@tamiar/charts/react'
+import { useState } from 'react'
+
+export function Revenue({ mode }: { mode: 'light' | 'dark' }) {
+  const [rows, setRows] = useState([
+    { month: '2026-01', revenue: 31000 },
+    { month: '2026-02', revenue: 32500 },
+  ])
+  const addMarch = () => setRows([...rows, { month: '2026-03', revenue: 34100 }])
+  const open = ({ x }: Selection) => console.log(x)
+  return (
+    <ChartProvider mode={mode} locale="de-DE">
+      <LineChart
+        title="Revenue"
+        xLabel="Month"
+        x={rows.map(({ month }) => month)}
+        series={[{ name: 'Revenue', values: rows.map(({ revenue }) => revenue) }]}
+        onSelect={open}
+        actions={<button onClick={addMarch}>Add March</button>}
+      />
+    </ChartProvider>
+  )
+}
+```
+
+- Data has to be replaced by new arrays, not changed in place. New arrays with the same data draw nothing again, so there is no need for `useMemo`.
+- `className` is on the chart itself. Anything else that is no prop is left out, because a model may write any key into a spec. For an `id`, a `style` or `onClick`, put an element of your own around the chart.
+- Server rendering and hydration need nothing special. In the App Router of Next.js, a file that uses a chart starts with `'use client'`; import `@tamiar/charts/styles.css` in `layout.tsx`. Several roots on one page each need their own `identifierPrefix`.
 
 ## Vue
 
@@ -317,7 +373,7 @@ months = ["2026-01", "2026-02", "2026-03"]
 pro = {name: "Pro", values: [31000, 32500, 12400]}
 ```
 
-- All types add 3,300 tokens to the prompt, the four above 1,100.
+- All types add about 3,500 tokens to the prompt, the four above 1,100.
 - `ChartRenderer` is the `Renderer` of OpenUI with the same props. Its `onParseResult` gives a key in place of what a chart draws, and null for data that only charts use. In a plain `Renderer`, a chart is an error that says to use `ChartRenderer`.
 - Charts take finished data: texts, numbers, `true`, `false`, `null`, lists, objects, and names of statements with such data. They draw exactly what is written. Names that repeat more than a million characters of data are an error. The rest of a program can compute, query and use `$variables` as OpenUI does.
 - Anything else in a chart is one error, which says how to write it: `@Sum(plans)`, `4500 - 30`, `sales.rows`, a `Query` or `$variable`, and what can be read in two ways: `48,200`, `48k`, `12%`, `–5`, `2026-01` without quotes.

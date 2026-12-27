@@ -34,4 +34,4 @@ bun run size         # gzip size per import, after build
 bun run world        # borders of the map, from Natural Earth
 ```
 
-The site of the docs is in [`website/`](website/README.md). It includes sections of the README by their heading.
+The site of the docs is in [`website/`](website/README.md). It includes sections of the README by their heading. [`readme.spec.ts`](e2e/readme.spec.ts) runs the first example of the README and that of each framework as they are.

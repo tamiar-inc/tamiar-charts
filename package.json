@@ -14,7 +14,13 @@
     "svelte",
     "vue"
   ],
+  "homepage": "https://charts.tamiar.com",
+  "bugs": "https://github.com/tamiar-inc/tamiar-charts/issues",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tamiar-inc/tamiar-charts.git"
+  },
   "files": [
     "dist",
     "llms.txt",

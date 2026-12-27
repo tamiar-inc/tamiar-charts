@@ -9,6 +9,7 @@ const gallery = ['gallery.spec.ts', 'canvas.spec.ts']
 
 export default defineConfig({
   testDir: 'e2e',
+  globalSetup: './e2e/pack.ts',
   reporter: 'list',
   projects: [
     { name: 'react', use: { ...devices['Desktop Chrome'], baseURL: url } },
