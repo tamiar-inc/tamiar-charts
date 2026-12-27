@@ -25,11 +25,6 @@ h1 {
   overflow-wrap: anywhere;
 }
 
-.columns main {
-  flex-flow: column;
-  align-items: stretch;
-}
-
 @media (width < 700px) {
   .columns {
     grid-template-columns: minmax(0, 1fr);

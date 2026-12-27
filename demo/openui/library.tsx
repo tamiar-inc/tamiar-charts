@@ -18,7 +18,7 @@ export function createDemoLibrary(types?: readonly ChartType[]) {
     props: z.object({
       children: z.array(z.union([Text.ref, ...components.map(({ ref }) => ref)])),
     }),
-    component: ({ props, renderNode }) => <main>{renderNode(props.children)}</main>,
+    component: ({ props, renderNode }) => <div className="stack">{renderNode(props.children)}</div>,
   })
   return createLibrary({
     root: 'Stack',

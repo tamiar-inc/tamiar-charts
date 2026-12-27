@@ -12,7 +12,7 @@ Requires [Bun](https://bun.sh).
 
 ```sh
 bun install
-bun run dev          # gallery on localhost:5199, ?large for 50,000 points, /openui/ for OpenUI Lang
+bun run dev          # gallery on localhost:5199, ?play to stream JSON and OpenUI Lang next to their charts, ?large for 50,000 points, /openui/ for OpenUI Lang
 bun run check        # tsc
 bun run lint         # oxlint
 bun run fmt          # oxfmt

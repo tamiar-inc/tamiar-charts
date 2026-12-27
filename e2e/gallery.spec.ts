@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 import { stories } from '../demo/stories.ts'
+import { formats } from '../demo/streamed-card.tsx'
 
 const types = Object.keys(stories)
 
@@ -107,6 +108,29 @@ test('the table shows the same data', async ({ page }) => {
   await card.getByRole('button', { name: 'Show as chart' }).click()
   await expect(card.locator('canvas')).toBeVisible()
 })
+
+for (const [format, { write }] of Object.entries(formats)) {
+  test(`a chart streamed as ${format} stands next to its text`, async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 900 })
+    await page.goto('/?type=line')
+    const { chart, streamed } = stories.line.find(({ name }) => name === 'streaming, late')!
+    const text = write(chart)
+    const card = story(page, `streaming, late (${format})`)
+    expect(await card.locator('pre').textContent()).toBe(text)
+    expect(await card.locator('mark').textContent()).toBe(text.slice(0, text.length * streamed!))
+    await expect(card.locator('canvas')).toBeVisible()
+    const [plot, source] = await Promise.all(
+      ['.card', 'pre'].map((part) => card.locator(part).boundingBox()),
+    )
+    expect(source!.x).toBeGreaterThan(plot!.x + plot!.width)
+    expect(source!.y).toBe(plot!.y)
+
+    await page.goto('/?type=line&play=1')
+    const written = async () => (await card.locator('mark').textContent())!.length
+    const before = await written()
+    await expect.poll(written).not.toBe(before)
+  })
+}
 
 test.describe('touch', () => {
   test.use({ hasTouch: true })

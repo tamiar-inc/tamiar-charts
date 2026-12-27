@@ -1,16 +1,10 @@
-import { StrictMode, useEffect, useMemo, useState } from 'react'
+import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import {
-  Chart,
-  ChartProvider,
-  type ChartProps,
-  type ChartType,
-  trimPartialSpec,
-} from '../src/index.ts'
+import { Chart, ChartProvider, type ChartProps, type ChartType } from '../src/index.ts'
 import '../src/styles.css'
 import './demo.css'
-import { parsePartialJson } from './partial-json.ts'
 import { large, stories, type Story } from './stories.ts'
+import { type FormatName, formats, StreamedCard } from './streamed-card.tsx'
 
 const query = new URLSearchParams(location.search)
 const type = (query.get('type') ?? 'line') as ChartType
@@ -34,30 +28,29 @@ const link = (changes: Record<string, string>) => {
 }
 
 function Card({ story }: { story: Story }) {
-  const [share, setShare] = useState(story.streamed)
-  const playing = query.has('play') && story.streamed !== undefined
-  useEffect(() => {
-    if (!playing) return
-    const timer = setInterval(() => setShare((old) => (old! >= 1 ? 0 : old! + 0.01)), 60)
-    return () => clearInterval(timer)
-  }, [playing])
-
-  const json = useMemo(() => JSON.stringify(story.chart), [story])
-  const chart =
-    share === undefined || share >= 1
-      ? story.chart
-      : ({
-          ...trimPartialSpec(parsePartialJson(json.slice(0, json.length * share)) as object),
-          loading: true,
-        } as ChartProps)
   return (
     <section data-story={story.name} style={{ width: story.width }}>
       <h2>{story.name}</h2>
       <div className="card">
-        <Chart {...chart} />
+        <Chart {...story.chart} />
       </div>
     </section>
   )
+}
+
+function Cards({ story }: { story: Story }) {
+  const { name, chart, streamed } = story
+  if (streamed === undefined) return <Card story={story} />
+  return (Object.keys(formats) as FormatName[]).map((format) => (
+    <StreamedCard
+      key={format}
+      name={`${name} (${format})`}
+      chart={chart}
+      streamed={streamed}
+      format={format}
+      playing={query.has('play')}
+    />
+  ))
 }
 
 function Gallery() {
@@ -78,10 +71,11 @@ function Gallery() {
         </a>
         <a href={link({ play: '1' })}>play streaming</a>
         <a href="?large">large</a>
+        <a href="/openui/">OpenUI answers</a>
       </nav>
       <main>
         {shown.map((story) => (
-          <Card key={story.name} story={story} />
+          <Cards key={story.name} story={story} />
         ))}
       </main>
     </>
