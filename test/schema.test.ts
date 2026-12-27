@@ -279,3 +279,9 @@ test('a spec with very many errors is answered at once', () => {
     expect(result.ok || result.errors.length).toBeGreaterThan(39_000)
   }
 })
+
+test('names that every object has are no types', () => {
+  for (const type of ['__proto__', 'constructor']) {
+    expect(validate({ type })).toMatchObject({ ok: false, errors: [{ path: 'type' }] })
+  }
+})

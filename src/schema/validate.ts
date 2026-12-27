@@ -13,7 +13,8 @@ export function validate(input: unknown): Validation {
   const result = chartSchema.safeParse(given)
   if (!result.success) {
     const type = (given as { type?: unknown } | null)?.type
-    const known = typeof type === 'string' && type in specSchemas ? (type as ChartType) : null
+    const known =
+      typeof type === 'string' && Object.hasOwn(specSchemas, type) ? (type as ChartType) : null
     const advice = onePerPath(known ? adviceOf(known, given as Props) : [])
     const found = new Map(advice.map((issue) => [issue.path, issue]))
     const errors = result.error.issues.flatMap((issue) => explain(issue, given, known, found))
