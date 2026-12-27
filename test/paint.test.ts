@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
+import { elbowPath } from '../src/core/elbow.ts'
 import { colors, CUT_OUT, type Mark } from '../src/core/marks.ts'
 import { paint, type PaintOptions } from '../src/core/paint.ts'
 import { recordedContext } from './recorded-canvas.ts'
@@ -8,7 +9,13 @@ afterEach(() => vi.unstubAllGlobals())
 const draw = (marks: Mark[], options: Partial<PaintOptions> = {}) => {
   const { context, drawn } = recordedContext()
   const resolve = (color: string) => `resolved ${color}`
-  paint(context, marks, { ratio: 1, offset: 0, emphasis: null, resolve, ...options })
+  paint(context, marks, {
+    ratio: 1,
+    area: { x: 0, y: 0, width: 600, height: 300 },
+    emphasis: null,
+    resolve,
+    ...options,
+  })
   return drawn
 }
 
@@ -73,12 +80,58 @@ test('paths are placed, filled and then outlined', () => {
     stroke: 'b',
     lineWidth: 1.5,
   }
-  const drawn = draw([symbol], { ratio: 2, offset: 100 })
+  const drawn = draw([symbol], { ratio: 2, area: { x: 30, y: 100, width: 600, height: 300 } })
   expect(drawn.map(({ by, color }) => `${by} ${color}`)).toEqual([
     'fill resolved a',
     'stroke resolved b',
   ])
-  expect(drawn[1]).toMatchObject({ lineWidth: 1.5, transform: [2, 0, 0, 2, 6, 8 - 100] })
+  expect(drawn[1]).toMatchObject({ lineWidth: 1.5, transform: [2, 0, 0, 2, 6 - 30, 8 - 100] })
+})
+
+test('of long dashed links, only what is on the canvas takes time', () => {
+  const link = (lanes: number[], across: number[]) =>
+    elbowPath({ direction: 'down', start: 20, end: 5000, across, lanes })
+  // Across the canvas, back over it in the next lane, beside it, and down through it.
+  const paths = [
+    link([100, 200], [-50_003, 40_002, -20_000]),
+    link([900], [30_000, -30_000]),
+    link([], [300]),
+  ]
+  /** Where dashes start on straight lines that can be seen, and how many there are in all. */
+  const dashesOf = (path: string) => {
+    const seen: number[][] = []
+    let [fromX, fromY, length, count] = [0, 0, 0, 0]
+    for (const [step] of path.matchAll(/[MLA][^MLA]*/g)) {
+      const [x, y] = step.slice(1).split(' ').slice(-2).map(Number) as [number, number]
+      const size = Math.hypot(x - fromX, y - fromY)
+      if (step.startsWith('M')) length = 0
+      else if (step.startsWith('A')) length += (size / Math.SQRT2 / 2) * Math.PI
+      else {
+        for (let at = Math.ceil(length / 7) * 7 - length; at < size; at += 7) {
+          const place = [fromX + ((x - fromX) * at) / size, fromY + ((y - fromY) * at) / size]
+          count++
+          if (place.every((value, side) => value > 0 && value < [600, 300][side]!)) seen.push(place)
+        }
+        length += size
+      }
+      ;[fromX, fromY] = [x, y]
+    }
+    return { count, seen }
+  }
+  for (const [index, path] of paths.entries()) {
+    const mark: Mark = { kind: 'path', path, x: 0, y: 0, stroke: 'a', dash: [3, 4] }
+    const [[trimmed]] = draw([mark])[0]!.steps as unknown as [[string]]
+    const [all, left] = [dashesOf(path), dashesOf(trimmed)]
+    expect(left.count, path).toBeLessThan(500)
+    expect(left.seen.length, path).toBe([171, 0, 40][index])
+    left.seen.forEach((place, order) => {
+      place.forEach((value, side) => expect(value).toBeCloseTo(all.seen[order]![side]!, 5))
+    })
+    expect(left.seen).toHaveLength(all.seen.length)
+  }
+  // Others stay as they are.
+  const solid: Mark = { kind: 'path', path: paths[0]!, x: 0, y: 0, stroke: 'a' }
+  expect(draw([solid])[0]!.steps).toEqual([[paths[0]]])
 })
 
 test('what is cut out has no color, and lines replace what they cross', () => {

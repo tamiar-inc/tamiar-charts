@@ -1,3 +1,6 @@
+import { sum } from 'd3-array'
+import { trimDashes } from './elbow.ts'
+import type { Rect } from './layout.ts'
 import { colors, CUT_OUT, type Mark } from './marks.ts'
 
 const DIMMED = 0.15
@@ -8,8 +11,8 @@ const tints = new Set([colors.rule, colors.axis])
 export type PaintOptions = {
   /** Pixels of the canvas per pixel of the page. */
   ratio: number
-  /** First row of the plot that is on this canvas, in pixels of the canvas. */
-  offset: number
+  /** The part of the plot that is on this canvas, in pixels of the canvas. */
+  area: Rect
   /** The series to bring forward, if any. */
   emphasis: string | null
   /**
@@ -25,13 +28,13 @@ export type PaintOptions = {
 export function paint(
   context: CanvasRenderingContext2D,
   marks: Mark[],
-  { ratio, offset, emphasis, ground, resolve }: PaintOptions,
+  { ratio, area, emphasis, ground, resolve }: PaintOptions,
 ): void {
   context.lineCap = 'round'
   context.lineJoin = 'round'
   for (const mark of marks) {
     const { fill, stroke, series, lineWidth = 1, opacity = 1 } = mark
-    const path = trace(mark, ratio)
+    const path = trace(mark, ratio, area)
     const dimmed = emphasis !== null && series !== undefined && series !== emphasis
     context.globalAlpha = dimmed ? opacity * DIMMED : opacity
     if (stroke) context.setLineDash(mark.dash ?? [])
@@ -47,7 +50,7 @@ export function paint(
     }
     const drawAt = (x: number, y: number, scale: number) => {
       const size = ratio * scale
-      context.setTransform(size, 0, 0, size, x * ratio, y * ratio - offset)
+      context.setTransform(size, 0, 0, size, x * ratio - area.x, y * ratio - area.y)
       if (fill) put(fill, 'fill')
       if (!stroke) return
       context.lineWidth = lineWidth / scale
@@ -60,7 +63,12 @@ export function paint(
   }
 }
 
-function trace(mark: Mark, ratio: number): Path2D {
+function trace(mark: Mark, ratio: number, area: Rect): Path2D {
+  if (mark.kind === 'path' && mark.dash) {
+    const [x, y] = [area.x / ratio - mark.x, area.y / ratio - mark.y]
+    const box = { x, y, width: area.width / ratio, height: area.height / ratio }
+    return new Path2D(trimDashes(mark.path, sum(mark.dash), box))
+  }
   if (mark.kind === 'path' || mark.kind === 'points') return new Path2D(mark.path)
   const path = new Path2D()
   if (mark.kind === 'line') traceLine(path, mark.x, mark.y)

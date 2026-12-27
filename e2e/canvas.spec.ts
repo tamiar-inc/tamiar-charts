@@ -443,6 +443,40 @@ test('a tall chart is drawn to its end', async ({ page }) => {
   expect(sizes.reduce((sum, height) => sum + height, 0)).toBeCloseTo(surface.height, 0)
 })
 
+test('a chart wider than a canvas can be is drawn where it is seen', async ({ page }) => {
+  await page.goto('?type=kpi')
+  await page.evaluate(
+    async (path) => {
+      const { createChart, TreeChart } = (await import(path)) as typeof import('../src/index.ts')
+      const nodes = Array.from({ length: 601 }, (_, index) => ({ id: `${index}` }))
+      const links = nodes
+        .slice(1)
+        .map(({ id }) => ({ source: id, target: '0', kind: 'driver' as const }))
+      document.body.innerHTML = '<div id="tree" style="width: 800px"></div>'
+      createChart(TreeChart, { nodes, links }).mount(document.querySelector('#tree')!)
+    },
+    `/@fs${realpathSync('src/index.ts')}`,
+  )
+  const { width } = (await page.locator('.tc-surface').boundingBox())!
+  expect(width).toBeGreaterThan(65_535)
+  const canvases = page.locator('canvas')
+  const drawn = () =>
+    canvases.evaluateAll((nodes) =>
+      (nodes as HTMLCanvasElement[]).flatMap((node, index) => {
+        if (node.width !== node.clientWidth) return []
+        const { data } = node.getContext('2d')!.getImageData(0, 0, node.width, node.height)
+        return data.some((value) => value > 0) ? [index] : []
+      }),
+    )
+  const last = (await canvases.count()) - 1
+  // It opens at its root, in the middle.
+  await expect.poll(drawn).toContain(Math.floor(width / 2 / 2048))
+  expect((await drawn()).length).toBeLessThan(4)
+  await page.locator('.tc-scroll').evaluate((node) => (node.scrollLeft = node.scrollWidth))
+  await expect.poll(drawn).toContain(last)
+  expect((await drawn()).length).toBeLessThan(7)
+})
+
 test('a resize never shows a stretched or empty chart', async ({ page }) => {
   await open(page, { ...bars, title: 'Bars' })
   await page.evaluate(() => {

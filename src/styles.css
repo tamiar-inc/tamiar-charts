@@ -198,7 +198,6 @@
 
 .tc-canvas {
   position: absolute;
-  inset-inline-start: 0;
 }
 
 .tc-surface > svg {

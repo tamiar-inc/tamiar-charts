@@ -80,6 +80,48 @@ export function forkPath(elbows: Elbow[]): string {
     .join('')
 }
 
+/** So far beside a box, nothing of a line can be seen in it. */
+const MARGIN = 10
+/** What is shorter is not worth a cut. */
+const LEAST_CUT = 500
+
+/**
+ * A dashed path of those above without most of what is outside of a box, as browsers take time for
+ * every dash, seen or not. The other dashes stay in their places.
+ */
+export function trimDashes(path: string, period: number, box: Rect): string {
+  const [left, right] = [box.x - MARGIN, box.x + box.width + MARGIN]
+  const [top, bottom] = [box.y - MARGIN, box.y + box.height + MARGIN]
+  let trimmed = ''
+  let [fromX, fromY, length] = [0, 0, 0]
+  for (const [step] of path.matchAll(/[MLA][^MLA]*/g)) {
+    const [x, y] = step.slice(1).split(' ').slice(-2).map(Number) as [number, number]
+    const size = Math.hypot(x - fromX, y - fromY)
+    const cut = (start: number, end: number) => {
+      const placeAt = (at: number) =>
+        `${fromX + ((x - fromX) * at) / size} ${fromY + ((y - fromY) * at) / size}`
+      // A new path starts with a dash, so it has to start where there is one.
+      const next = end - ((length + end) % period)
+      if (next - start > LEAST_CUT) trimmed += `L${placeAt(start)}M${placeAt(next)}`
+    }
+    if (step.startsWith('L')) {
+      const isAcross = Math.abs(x - fromX) > Math.abs(y - fromY)
+      const isBeside = isAcross ? y < top || y > bottom : x < left || x > right
+      const [from, to, low, high] = isAcross ? [fromX, x, left, right] : [fromY, y, top, bottom]
+      const [enter, leave] = from < to ? [low - from, high - from] : [from - high, from - low]
+      if (isBeside || enter >= size || leave <= 0) cut(0, size)
+      else {
+        cut(0, enter)
+        cut(leave, size)
+      }
+      length += size
+    } else length = step.startsWith('M') ? 0 : length + (size * Math.PI) / Math.SQRT2 / 2
+    trimmed += step
+    ;[fromX, fromY] = [x, y]
+  }
+  return trimmed
+}
+
 export function piecesOf(elbow: Elbow): Rect[] {
   const corners = cornersOf(elbow)
   return corners.slice(1).map(({ x, y }, index) => {

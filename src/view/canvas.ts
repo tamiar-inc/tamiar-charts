@@ -3,10 +3,10 @@ import { paint } from '../core/paint.ts'
 import { type Element, h } from './element.ts'
 import { createEffect, type Effect, memo } from './memo.ts'
 import { followPixelRatio } from './pixel-ratio.ts'
-import { whenNear } from './when-near.ts'
+import { isShown, whenNear } from './when-near.ts'
 
-/** Browsers limit the size of a canvas, so a tall plot has several. */
-const TILE_HEIGHT = 1024
+/** Browsers draw nothing on a canvas over their limits, so a tall or wide plot has several. */
+const TILE = { width: 2048, height: 1024 }
 
 /** More detail than on most screens. A power of two, as Chrome misplaces others on paper. */
 const PRINT_RATIO = 4
@@ -23,7 +23,7 @@ export type Picture = {
 /** Paints marks; everything that follows the pointer or can be read lies on top of it. */
 export function createCanvas(refresh: () => void) {
   let swatches: HTMLElement | null = null
-  const tiles: Tile[] = []
+  const tiles = new Map<string, Tile>()
   const zoom = createEffect()
   const around = createEffect()
   const findColors = memo(colorsOf)
@@ -44,14 +44,14 @@ export function createCanvas(refresh: () => void) {
           h('i', { key: color, 'data-color': color, style: { color } }),
         ),
       ),
-      ...Array.from({ length: Math.ceil(height / TILE_HEIGHT) }, (_, index) => {
-        const tile = (tiles[index] ??= { node: null, painting: createEffect() })
-        const top = index * TILE_HEIGHT
+      ...partsOf({ width, height }).map(({ key, left, top, right, bottom }) => {
+        const tile = tiles.get(key) ?? { node: null, painting: createEffect() }
+        tiles.set(key, tile)
         return h('canvas', {
-          key: `tile ${index}`,
+          key,
           class: 'tc-canvas',
           'aria-hidden': true,
-          style: { top, width, height: bottomOf(top, height) - top },
+          style: { left, top, width: right - left, height: bottom - top },
           ref(node: HTMLCanvasElement | null) {
             tile.node = node
             tile.painting.stop()
@@ -70,29 +70,44 @@ export function createCanvas(refresh: () => void) {
         document.addEventListener('transitionend', follow)
         return () => document.removeEventListener('transitionend', follow)
       })
-      const { width, height, marks, emphasis } = picture
+      const { marks, emphasis } = picture
       const ratio = devicePixelRatio
       const resolved = [...readColors(swatches!).values()].join()
-      tiles.forEach(({ node, painting }, index) => {
-        if (!node) return
-        const top = index * TILE_HEIGHT
-        painting.run([width, bottomOf(top, height), marks, emphasis, resolved, ratio], () =>
+      for (const part of partsOf(picture)) {
+        const { node, painting } = tiles.get(part.key)!
+        if (!node) continue
+        painting.run([part.right, part.bottom, marks, emphasis, resolved, ratio], () =>
           keepPainted(node, ratio, (scale, ground) =>
-            drawTile(node, picture, top, swatches!, scale, ground),
+            drawPart(node, picture, part, swatches!, scale, ground),
           ),
         )
-      })
+      }
     },
 
     destroy(): void {
       zoom.stop()
       around.stop()
-      for (const { painting } of tiles) painting.stop()
+      for (const { painting } of tiles.values()) painting.stop()
     },
   }
 }
 
-const bottomOf = (top: number, height: number) => Math.min(height, top + TILE_HEIGHT)
+type Part = { key: string; left: number; top: number; right: number; bottom: number }
+
+/** What of a picture is on which canvas. */
+function partsOf({ width, height }: Pick<Picture, 'width' | 'height'>): Part[] {
+  const startsOf = (length: number, step: number) =>
+    Array.from({ length: Math.ceil(length / step) }, (_, index) => index * step)
+  return startsOf(height, TILE.height).flatMap((top) =>
+    startsOf(width, TILE.width).map((left) => ({
+      key: `tile ${left} ${top}`,
+      left,
+      top,
+      right: Math.min(width, left + TILE.width),
+      bottom: Math.min(height, top + TILE.height),
+    })),
+  )
+}
 
 const colorsOf = (marks: Mark[]) =>
   [...new Set([colors.ground, ...marks.flatMap(({ fill, stroke }) => [fill, stroke])])].filter(
@@ -109,30 +124,31 @@ const readColors = (swatches: HTMLElement): Map<string, string> =>
 
 type Tile = { node: HTMLCanvasElement | null; painting: Effect }
 
-/** The part of a picture that is on one canvas. */
-function drawTile(
+function drawPart(
   canvas: HTMLCanvasElement,
-  { width, height, marks, emphasis }: Picture,
-  top: number,
+  { width, marks, emphasis }: Picture,
+  { left, top, right, bottom }: Part,
   swatches: HTMLElement,
   scale: number,
   ground?: string,
 ): void {
-  const offset = Math.round(top * scale)
+  const [x, y] = [Math.round(left * scale), Math.round(top * scale)]
   // Chrome tells of printing twice. What is only cleared in between is a white box in a PDF.
   if (ground) canvas.width = 0
   // Also clears it.
-  canvas.width = Math.ceil(width * scale)
-  canvas.height = Math.round(bottomOf(top, height) * scale) - offset
+  canvas.width = (right === width ? Math.ceil : Math.round)(right * scale) - x
+  canvas.height = Math.round(bottom * scale) - y
   // Whole pixels of the screen, so that the browser does not scale the picture.
-  canvas.style.top = `${offset / scale}px`
+  canvas.style.left = `${x / scale}px`
+  canvas.style.top = `${y / scale}px`
   canvas.style.width = `${canvas.width / scale}px`
   canvas.style.height = `${canvas.height / scale}px`
   const context = canvas.getContext('2d')
   if (!context) return
   const resolved = readColors(swatches)
   const resolve = (color: string) => resolved.get(color) ?? color
-  paint(context, marks, { ratio: scale, offset, emphasis, ground, resolve })
+  const area = { x, y, width: canvas.width, height: canvas.height }
+  paint(context, marks, { ratio: scale, area, emphasis, ground, resolve })
 }
 
 /** Draws now or when it comes near, and again for paper or when the browser lost the picture. */
@@ -146,19 +162,26 @@ function keepPainted(
   // Chrome has the colors of the paper only when this changes, after beforeprint.
   const print = matchMedia('print')
   const drawForMedium = () => (print.matches ? drawForPrint() : drawForScreen())
-  // Paper has another width, so a chart can start here while it is printed, and all of it is near.
+  // Paper shows all of a page, but not what is out of sight in a chart that scrolls.
+  const ifShown = (draw: () => void) => () => {
+    if (isShown(canvas)) draw()
+  }
+  const change = ifShown(drawForMedium)
+  const before = ifShown(drawForPrint)
+  const after = ifShown(drawForScreen)
+  // Paper has another width, so a chart can start here while it is printed.
   let stopWaiting = () => {}
-  if (print.matches) drawForPrint()
+  if (print.matches && isShown(canvas)) drawForPrint()
   else stopWaiting = whenNear(canvas, drawForMedium)
   canvas.addEventListener('contextrestored', drawForMedium)
-  print.addEventListener('change', drawForMedium)
-  window.addEventListener('beforeprint', drawForPrint)
-  window.addEventListener('afterprint', drawForScreen)
+  print.addEventListener('change', change)
+  window.addEventListener('beforeprint', before)
+  window.addEventListener('afterprint', after)
   return () => {
     stopWaiting()
     canvas.removeEventListener('contextrestored', drawForMedium)
-    print.removeEventListener('change', drawForMedium)
-    window.removeEventListener('beforeprint', drawForPrint)
-    window.removeEventListener('afterprint', drawForScreen)
+    print.removeEventListener('change', change)
+    window.removeEventListener('beforeprint', before)
+    window.removeEventListener('afterprint', after)
   }
 }
