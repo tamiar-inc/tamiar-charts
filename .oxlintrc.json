@@ -35,7 +35,8 @@
                   "solid-js",
                   "solid-js/*",
                   "**/react/*",
-                  "**/vue/*"
+                  "**/vue/*",
+                  "**/svelte/*"
                 ],
                 "message": "The core knows no framework."
               }

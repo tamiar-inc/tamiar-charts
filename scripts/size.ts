@@ -1,6 +1,7 @@
 /** Prints what an app pays for each import, minified and gzipped, without the framework. */
 import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
+import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { build } from 'vite'
 
 const source = readFileSync('src/react/index.ts', 'utf8')
@@ -10,6 +11,8 @@ const imports: [string, string][] = [
   ['everything in ./react', `export * from './dist/react.js'`],
   ['one type in ./vue', `export { LineChart } from './dist/vue.js'`],
   ['everything in ./vue', `export * from './dist/vue.js'`],
+  ['one type in ./svelte', `export { LineChart } from './dist/svelte.js'`],
+  ['everything in ./svelte', `export * from './dist/svelte.js'`],
   ['one type in .', `export { createChart, LineChart } from './dist/index.js'`],
   ['everything in .', `export * from './dist/index.js'`],
   ['./themes', `export * from './dist/themes.js'`],
@@ -27,6 +30,7 @@ for (const [name, code] of imports) {
     logLevel: 'error',
     define: { 'process.env.NODE_ENV': '"production"' },
     plugins: [
+      svelte({ configFile: false }),
       {
         name: 'entry',
         resolveId: (id) => (id === entry ? id : null),
@@ -37,7 +41,7 @@ for (const [name, code] of imports) {
       write: false,
       minify: true,
       lib: { entry, formats: ['es'] },
-      rolldownOptions: { external: [/^react/, /^vue$/, /^@openuidev/] },
+      rolldownOptions: { external: [/^react/, /^vue$/, /^svelte/, /^@openuidev/] },
     },
   })
   const output = [result].flat().flatMap((bundle) => ('output' in bundle ? bundle.output : []))

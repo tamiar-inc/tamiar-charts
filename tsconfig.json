@@ -18,6 +18,7 @@
     "skipLibCheck": true,
     "noEmit": true
   },
+  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
   "include": ["src", "test", "demo", "scripts", "e2e", "*.config.ts"],
   "exclude": ["demo/vue"]
 }

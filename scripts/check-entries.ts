@@ -1,21 +1,23 @@
 /** Checks that no built entry brings a framework or package that it should not, types included. */
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 const core = ['d3-array']
 const react = [...core, 'react', 'react-dom']
 const vue = [...core, 'vue']
+const svelte = [...core, 'svelte']
 const allowed: Record<string, string[]> = {
   index: core,
   themes: [],
   schema: [...core, 'zod'],
   react,
   vue,
+  svelte,
   openui: [...react, 'zod', '@openuidev/react-lang'],
 }
 
 /** Words that only code of a framework has. */
-const traces = { react: /\b(p?react|jsxs?)\b/i, vue: /\bvue\b/i }
+const traces = { react: /\b(p?react|jsxs?)\b/i, vue: /\bvue\b/i, svelte: /\bsvelte\b/i }
 
 /** `import … from "x"`, `export … from "x"`, `import "x"` and `import("x")`. */
 const imports = /(?:^(?:import|export)\b[^"'\n]*\bfrom|^import|\bimport\()\s*["']([^"'\n]+)["']/gm
@@ -30,7 +32,10 @@ function findPackages(file: string, seen = new Map<string, string[]>()): Map<str
     const path = match!
     if (!path.startsWith('.')) seen.get(file)!.push(packageOf(path))
     else {
-      const chunk = join('.', file.endsWith('.d.ts') ? path.replace(/\.js$/, '.d.ts') : path)
+      const chunk = join(
+        dirname(file),
+        file.endsWith('.d.ts') ? path.replace(/\.js$/, '.d.ts') : path,
+      )
       if (!seen.has(chunk)) findPackages(chunk, seen)
     }
   }
