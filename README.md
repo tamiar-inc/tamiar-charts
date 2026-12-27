@@ -278,20 +278,20 @@ The component of a type has its name: `retention-curve` is `RetentionCurveChart`
 
 Only the data is required. A prop means the same in every type that has it.
 
-| Prop                               | Meaning                                                                                        |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `title`, `description`, `footnote` | Text around the chart                                                                          |
-| `height`                           | Total height in pixels, 80 to 4000; default: 320, or what the data needs. Long texts add to it |
-| `format`                           | `number`, `compact`, `percent` (0.25 is 25%), `duration` (seconds), `currency:USD`             |
-| `xFormat`                          | The same for numbers in `x`, and `year` (1998), `date` (milliseconds since 1970)               |
-| `xLabel`, `yLabel`                 | Names of the axes                                                                              |
-| `legend`                           | Shown by default when there is more than one key, or no title                                  |
-| `colors`                           | By name of a series or part: a color of the theme, 1 to 8, or a hex color                      |
-| `references`                       | Lines: `{label, value}` or `{label, x}`                                                        |
-| `direction`                        | Where a chart leads: `right` (default of a funnel) or `down` (default of trees)                |
-| `previous`, `compareLabel`         | Values of the period to compare with, and its name                                             |
-| `incomplete`                       | How many of the last `x` have not ended yet; drawn dashed                                      |
-| `interval`                         | Length of a period: `day`, `week` or `month`                                                   |
+| Prop                               | Meaning                                                                                                            |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `title`, `description`, `footnote` | Text around the chart                                                                                              |
+| `height`                           | Total height in pixels, 80 to 4000; any other gives the default: 320, or what the data needs. Long texts add to it |
+| `format`                           | `number`, `compact`, `percent` (0.25 is 25%), `duration` (seconds), `currency:USD`                                 |
+| `xFormat`                          | The same for numbers in `x`, and `year` (1998), `date` (milliseconds since 1970)                                   |
+| `xLabel`, `yLabel`                 | Names of the axes                                                                                                  |
+| `legend`                           | Shown by default when there is more than one key, or no title                                                      |
+| `colors`                           | By name of a series or part: a color of the theme, 1 to 8, or a hex color                                          |
+| `references`                       | Lines: `{label, value}` or `{label, x}`                                                                            |
+| `direction`                        | Where a chart leads: `right` (default of a funnel) or `down` (default of trees)                                    |
+| `previous`, `compareLabel`         | Values of the period to compare with, and its name                                                                 |
+| `incomplete`                       | How many of the last `x` have not ended yet; drawn dashed                                                          |
+| `interval`                         | Length of a period: `day`, `week` or `month`                                                                       |
 
 Only in code, not part of the spec: `loading`, `error`, `locale`, `className`, `theme` and `mode` (see Theme and language), and `onSelect` (not for KPIs and tables), which gets the data that was selected. React and Solid have `actions` too, elements at the top right; in Vue they are a slot, in Svelte a snippet.
 

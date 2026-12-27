@@ -157,7 +157,7 @@ export function createReader(props: Props, loading = false) {
       title: text('title'),
       description: text('description'),
       footnote: text('footnote'),
-      // Any other one was reported here or by `validate`, and the type has a default.
+      // One over 0 but out of range is only reported by `validate`; the type has a default.
       height: height !== null && height >= MIN_HEIGHT && height <= MAX_HEIGHT ? height : undefined,
     }
   }
