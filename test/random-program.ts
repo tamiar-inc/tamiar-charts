@@ -63,7 +63,7 @@ export function randomProgram(seed: number, kind: 'right' | 'wrong'): RandomProg
 
   const statements: string[] = []
   let names = 0
-  const space = () => pick(['', '', ' ', ' ', '\n  ', ' // a "note", 5\n', ' # it is [1\n'])
+  const space = () => pick(['', '', ' ', ' ', '\n  ', ' // a 5" note\n', ' # it is [1\n'])
 
   const text = (value: string) => {
     if (chance(0.7)) return JSON.stringify(value)
@@ -199,5 +199,6 @@ export function randomProgram(seed: number, kind: 'right' | 'wrong'): RandomProg
   else rest.push(first)
   const program = rest.join(pick(['\n', '\n\n', '\n// It\'s "the next"\n']))
   const messages = [program, program, `Here's it:\n${program}\n\nIt's "all".`]
-  return { source: pick([...messages, `Here:\n\`\`\`openui\n${program}\n\`\`\`\nDone.`]), specs }
+  const source = pick([...messages, `Here:\n\`\`\`openui\n${program}\n\`\`\`\nDone.`])
+  return { source: chance(0.2) ? source.replaceAll('\n', '\r\n') : source, specs }
 }

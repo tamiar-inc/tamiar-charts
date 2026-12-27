@@ -272,6 +272,17 @@ test('other text can stand around a program and between its paragraphs', () => {
   }
   expect(specOf(`${program}\nThis is it.`)).toMatchObject({ value: 12 })
   expect(specOf(`\`\`\`${program}\n\`\`\``)).toMatchObject({ value: 12 })
+  const rows = `a = TableChart("A", "number", [{label: "B"}, {label: "C"}], rows)
+rows = [['5" pipe', 3]]`
+  for (const code of [program, `${program} // 5" pipe`, `${program} # it's "`, rows]) {
+    const message = `Here:\n\`\`\`openui\n${code}\n\`\`\`\nDone.`
+    for (const text of [message, message.replaceAll('\n', '\r\n')]) {
+      expect(readCharts(text)[0], text).toMatchObject({ isComplete: true, problem: undefined })
+      expect(readCharts(text, true)[0], text).toMatchObject({ isComplete: true })
+    }
+  }
+  const two = 'root = Stack([a, Text("one\n```\ntwo")])\na = PieChart("A", "number", [])'
+  expect(read(`\`\`\`\n${two}\n\`\`\``).text).toContain('Text("one\n```\ntwo")')
   // It can go on there.
   for (const rest of ['+ 5', '  of 48', '- 5', '? 3', '% 7']) {
     expect(problemOf(`${program}\n${rest}`), rest).toContain('is not a finished value')

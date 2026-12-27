@@ -64,7 +64,13 @@ export function closeOf(tokens: Token[], from: number, to: number): number | und
 }
 
 const STARTS = new RegExp(`^${START}`)
-const FENCE = /^[ \t]*```[ \t]*([\w.+-]*)[ \t]*(.*)$/
+const FENCE = /^[ \t]*```[ \t]*([\w.+-]*)[ \t]*(.*)\r?$/
+
+/** Whether a text in double quotes goes on after a line; those in others and comments do not count. */
+const isTextOpen = (line: string, wasOpen: boolean) =>
+  `${wasOpen ? '"' : ''}${line}`
+    .replace(/"(?:\\.|[^"\\])*"|(?<!\w)'(?:\\.|[^'\\])*'|(?:\/\/|#).*/g, '')
+    .includes('"')
 
 /** The program in a message: its code blocks with statements, or else all from the first one on. */
 export function codeOf(message: string, isStreaming: boolean): { code: string; isClosed: boolean } {
@@ -73,7 +79,7 @@ export function codeOf(message: string, isStreaming: boolean): { code: string; i
   let block: string[] | null = null
   let isInText = false
   // The start of a comment or of the end of a code block is nothing yet.
-  const given = isStreaming ? message.replace(/(\n)[ \t]*`{1,2}$|\/+$/, '$1') : message
+  const given = isStreaming ? message.replace(/(\n)[ \t]*`{1,2}$|(?<!\/)\/+$/, '$1') : message
   for (const line of given.split('\n')) {
     const fence = isInText ? null : FENCE.exec(line)
     if (fence && block) block = null
@@ -86,8 +92,7 @@ export function codeOf(message: string, isStreaming: boolean): { code: string; i
     } else if (block || outside.length > 0 || STARTS.test(line)) {
       const lines = block ?? outside
       lines.push(line)
-      const quotes = line.replace(/\\./g, '').split('"').length - 1
-      isInText = isInText !== (quotes % 2 === 1)
+      isInText = isTextOpen(line, isInText)
     }
   }
   const programs = blocks.filter((lines) => lines.some((line) => STARTS.test(line)))
