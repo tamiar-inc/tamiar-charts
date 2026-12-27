@@ -123,25 +123,39 @@ export function spreadNames(
   plot: Rect,
 ): { references: ReferenceMark[]; others: number[] } {
   const beside = marks.filter(({ upright, text }) => !upright && text)
-  const placed = spread(
-    [...others, ...beside.map(({ at }) => at)],
-    LINE_HEIGHT - 2,
-    plot.y - LINE_HEIGHT / 2,
-    plot.y + plot.height + LINE_HEIGHT / 2,
-  )
-  const names = new Map(beside.map((mark, rank) => [mark, placed[others.length + rank]!]))
-  const moved = ({ at }: ReferenceMark, y: number) => Math.abs(y - at)
-  const [farthest] = [...names].toSorted((a, b) => moved(...b) - moved(...a))
-  if (farthest && moved(...farthest) > LINE_HEIGHT) {
-    const [lost] = farthest
-    const rest = marks.map((mark) => (mark === lost ? { ...mark, text: null } : mark))
-    return spreadNames(rest, others, plot)
-  }
+  const centers = [...others, ...beside.map(({ at }) => at)]
+  // Sorted only once, as thousands of names can end up in the notes, one by one.
+  const order = centers.map((_, index) => index).sort((a, b) => centers[a]! - centers[b]!)
+  let places: number[]
+  let lost: number | null
+  do {
+    places = spread(
+      order.map((index) => centers[index]!),
+      LINE_HEIGHT - 2,
+      plot.y - LINE_HEIGHT / 2,
+      plot.y + plot.height + LINE_HEIGHT / 2,
+      true,
+    )
+    lost = null
+    let farthest = LINE_HEIGHT
+    for (const [rank, index] of order.entries()) {
+      if (index < others.length) continue
+      const moved = Math.abs(places[rank]! - centers[index]!)
+      const isFirst = lost !== null && moved === farthest && index < order[lost]!
+      if (moved > farthest || isFirst) [farthest, lost] = [moved, rank]
+    }
+    if (lost !== null) order.splice(lost, 1)
+  } while (lost !== null)
+
+  const placed = new Map(order.map((index, rank) => [index, places[rank]!]))
+  const names = new Map(beside.map((mark, rank) => [mark, placed.get(others.length + rank)]))
   return {
-    others: placed.slice(0, others.length),
-    references: marks.map((mark) =>
-      names.has(mark) ? { ...mark, text: { ...mark.text!, y: names.get(mark)! + 4 } } : mark,
-    ),
+    others: others.map((_, index) => placed.get(index)!),
+    references: marks.map((mark) => {
+      if (!names.has(mark)) return mark
+      const y = names.get(mark)
+      return { ...mark, text: y === undefined ? null : { ...mark.text!, y: y + 4 } }
+    }),
   }
 }
 

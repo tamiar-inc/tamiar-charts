@@ -6,6 +6,7 @@ import { describeMark, tabulate } from '../src/core/describe.ts'
 import { findMark, markBox } from '../src/core/geometry.ts'
 import { barSlots, layoutSeries } from '../src/core/layout.ts'
 import { readSeries, type SeriesType } from '../src/core/read.ts'
+import { type ReferenceMark, spreadNames } from '../src/core/references.ts'
 import { createSeriesModel } from '../src/core/series.ts'
 import { spread } from '../src/core/spread.ts'
 import { defaultText } from '../src/core/text.ts'
@@ -215,6 +216,24 @@ test('references without room move to the notes instead of overlapping', () => {
   const placed = layout.references.filter((reference) => reference.text)
   expect(placed.length).toBeGreaterThan(0)
   expect(placed.length).toBeLessThan(4)
+})
+
+test('thousands of references are only sorted once', () => {
+  let reads = 0
+  const marks = Array.from({ length: 2000 }, (_, index): ReferenceMark => ({
+    upright: false,
+    get at() {
+      reads++
+      return (index * 37) % 200
+    },
+    breaks: [],
+    label: '',
+    text: { x: 0, y: 0 },
+    note: '',
+  }))
+  const { references } = spreadNames(marks, [], { x: 0, y: 0, width: 300, height: 200 })
+  expect(references.filter(({ text }) => text).length).toBeGreaterThan(0)
+  expect(reads).toBeLessThan(10 * marks.length)
 })
 
 test('spread keeps labels apart and inside', () => {

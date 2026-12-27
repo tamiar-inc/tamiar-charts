@@ -28,11 +28,14 @@ export function spread(
     }
     groups.push(group)
   }
-  const starts = groups.flatMap(({ mean, count }) => Array.from({ length: count }, () => mean))
   const placed: number[] = []
-  order.forEach((index, rank) => {
-    const start = Math.max(low, Math.min(starts[rank]!, high - total))
-    placed[index] = start + before[index]! + sizeOf(index) / 2
-  })
+  let rank = 0
+  for (const { mean, count } of groups) {
+    const start = Math.max(low, Math.min(mean, high - total))
+    for (const last = rank + count; rank < last; rank++) {
+      const index = order[rank]!
+      placed[index] = start + before[index]! + sizeOf(index) / 2
+    }
+  }
   return placed
 }
