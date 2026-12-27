@@ -11,11 +11,11 @@ export default defineConfig({
   projects: [
     { name: 'react', use: { baseURL: url } },
     // What runs on the gallery. The rest is the same for all frameworks, or only for React.
-    {
-      name: 'vue',
-      use: { baseURL: `${url}/vue/` },
+    ...['vue', 'svelte'].map((name) => ({
+      name,
+      use: { baseURL: `${url}/${name}/` },
       testMatch: ['gallery.spec.ts', 'canvas.spec.ts'],
-    },
+    })),
   ],
   webServer: {
     command: `bun run dev --port ${port} --strictPort`,

@@ -46,7 +46,7 @@ const choices = (name: string, values: string[], chosen: string): Link[] =>
 
 export const typeLinks = choices('type', Object.keys(stories), type)
 
-const galleries = { React: '/', Vue: '/vue/' }
+const galleries = { React: '/', Vue: '/vue/', Svelte: '/svelte/' }
 
 /** Each with what it is about. */
 export const otherLinks: { label?: string; links: Link[] }[] = [
