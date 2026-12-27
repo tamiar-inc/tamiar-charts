@@ -1,6 +1,6 @@
 import type { ChartProps, ChartSpec, ChartType } from '../src/index.ts'
 import { heatmap, retention, retentionCurve } from './stories/matrix.ts'
-import { donut, funnel, pie, proportion } from './stories/parts.ts'
+import { donut, funnel, map, pie, proportion } from './stories/parts.ts'
 import { box, histogram, scatter } from './stories/points.ts'
 import { lifecycle, stickiness } from './stories/presets.ts'
 import { bell, DAY, days, months, random, START, type Story, wave } from './story.ts'
@@ -567,6 +567,7 @@ export const stories: Record<ChartType, Story[]> = {
   pie,
   donut,
   proportion,
+  map,
   funnel,
   scatter,
   box,

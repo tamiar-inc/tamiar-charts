@@ -18,6 +18,7 @@ import type { PartExtras } from './charts/parts-kind.tsx'
 import { type CellExtras, HeatmapChart } from './charts/heatmap-chart.tsx'
 import { RetentionChart } from './charts/retention-chart.tsx'
 import { RetentionCurveChart } from './charts/retention-curve-chart.tsx'
+import { MapChart } from './charts/map-chart.tsx'
 import type { Issue } from './core/issue.ts'
 import { type Props, readFrame } from './core/read.ts'
 import { type ChartExtras, Frame, type Problem } from './parts/frame.tsx'
@@ -30,7 +31,7 @@ type Extras = Record<
   'line' | 'area' | 'bar' | 'slope' | 'lifecycle' | 'stickiness' | 'retention' | 'retention-curve',
   SeriesExtras
 > &
-  Record<'pie' | 'donut' | 'proportion' | 'funnel', PartExtras> & {
+  Record<'pie' | 'donut' | 'proportion' | 'map' | 'funnel', PartExtras> & {
     number: ChartExtras
     scatter: PointExtras
     box: BoxExtras
@@ -53,6 +54,7 @@ const charts: { [Type in ChartType]: ComponentType<Extract<ChartProps, { type: T
   pie: PieChart,
   donut: DonutChart,
   proportion: ProportionChart,
+  map: MapChart,
   funnel: FunnelChart,
   scatter: ScatterChart,
   box: BoxChart,

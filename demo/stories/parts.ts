@@ -1,4 +1,4 @@
-import type { FunnelSpec, PieSpec } from '../../src/schema/index.ts'
+import type { FunnelSpec, MapSpec, PieSpec } from '../../src/schema/index.ts'
 import { states, type Story } from '../story.ts'
 
 type Parts = Omit<PieSpec, 'type'>
@@ -169,6 +169,60 @@ export const funnel: Story[] = [
     steps: [
       { label: 'Cart', value: 10 },
       { label: 'Order', value: 12 },
+    ],
+  }),
+]
+
+const signups: MapSpec = {
+  type: 'map',
+  title: 'Signups by country',
+  parts: [
+    { label: 'TW', value: 4210 },
+    { label: 'US', value: 3120 },
+    { label: 'JP', value: 1890 },
+    { label: 'DE', value: 920 },
+    { label: 'FR', value: 610 },
+    { label: 'BR', value: 480 },
+    { label: 'SG', value: 450 },
+    { label: 'AU', value: 300 },
+    { label: 'IN', value: 120 },
+    { label: 'ZA', value: 12 },
+  ],
+}
+
+export const map: Story[] = [
+  { name: 'countries', chart: signups },
+  {
+    name: 'not on the map, negative',
+    chart: {
+      type: 'map',
+      title: 'Change of the revenue',
+      format: 'currency:USD',
+      parts: [
+        { label: 'US', value: 12_000 },
+        { label: 'CN', value: -8400 },
+        { label: 'RU', value: -2100 },
+        { label: 'HK', value: 3900 },
+        { label: 'AQ', value: 12 },
+        { label: 'Unknown', value: 640, other: true },
+      ],
+    },
+  },
+  {
+    name: 'far from zero, percent',
+    chart: {
+      type: 'map',
+      title: 'Uptime by region',
+      format: 'percent',
+      parts: ['CA', 'MX', 'AR', 'GB', 'ES', 'IT', 'PL', 'KR', 'ID', 'NZ', 'EG', 'KE'].map(
+        (label, index) => ({ label, value: 0.99 + ((index * 7) % 10) / 1100 }),
+      ),
+    },
+  },
+  ...states(signups, ['parts'], {
+    parts: [
+      { label: 'Taiwan', value: 4 },
+      { label: 'UK', value: 4 },
     ],
   }),
 ]

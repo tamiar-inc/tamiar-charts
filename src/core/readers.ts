@@ -4,7 +4,7 @@ import { readBins, readBoxes } from './read-distribution.ts'
 import { readMatrix } from './read-matrix.ts'
 import { readRetention } from './read-retention.ts'
 import { readPoints } from './read-points.ts'
-import { readFunnel, readParts } from './read-parts.ts'
+import { readFunnel, readParts, readRegions } from './read-parts.ts'
 import { readLifecycle, readStickiness } from './read-presets.ts'
 
 /** What reads the props of each type. */
@@ -23,6 +23,7 @@ export const readers: Record<
   donut: readParts,
   proportion: readParts,
   funnel: readFunnel,
+  map: readRegions,
   scatter: readPoints,
   box: readBoxes,
   histogram: readBins,

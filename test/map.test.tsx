@@ -1,0 +1,71 @@
+// @vitest-environment happy-dom
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import { expect, test, vi } from 'vitest'
+import { mapKind } from '../src/charts/map-chart.tsx'
+import { MapChart } from '../src/index.ts'
+import { validate } from '../src/schema/index.ts'
+import { world } from '../src/world/index.ts'
+import { draw, only } from './draw.ts'
+
+test('every country with borders is found at its middle, by its own code', () => {
+  expect(world.countries.size).toBeGreaterThan(230)
+  for (const [code, { path, x, y }] of world.countries) {
+    expect(code).toMatch(/^[A-Z]{2}$/)
+    if (path) expect(world.find(x, y), code).toBe(code)
+  }
+  for (const code of ['TW', 'CN', 'JP', 'XK']) expect(world.countries.get(code)!.path).toBeTruthy()
+  // Too small for borders, but not left out.
+  for (const code of ['HK', 'SG', 'MO', 'MT']) expect(world.countries.get(code)!.path).toBeNull()
+  const names = new Intl.DisplayNames('en-US', { type: 'region' })
+  expect(names.of('TW')).toBe('Taiwan')
+})
+
+const parts = [
+  { label: 'US', value: 30 },
+  { label: 'TW', value: 60 },
+  { label: 'SG', value: 10 },
+  { label: 'AQ', value: 5 },
+  { label: 'Unknown', value: 7, other: true },
+]
+
+test('small countries are points, and what has no place is listed', () => {
+  const { model, drawing } = draw(mapKind(world), { parts }, 300, 200)
+  expect(model.notes).toEqual(['Not on the map: Antarctica 5, Unknown 7.'])
+  expect(model.table().rows).toHaveLength(5)
+  for (const index of [0, 1, 2]) {
+    const { x, y } = drawing.anchor({ index, series: 0 })
+    expect(drawing.find(x, y)).toEqual({ index, series: 0 })
+  }
+  // Two points, each with a background, a shade and an edge.
+  expect(
+    only(drawing.marks, 'path')
+      .slice(-6)
+      .every(({ path }) => path.startsWith('M4 0A')),
+  ).toBe(true)
+  const [states] = only(drawing.marks, 'path').filter(({ opacity }) => opacity)
+  expect(states!.scale).toBeCloseTo(300 / world.size.width)
+  expect(drawing.find(1, 1)).toBeNull()
+})
+
+test('the data is there before the borders are', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  const container = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(container)
+  await act(async () => root.render(<MapChart title="Signups" parts={parts} />))
+  await act(async () => container.querySelector<HTMLElement>('.tc-tool')!.click())
+  expect(container.querySelector('tbody')!.textContent).toContain('Taiwan60')
+  await act(async () => root.unmount())
+})
+
+test('labels are codes of countries', () => {
+  const errors = (label: string) => {
+    const result = validate({ type: 'map', parts: [{ label, value: 1 }] })
+    return result.ok ? [] : result.errors
+  }
+  expect(errors('TW')).toEqual([])
+  expect(errors('Taiwan')).toMatchObject([
+    { path: 'parts[0].label', fix: expect.stringContaining('alpha-2') },
+  ])
+  expect(errors('UK')).toMatchObject([{ fix: 'Use GB.' }])
+})

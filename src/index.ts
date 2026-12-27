@@ -12,6 +12,7 @@ export {
 export { HistogramChart, type HistogramChartProps } from './charts/histogram-chart.tsx'
 export { LifecycleChart, type LifecycleChartProps } from './charts/lifecycle-chart.tsx'
 export { LineChart, type LineChartProps } from './charts/line-chart.tsx'
+export { MapChart, type MapChartProps } from './charts/map-chart.tsx'
 export { NumberChart, type NumberChartProps } from './charts/number-chart.tsx'
 export type { PartSelection } from './charts/parts-kind.tsx'
 export { PieChart, type PieChartProps } from './charts/pie-chart.tsx'

@@ -13,6 +13,7 @@ export {
   type HistogramSpec,
   type LifecycleSpec,
   type LineSpec,
+  type MapSpec,
   type NumberSpec,
   type PieSpec,
   type ProportionSpec,

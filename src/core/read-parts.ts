@@ -1,6 +1,13 @@
 import { sum } from 'd3-array'
 import type { ValueFormat } from './format.ts'
-import { createReader, type FrameOptions, type Props, type Read, type Reader } from './read.ts'
+import {
+  createReader,
+  type FrameOptions,
+  type Props,
+  type Read,
+  type Reader,
+  show,
+} from './read.ts'
 import type { XValue } from './x.ts'
 
 export type Part = {
@@ -93,6 +100,35 @@ export function readFunnel(props: Props, loading = false): Read<FunnelOptions> {
   })
   return {
     options: { frame: read.frame(), format: read.format('format') ?? 'number', steps },
+    issues: read.issues,
+  }
+}
+
+const codeFix =
+  'Use ISO 3166-1 alpha-2 codes, e.g. TW, or set other to true if it is not one country.'
+
+/** Parts whose labels are countries. */
+export function readRegions(
+  props: Props,
+  loading = false,
+): Read<Omit<PartsOptions, 'total' | 'additive' | 'colors'>> {
+  const read = createReader(props, loading)
+  const parts = readLabeled(read, 'parts', -Infinity)
+  read.items(props.parts, 'parts', '{label, value}').forEach(({ item, path, isLast }) => {
+    const { label, other } = item
+    if (typeof label !== 'string' || label === '' || other === true) return
+    if (/^[A-Z]{2}$/.test(label) && label !== 'UK') return
+    // The rest of a code, or that it is none, may still come.
+    const how = isLast ? read.reportMissing : read.report
+    how(`${path}.label`, `${path}.label is ${show(label)}`, label === 'UK' ? 'Use GB.' : codeFix)
+  })
+  return {
+    options: {
+      frame: read.frame(),
+      format: read.format('format') ?? 'number',
+      parts: parts.filter(({ label, other }) => other || /^[A-Z]{2}$/.test(label)),
+      legend: read.flag(props.legend, 'legend'),
+    },
     issues: read.issues,
   }
 }

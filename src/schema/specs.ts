@@ -227,6 +227,23 @@ export const specSchemas = {
   proportion: z
     .strictObject({ type: z.literal('proportion'), ...first, ...parts })
     .describe('Parts of a whole as one flat bar, where there is little height'),
+  map: z
+    .strictObject({
+      type: z.literal('map'),
+      ...first,
+      parts: z.array(
+        z.strictObject({
+          label: z.string().describe('ISO 3166-1 alpha-2 code of a country, e.g. TW'),
+          value: z.number(),
+          other: other.describe(
+            'Whether it is not one country, e.g. Unknown; listed below the map',
+          ),
+        }),
+      ),
+      ...texts,
+      legend,
+    })
+    .describe('A value per country'),
   funnel: z
     .strictObject({
       type: z.literal('funnel'),
@@ -332,6 +349,7 @@ export const chartSchema = z.discriminatedUnion('type', [
   specSchemas.pie,
   specSchemas.donut,
   specSchemas.proportion,
+  specSchemas.map,
   specSchemas.funnel,
   specSchemas.scatter,
   specSchemas.box,
@@ -351,6 +369,7 @@ export type StickinessSpec = z.infer<typeof specSchemas.stickiness>
 export type PieSpec = z.infer<typeof specSchemas.pie>
 export type DonutSpec = z.infer<typeof specSchemas.donut>
 export type ProportionSpec = z.infer<typeof specSchemas.proportion>
+export type MapSpec = z.infer<typeof specSchemas.map>
 export type FunnelSpec = z.infer<typeof specSchemas.funnel>
 export type ScatterSpec = z.infer<typeof specSchemas.scatter>
 export type BoxSpec = z.infer<typeof specSchemas.box>
