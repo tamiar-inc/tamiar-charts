@@ -9,12 +9,20 @@ import { Button } from '@/components/ui/button'
 import { pageHead } from '@/lib/seo'
 import { installCommand, tagline } from '@/lib/site'
 
-const getExamples = createServerFn({ method: 'GET' })
+const getCharts = createServerFn({ method: 'GET' })
   .middleware([staticFunctionMiddleware])
-  .handler(async () => (await import('@/lib/source')).chartExamples())
+  .handler(async () => {
+    const [{ chartExamples }, { writeProgram }] = await Promise.all([
+      import('@/lib/source'),
+      import('../../../demo/openui/write-program.ts'),
+    ])
+    const examples = await chartExamples()
+    const { spec } = examples[0]!
+    return { examples, streamed: { spec, program: writeProgram(spec) } }
+  })
 
 export const Route = createFileRoute('/')({
-  loader: () => getExamples(),
+  loader: () => getCharts(),
   head: () => pageHead({ description: `${tagline}.`, path: '/' }),
   component: Home,
 })
@@ -53,7 +61,7 @@ const features = [
 ]
 
 function Home() {
-  const examples = Route.useLoaderData()
+  const { examples, streamed } = Route.useLoaderData()
   return (
     <main className="mx-auto w-full max-w-6xl px-4 sm:px-6">
       <section className="py-16 sm:py-24">
@@ -80,7 +88,7 @@ function Home() {
           </div>
         </div>
         <div className="mt-14">
-          <StreamDemo spec={examples[0]!.spec} />
+          <StreamDemo {...streamed} />
         </div>
       </section>
 

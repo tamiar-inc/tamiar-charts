@@ -30,6 +30,24 @@ test('every page and its charts render without errors', async ({ page }) => {
   }
 })
 
+test('the home page writes a chart in OpenUI Lang and as JSON', async ({ page }) => {
+  const errors = collectErrors(page)
+  await page.goto('/')
+  const text = page.getByRole('tabpanel')
+  const canvas = page.locator('main section').first().locator('.tc canvas')
+  await expect(text).toHaveText(/^root = Stack\(\[chart\]\)\s+chart = LineChart\(.+\]\}$/s)
+  await expect(canvas).toBeVisible()
+
+  await page.getByRole('tab', { name: 'JSON' }).click()
+  await expect(text).toHaveText(/^\{\s+"type": "line",.+\]\s+\}$/s, { timeout: 20_000 })
+  await expect(canvas).toBeVisible()
+  expect(await text.evaluate((node) => node.scrollTop + node.clientHeight)).toBeCloseTo(
+    await text.evaluate((node) => node.scrollHeight),
+    -1,
+  )
+  expect(errors).toEqual([])
+})
+
 test('every page of the docs is Markdown too', async ({ request }) => {
   const index = await (await request.get('/llms.txt')).text()
   for (const slug of slugs) {

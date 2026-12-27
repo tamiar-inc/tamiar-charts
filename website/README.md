@@ -8,6 +8,7 @@ The site of the docs: TanStack Start, prerendered to static files, with [Fumadoc
 - The guide includes sections of the [README](../README.md) by their heading, so change them there.
 - A `json chart` code block is a spec: the page shows the chart, and its code for React, for Vue and as JSON; the choice is kept ([`code-choice.ts`](src/lib/code-choice.ts)). `<Props type="line" />` is the table of the props of a type. Both come from [`src/schema`](../src/schema) ([`remark-charts.ts`](src/lib/remark/remark-charts.ts)), and a wrong spec fails the build.
 - A new chart type needs a page in `content/docs/charts/`. The home page shows its first example.
+- The home page streams the first example in OpenUI Lang and as JSON ([`stream-demo.tsx`](src/components/home/stream-demo.tsx)), with the parser, the writer and the library of the [demo](../demo).
 
 `@tamiar/charts` is the source in `../src`, not the package ([`tsconfig.json`](tsconfig.json)).
 

@@ -1,70 +1,102 @@
 import { trimPartialSpec } from '@tamiar/charts'
 import type { ChartSpec } from '@tamiar/charts/schema'
 import { RotateCwIcon } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, type ReactNode, Suspense, useState } from 'react'
 import { LiveChart } from '@/components/live-chart'
 import { Button } from '@/components/ui/button'
+import { Tabs, TabsList, TabsPanel, TabsTab } from '@/components/ui/tabs'
 import { parsePartialJson } from '../../../../demo/partial-json.ts'
+import { useStreamedText } from './use-streamed-text'
 
-const START_AFTER = 1000
-const TICK = 30
-const CHARACTERS_PER_TICK = 4
+// The text is there before OpenUI is loaded.
+const OpenUIChart = lazy(() =>
+  import('./openui-chart').then((module) => ({ default: module.OpenUIChart })),
+)
 
-/** A spec as a model writes it, next to its chart. Finished on the server and for reduced motion. */
-export function StreamDemo({ spec }: { spec: ChartSpec }) {
-  const text = useMemo(() => JSON.stringify(spec, null, 2), [spec])
-  const [length, setLength] = useState(text.length)
-  const code = useRef<HTMLPreElement>(null)
-  const isStreaming = length < text.length
+type StreamDemoProps = {
+  spec: ChartSpec
+  /** The same chart in OpenUI Lang. */
+  program: string
+}
 
-  useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const timer = setTimeout(() => setLength(0), START_AFTER)
-    return () => clearTimeout(timer)
-  }, [])
+type Format = {
+  write: (chart: StreamDemoProps) => string
+  draw: (written: string, isStreaming: boolean, spec: ChartSpec) => ReactNode
+}
 
-  useEffect(() => {
-    if (!isStreaming) return
-    const timer = setInterval(
-      () => setLength((old) => Math.min(old + CHARACTERS_PER_TICK, text.length)),
-      TICK,
-    )
-    return () => clearInterval(timer)
-  }, [isStreaming, text])
+/** The ways a model can write a chart, and what draws the text that is there so far. */
+const formats = {
+  OpenUI: {
+    write: ({ program }) => program,
+    draw: (written, isStreaming) => (
+      <Suspense>
+        <OpenUIChart response={written} isStreaming={isStreaming} />
+      </Suspense>
+    ),
+  },
+  JSON: {
+    write: ({ spec }) => JSON.stringify(spec, null, 2),
+    draw: (written, isStreaming, spec) => (
+      <LiveChart
+        spec={isStreaming ? readPartialSpec(written, spec.type) : spec}
+        loading={isStreaming}
+      />
+    ),
+  },
+} satisfies Record<string, Format>
 
-  useEffect(() => {
-    if (isStreaming) code.current?.scrollTo({ top: code.current.scrollHeight })
-  }, [isStreaming, length])
+type FormatName = keyof typeof formats
 
-  const written = text.slice(0, length)
-  const shown = isStreaming
-    ? { ...trimPartialSpec((parsePartialJson(written) ?? {}) as ChartSpec), type: spec.type }
-    : spec
+/** With its type from the start, so that the placeholder is that of the chart. */
+const readPartialSpec = (written: string, type: ChartSpec['type']) =>
+  ({ ...trimPartialSpec((parsePartialJson(written) ?? {}) as ChartSpec), type }) as ChartSpec
+
+/** A chart as a model writes it, next to its text. */
+export function StreamDemo(chart: StreamDemoProps) {
+  const [format, setFormat] = useState<FormatName>('OpenUI')
+  const { write, draw }: Format = formats[format]
+  const { written, isStreaming, scroller, rewrite, autoplay } = useStreamedText<HTMLDivElement>(
+    write(chart),
+  )
+
   return (
     <div className="bg-card grid overflow-hidden rounded-2xl border lg:grid-cols-[2fr_3fr]">
-      <div className="relative border-b lg:border-e lg:border-b-0">
-        <pre
-          ref={code}
-          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- it scrolls
-          tabIndex={0}
-          aria-label="Spec of the chart"
-          className="text-muted-foreground h-56 overflow-auto p-5 font-mono text-xs leading-5 lg:h-96"
+      <Tabs
+        value={format}
+        onValueChange={(name) => {
+          setFormat(name as FormatName)
+          autoplay()
+        }}
+        className="relative h-64 min-w-0 gap-0 border-b lg:h-96 lg:border-e lg:border-b-0"
+      >
+        <TabsList size="sm" aria-label="Format of the text" className="mx-5 mt-4">
+          {Object.keys(formats).map((name) => (
+            <TabsTab key={name} value={name}>
+              {name}
+            </TabsTab>
+          ))}
+        </TabsList>
+        <TabsPanel
+          value={format}
+          ref={scroller}
+          render={<pre />}
+          className="text-muted-foreground focus-visible:ring-ring min-h-0 overflow-auto px-5 pt-4 pb-12 font-mono text-xs leading-5 wrap-anywhere whitespace-pre-wrap focus-visible:ring-2 focus-visible:ring-inset"
         >
           {written}
-        </pre>
+        </TabsPanel>
         <Button
           variant="outline"
           size="icon-sm"
           aria-label="Write it again"
           title="Write it again"
           className="absolute end-3 bottom-3"
-          onClick={() => setLength(0)}
+          onClick={rewrite}
         >
           <RotateCwIcon />
         </Button>
-      </div>
-      <div className="min-w-0 p-5">
-        <LiveChart spec={{ ...shown, height: 344 } as ChartSpec} loading={isStreaming} />
+      </Tabs>
+      <div className="min-h-96 min-w-0 p-5 [&_.tc]:min-h-86!">
+        {draw(written, isStreaming, chart.spec)}
       </div>
     </div>
   )
