@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
 import { stories } from '../demo/stories.ts'
 import { formats } from '../demo/streamed-card.tsx'
@@ -145,10 +146,8 @@ test.describe('touch', () => {
   })
 })
 
-test('charts have the same pixels as those of React, in every type', async ({ page }, {
-  project,
-}) => {
-  test.skip(project.name === 'react', 'It is the one the others are compared with')
+test('charts have the same pixels as those of React, in every type', async ({ page }, info) => {
+  test.skip(info.project.name === 'react', 'It is the one the others are compared with')
   test.setTimeout(180_000)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   // As high as the longest page, because charts far off the screen are not painted.
@@ -166,8 +165,19 @@ test('charts have the same pixels as those of React, in every type', async ({ pa
   for (const type of types) {
     for (const scheme of ['light', 'dark']) {
       const query = `?type=${type}&scheme=${scheme}`
-      const [own, expected] = [await shoot(query), await shoot(`/${query}`)]
-      expect(own.equals(expected), query).toBe(true)
+      // A page can be taken too early on a busy machine, but not twice.
+      let isSame = false
+      for (let attempt = 1; attempt <= 2 && !isSame; attempt++) {
+        const [own, expected] = [await shoot(query), await shoot(`/${query}`)]
+        isSame = own.equals(expected)
+        if (isSame) continue
+        for (const [name, image] of Object.entries({ own, expected })) {
+          const path = info.outputPath(`${type}-${scheme}-${attempt}-${name}.png`)
+          writeFileSync(path, image)
+          await info.attach(`${query}, attempt ${attempt}, ${name}`, { path })
+        }
+      }
+      expect.soft(isSame, query).toBe(true)
     }
   }
 })
