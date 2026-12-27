@@ -7,7 +7,7 @@ export interface SidebarSection {
 export const sidebar: readonly SidebarSection[] = [
   {
     title: 'Guide',
-    slugs: ['getting-started', 'types', 'options', 'drawing', 'streaming', 'theming'],
+    slugs: ['getting-started', 'vue', 'types', 'options', 'drawing', 'streaming', 'theming'],
   },
   { title: 'Generative UI', slugs: ['specs-from-a-model', 'openui'] },
   {

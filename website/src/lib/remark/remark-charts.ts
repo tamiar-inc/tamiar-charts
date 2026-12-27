@@ -14,12 +14,13 @@ import {
 } from '../../../../src/schema/index.ts'
 import { componentName, toJsx } from '../to-jsx.ts'
 import { propsTable } from '../props-table.ts'
+import { toVue } from '../to-vue.ts'
 
 const markdown = remark().use(remarkGfm)
 
 /**
- * - A `json chart` code block becomes an `<Example>`: the chart, and its code for React and as JSON.
- *   The Markdown output keeps the JSON.
+ * - A `json chart` code block becomes an `<Example>`: the chart, and its code for React, for Vue and
+ *   as JSON. The Markdown output has the JSON, and for the first one of a page the other code too.
  * - `<Props type="line" />` becomes the table of the props of a type, from its schema. The page
  *   gets the description of the type.
  * - Other components only show what the text around them says, so the Markdown output is without them.
@@ -27,9 +28,11 @@ const markdown = remark().use(remarkGfm)
 export function remarkCharts(): Transformer<Root, Root> {
   return async (tree, file) => {
     const children: Root['children'] = []
+    let isFirst = true
     for (const node of tree.children) {
       if (node.type === 'code' && node.meta === 'chart') {
-        children.push(await toExample(node, file))
+        children.push(await toExample(node, file, isFirst))
+        isFirst = false
       } else if (node.type === 'mdxJsxFlowElement' && node.name === 'Props') {
         children.push(...toProps(node, file))
       } else {
@@ -41,16 +44,25 @@ export function remarkCharts(): Transformer<Root, Root> {
   }
 }
 
-async function toExample(node: Code, file: VFile): Promise<MdxJsxFlowElement> {
-  replaceSource(file, node, `\`\`\`json\n${node.value}\n\`\`\``)
+async function toExample(node: Code, file: VFile, isFirst: boolean): Promise<MdxJsxFlowElement> {
+  const spec = readSpec(node, file)
+  const json: Code = { type: 'code', lang: 'json', value: node.value }
+  const code: Code[] = [
+    { type: 'code', lang: 'tsx', value: await toJsx(spec) },
+    { type: 'code', lang: 'vue', value: await toVue(spec) },
+  ]
+  const written = isFirst ? [json, ...code] : [json]
+  replaceSource(
+    file,
+    node,
+    written.map(({ lang, value }) => `\`\`\`${lang}\n${value}\n\`\`\``).join('\n\n'),
+  )
   return {
     type: 'mdxJsxFlowElement',
     name: 'Example',
     attributes: [{ type: 'mdxJsxAttribute', name: 'spec', value: node.value }],
-    children: [
-      { type: 'code', lang: 'tsx', value: await toJsx(readSpec(node, file)) },
-      { type: 'code', lang: 'json', value: node.value },
-    ],
+    // In the order of lib/code-choice.ts.
+    children: [...code, json],
   }
 }
 

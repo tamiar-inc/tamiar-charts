@@ -61,6 +61,33 @@ test('client navigation shows another chart', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
+test('the choice of code is kept for all examples, on other pages and after a reload', async ({
+  page,
+}) => {
+  const errors = collectErrors(page)
+  const chosen = page.locator('[data-slot="example"] [role=tab][aria-selected=true]')
+  const code = page.locator('[data-slot="example"] pre:visible').first()
+  await page.goto('/docs/charts/line')
+  await expect(chosen).toHaveText(['React', 'React', 'React'])
+  await expect(code).toContainText("from '@tamiar/charts/react'")
+  await page.getByRole('tab', { name: 'Vue' }).last().click()
+  await expect(chosen).toHaveText(['Vue', 'Vue', 'Vue'])
+  await page.getByRole('navigation', { name: 'Docs' }).getByRole('link', { name: 'Pie' }).click()
+  await expect(page.locator('h1')).toHaveText('Pie')
+  await expect(code).toContainText("import { PieChart } from '@tamiar/charts/vue'")
+  await page.reload()
+  await expect(chosen.first()).toHaveText('Vue')
+  await expect(code).toContainText('</template>')
+  expect(errors).toEqual([])
+})
+
+test('Markdown has the code for React and Vue once per page', async ({ request }) => {
+  const markdown = await (await request.get(markdownUrl('charts/line'))).text()
+  const languages = [...markdown.matchAll(/^```(\w+)$/gm)].map(([, language]) => language)
+  expect(languages).toEqual(['json', 'tsx', 'vue', 'json', 'json'])
+  expect(await (await request.get('/llms.txt')).text()).toContain('`@tamiar/charts/vue`')
+})
+
 test('search finds a page', async ({ page }) => {
   await page.goto('/docs')
   await page.getByRole('button', { name: /Search the docs/ }).click()

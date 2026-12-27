@@ -5,8 +5,10 @@ import { remark } from 'remark'
 import { VFile } from 'vfile'
 import { remarkCharts } from './remark-charts.ts'
 
-async function run(spec: object) {
-  const file = new VFile(`\`\`\`json chart\n${JSON.stringify(spec)}\n\`\`\`\n`)
+async function run(...specs: object[]) {
+  const file = new VFile(
+    specs.map((spec) => `\`\`\`json chart\n${JSON.stringify(spec)}\n\`\`\`\n`).join('\n'),
+  )
   const tree = (await remark().use(remarkCharts).run(remark().parse(file), file)) as Root
   return { tree, markdown: createStringifier(file).stringify(tree) }
 }
@@ -18,25 +20,41 @@ const spec = {
   series: [{ name: 'iOS', size: 4, values: [4, 2] }],
 }
 
-test('a chart is an example with code for React and as JSON', async () => {
-  const { tree, markdown } = await run(spec)
-  expect(tree.children[0]).toMatchObject({
-    name: 'Example',
-    children: [
-      {
-        lang: 'tsx',
-        value: `import { RetentionCurveChart } from '@tamiar/charts/react'
+const jsx = `import { RetentionCurveChart } from '@tamiar/charts/react'
 
 <RetentionCurveChart
   title={'Say "hi"'}
   x={[0, 1]}
   series={[{ name: 'iOS', size: 4, values: [4, 2] }]}
-/>`,
-      },
+/>`
+
+const vue = `<script setup>
+import { RetentionCurveChart } from '@tamiar/charts/vue'
+</script>
+
+<template>
+  <RetentionCurveChart
+    title='Say "hi"'
+    :x="[0, 1]"
+    :series="[{ name: 'iOS', size: 4, values: [4, 2] }]"
+  />
+</template>`
+
+test('a chart is an example with code for React, for Vue and as JSON', async () => {
+  const { tree, markdown } = await run(spec, spec)
+  expect(tree.children[0]).toMatchObject({
+    name: 'Example',
+    children: [
+      { lang: 'tsx', value: jsx },
+      { lang: 'vue', value: vue },
       { lang: 'json', value: JSON.stringify(spec) },
     ],
   })
-  expect(markdown.trim()).toBe(`\`\`\`json\n${JSON.stringify(spec)}\n\`\`\``)
+  const json = `\`\`\`json\n${JSON.stringify(spec)}\n\`\`\``
+  // Once is enough to see how.
+  expect(markdown.trim()).toBe(
+    [json, `\`\`\`tsx\n${jsx}\n\`\`\``, `\`\`\`vue\n${vue}\n\`\`\``, json].join('\n\n'),
+  )
 })
 
 test('a wrong spec fails with what to do', () => {

@@ -6,7 +6,7 @@ The site of the docs: TanStack Start, prerendered to static files, with [Fumadoc
 
 - `content/docs/*.mdx` are the pages, [`sidebar.ts`](src/lib/sidebar.ts) their order. A page without a place in it fails the build.
 - The guide includes sections of the [README](../README.md) by their heading, so change them there.
-- A `json chart` code block is a spec: the page shows the chart, and its code for React and as JSON. `<Props type="line" />` is the table of the props of a type. Both come from [`src/schema`](../src/schema) ([`remark-charts.ts`](src/lib/remark/remark-charts.ts)), and a wrong spec fails the build.
+- A `json chart` code block is a spec: the page shows the chart, and its code for React, for Vue and as JSON; the choice is kept ([`code-choice.ts`](src/lib/code-choice.ts)). `<Props type="line" />` is the table of the props of a type. Both come from [`src/schema`](../src/schema) ([`remark-charts.ts`](src/lib/remark/remark-charts.ts)), and a wrong spec fails the build.
 - A new chart type needs a page in `content/docs/charts/`. The home page shows its first example.
 
 `@tamiar/charts` is the source in `../src`, not the package ([`tsconfig.json`](tsconfig.json)).
