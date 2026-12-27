@@ -123,12 +123,12 @@ test('pinned palette colors are not given twice', () => {
   const { model } = draw('line', {
     x: ['a'],
     series: ['w', 'x', 'y', 'z'].map((name) => ({ name, values: [1] })),
-    colors: { x: 1, z: '#639', y: 'var(--brand)' },
+    colors: { x: 1, z: '#639', y: '#1971ad' },
   })
   expect(model.series.map((item) => item.color)).toEqual([
     'var(--tc-c2)',
     'var(--tc-c1)',
-    'var(--brand, currentColor)',
+    '#1971ad',
     '#639',
   ])
 })

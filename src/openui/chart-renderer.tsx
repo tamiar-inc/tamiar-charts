@@ -15,6 +15,7 @@ import {
   useMemo,
   useRef,
 } from 'react'
+import { specOf } from '../core/host-props.ts'
 import type { Issue } from '../core/issue.ts'
 import { Chart, type ChartProps } from '../react/index.ts'
 import { useUnchanged } from '../react/use-unchanged.ts'
@@ -122,7 +123,8 @@ export function ProgramChart({ type, id }: { type: string; id: unknown }): React
   const frame = { type, title: spec?.title } as ChartProps
   if (chart.problem) return <StillChart {...frame} error={textOf(chart.problem)} />
   if (chart.mustWait) return <StillChart {...frame} loading />
-  return <StillChart {...(spec as ChartProps)} loading={!chart.isComplete} />
+  // A program has no say in what only code can give, e.g. the theme.
+  return <StillChart {...(specOf(spec ?? {}) as ChartProps)} loading={!chart.isComplete} />
 }
 
 /** Not drawn again for every piece of text that another chart gets. */

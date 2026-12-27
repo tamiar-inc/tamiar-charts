@@ -168,6 +168,23 @@ test('gives what is wrong to the host, with the signature, and takes it back', a
   ])
 })
 
+test('a program can neither choose a theme nor anything else that is for code', async () => {
+  const options = `{theme: {color1: "#ff0000"}, mode: "dark", className: "own", error: "Mine"}`
+  const response = program(
+    `BarChart("Sales", "number", ["a"], [{name: "s", values: [1]}], ${options})`,
+  )
+  for (const text of [response, `${response}\nrest = "`]) {
+    await show(text, text !== response)
+    const figure = container.querySelector<HTMLElement>('figure')!
+    expect(figure.outerHTML).not.toMatch(/ff0000|color-scheme|own|Mine/)
+    expect(figure.querySelector('.tc-surface')).not.toBeNull()
+  }
+  await show(response)
+  expect(errors.map(({ path }) => path)).toEqual(
+    ['theme', 'mode', 'className', 'error'].map((name) => `options.${name}`),
+  )
+})
+
 test('the rest of a program can compute, query and use variables', async () => {
   const text = `root = Stack([total, chart, wrong, $tab == "a" ? shown : hidden])
 $tab = "a"

@@ -56,9 +56,7 @@ const colorsByName = z.record(
   z.union([z.int().min(1).max(8), z.string().regex(colorPattern)]),
 )
 
-const colors = colorsByName
-  .optional()
-  .describe('By name: a palette color 1 to 8, a hex color, or var(--name)')
+const colors = colorsByName.optional().describe('By name: a palette color 1 to 8, or a hex color')
 
 const referenceList = z.array(
   z.strictObject({

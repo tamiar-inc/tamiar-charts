@@ -68,6 +68,7 @@ test.each<[string, unknown, string, RegExp]>([
     /leave it out/,
   ],
   ['a color by name', { ...line, colors: { Pro: 'primary' } }, 'colors.Pro', /1 to 8/],
+  ['a variable', { ...line, colors: { Pro: 'var(--brand)' } }, 'colors.Pro', /1 to 8/],
   ['a hex color of 5 digits', { ...line, colors: { Pro: '#12345' } }, 'colors.Pro', /1 to 8/],
   [
     'an hour that is there twice',

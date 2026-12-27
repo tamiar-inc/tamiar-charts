@@ -211,7 +211,7 @@ export function createReader(props: Props, loading = false) {
           report(
             `colors.${key}`,
             `colors.${key} is ${show(color)}`,
-            'Use a palette color 1 to 8, a hex color such as #1971ad, or var(--name).',
+            'Use a palette color 1 to 8, or a hex color such as #1971ad.',
           )
         }
       }
