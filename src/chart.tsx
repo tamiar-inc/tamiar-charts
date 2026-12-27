@@ -15,6 +15,9 @@ import { FunnelChart } from './charts/funnel-chart.tsx'
 import { PieChart } from './charts/pie-chart.tsx'
 import { ProportionChart } from './charts/proportion-chart.tsx'
 import type { PartExtras } from './charts/parts-kind.tsx'
+import { type CellExtras, HeatmapChart } from './charts/heatmap-chart.tsx'
+import { RetentionChart } from './charts/retention-chart.tsx'
+import { RetentionCurveChart } from './charts/retention-curve-chart.tsx'
 import type { Issue } from './core/issue.ts'
 import { type Props, readFrame } from './core/read.ts'
 import { type ChartExtras, Frame, type Problem } from './parts/frame.tsx'
@@ -23,12 +26,16 @@ import { useChartConfig } from './parts/provider.tsx'
 import type { ChartSpec, ChartType } from './schema/specs.ts'
 
 /** What onSelect gives, by type. */
-type Extras = Record<'line' | 'area' | 'bar' | 'slope' | 'lifecycle' | 'stickiness', SeriesExtras> &
+type Extras = Record<
+  'line' | 'area' | 'bar' | 'slope' | 'lifecycle' | 'stickiness' | 'retention' | 'retention-curve',
+  SeriesExtras
+> &
   Record<'pie' | 'donut' | 'proportion' | 'funnel', PartExtras> & {
     number: ChartExtras
     scatter: PointExtras
     box: BoxExtras
     histogram: BinExtras
+    heatmap: CellExtras
   }
 
 export type ChartProps = {
@@ -50,6 +57,9 @@ const charts: { [Type in ChartType]: ComponentType<Extract<ChartProps, { type: T
   scatter: ScatterChart,
   box: BoxChart,
   histogram: HistogramChart,
+  heatmap: HeatmapChart,
+  retention: RetentionChart,
+  'retention-curve': RetentionCurveChart,
 }
 
 /** Draws any spec; each type is also a component of its own with the same props. */

@@ -118,12 +118,14 @@ export function createReader(props: Props, loading = false) {
         ? (item as Value)
         : number(item, `${path}[${index}]`, 'Use a finite number, or null where there is no data.'),
     )
-  const xValues = (): XValue[] =>
-    Array.from(list(props.x, 'x', 'strings or numbers'), (item, index) => {
+  /** The values of x, or of y. */
+  const places = (key: 'x' | 'y'): XValue[] =>
+    Array.from(list(props[key], key, 'strings or numbers'), (item, index) => {
       if (typeof item === 'string' || (typeof item === 'number' && Number.isFinite(item))) {
         return item
       }
-      report(`x[${index}]`, `x[${index}] is ${show(item)}`, 'Use a string or a finite number.')
+      const path = `${key}[${index}]`
+      report(path, `${path} is ${show(item)}`, 'Use a string or a finite number.')
       return ''
     })
   const format = (key: string): ValueFormat | undefined => {
@@ -251,7 +253,7 @@ export function createReader(props: Props, loading = false) {
     list,
     number,
     values,
-    xValues,
+    places,
     format,
     xFormat,
     frame,
@@ -279,7 +281,7 @@ export function readSeries(type: SeriesType, props: Props, loading = false): Rea
   const read = createReader(props, loading)
   const { report, reportMissing } = read
 
-  const x = read.xValues()
+  const x = read.places('x')
   const names = new Set<string>()
   const series = read.items(props.series, 'series', '{name, values}').map((found): SeriesInput => {
     const { item, path } = found
@@ -396,7 +398,7 @@ export function checkReferences(
 export function readNumber(props: Props, loading = false): Read<NumberOptions> {
   const read = createReader(props, loading)
   const trend = read.values(props.trend, 'trend')
-  const x = read.xValues()
+  const x = read.places('x')
   const options: NumberOptions = {
     frame: read.frame(),
     value:

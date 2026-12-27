@@ -112,6 +112,32 @@ const parts = {
 
 const people = z.array(z.number().min(0).nullable())
 
+const retention = {
+  title: first.title,
+  height: first.height,
+  interval,
+  x: z.array(z.int().min(0)).describe('Periods after the start: 0, 1, 2 and so on'),
+  series: z
+    .array(
+      z.strictObject({
+        name: z.string().describe('The period in which these people started, as an ISO date'),
+        size: z.number().min(0).describe('How many people started'),
+        values: people.describe(
+          'How many of them came back, per x. Leave out periods that have not begun',
+        ),
+        incomplete: z
+          .int()
+          .min(0)
+          .optional()
+          .describe('How many of the last values are of periods that have not ended yet'),
+      }),
+    )
+    .describe('One per cohort'),
+  ...texts,
+  ...axisLabels,
+  legend,
+}
+
 export const specSchemas = {
   line: z
     .strictObject({
@@ -274,6 +300,25 @@ export const specSchemas = {
       references,
     })
     .describe('How often values of one number occur'),
+  heatmap: z
+    .strictObject({
+      type: z.literal('heatmap'),
+      ...first,
+      xFormat: xFormat.optional(),
+      x,
+      y: x.describe('Like x, for the rows'),
+      values: z.array(values).describe('One row per y, each with one value per x'),
+      ...texts,
+      ...axisLabels,
+      legend,
+    })
+    .describe('A value for every pair of two categories, e.g. weekday and hour'),
+  retention: z
+    .strictObject({ type: z.literal('retention'), ...retention })
+    .describe('How many people of each cohort come back, as a table of shades'),
+  'retention-curve': z
+    .strictObject({ type: z.literal('retention-curve'), ...retention, colors, references })
+    .describe('The same as lines, to compare a few cohorts or groups'),
 }
 
 export const chartSchema = z.discriminatedUnion('type', [
@@ -291,6 +336,9 @@ export const chartSchema = z.discriminatedUnion('type', [
   specSchemas.scatter,
   specSchemas.box,
   specSchemas.histogram,
+  specSchemas.heatmap,
+  specSchemas.retention,
+  specSchemas['retention-curve'],
 ])
 
 export type LineSpec = z.infer<typeof specSchemas.line>
@@ -307,5 +355,8 @@ export type FunnelSpec = z.infer<typeof specSchemas.funnel>
 export type ScatterSpec = z.infer<typeof specSchemas.scatter>
 export type BoxSpec = z.infer<typeof specSchemas.box>
 export type HistogramSpec = z.infer<typeof specSchemas.histogram>
+export type HeatmapSpec = z.infer<typeof specSchemas.heatmap>
+export type RetentionSpec = z.infer<typeof specSchemas.retention>
+export type RetentionCurveSpec = z.infer<(typeof specSchemas)['retention-curve']>
 export type ChartSpec = z.infer<typeof chartSchema>
 export type ChartType = ChartSpec['type']

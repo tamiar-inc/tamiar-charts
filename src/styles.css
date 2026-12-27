@@ -258,6 +258,17 @@
 
 /* Legend */
 
+.tc-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+
+.tc-keys > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .tc-legend {
   display: flex;
   flex-wrap: wrap;
@@ -296,6 +307,11 @@ button.tc-key[aria-pressed='true'] {
 button.tc-key[aria-pressed='true'] {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.tc-scale {
+  margin-inline-start: -4px;
+  font-variant-numeric: tabular-nums;
 }
 
 .tc-swatch {
@@ -400,7 +416,12 @@ button.tc-key[aria-pressed='true'] {
   padding-inline-end: 0;
 }
 
-.tc-tooltip .tc-swatch {
+.tc-tooltip .tc-scale {
+  margin-inline-start: -4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tc-swatch {
   display: block;
   margin-top: 2px;
 }

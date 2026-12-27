@@ -84,7 +84,7 @@ test.each<[string, unknown, string, RegExp]>([
     'too few values',
     { ...line, series: [{ name: 'Pro', values: [1, 2] }] },
     'series[0].values',
-    /one value per x/,
+    /one per x/,
   ],
   [
     'two series with one name',

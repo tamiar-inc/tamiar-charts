@@ -1,6 +1,8 @@
 import type { ChartType } from '../schema/specs.ts'
 import { type FrameOptions, type Props, type Read, readNumber, readSeries } from './read.ts'
 import { readBins, readBoxes } from './read-distribution.ts'
+import { readMatrix } from './read-matrix.ts'
+import { readRetention } from './read-retention.ts'
 import { readPoints } from './read-points.ts'
 import { readFunnel, readParts } from './read-parts.ts'
 import { readLifecycle, readStickiness } from './read-presets.ts'
@@ -24,4 +26,7 @@ export const readers: Record<
   scatter: readPoints,
   box: readBoxes,
   histogram: readBins,
+  heatmap: readMatrix,
+  retention: readRetention,
+  'retention-curve': readRetention,
 }

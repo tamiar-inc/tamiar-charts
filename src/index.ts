@@ -4,6 +4,11 @@ export { BarChart, type BarChartProps } from './charts/bar-chart.tsx'
 export { BoxChart, type BoxChartProps, type BoxSelection } from './charts/box-chart.tsx'
 export { DonutChart, type DonutChartProps } from './charts/donut-chart.tsx'
 export { FunnelChart, type FunnelChartProps } from './charts/funnel-chart.tsx'
+export {
+  type CellSelection,
+  HeatmapChart,
+  type HeatmapChartProps,
+} from './charts/heatmap-chart.tsx'
 export { HistogramChart, type HistogramChartProps } from './charts/histogram-chart.tsx'
 export { LifecycleChart, type LifecycleChartProps } from './charts/lifecycle-chart.tsx'
 export { LineChart, type LineChartProps } from './charts/line-chart.tsx'
@@ -11,6 +16,11 @@ export { NumberChart, type NumberChartProps } from './charts/number-chart.tsx'
 export type { PartSelection } from './charts/parts-kind.tsx'
 export { PieChart, type PieChartProps } from './charts/pie-chart.tsx'
 export { ProportionChart, type ProportionChartProps } from './charts/proportion-chart.tsx'
+export { RetentionChart, type RetentionChartProps } from './charts/retention-chart.tsx'
+export {
+  RetentionCurveChart,
+  type RetentionCurveChartProps,
+} from './charts/retention-curve-chart.tsx'
 export {
   type PointSelection,
   ScatterChart,

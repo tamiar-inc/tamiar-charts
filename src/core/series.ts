@@ -108,10 +108,9 @@ export function createSeriesModel(
       values,
       previous: item.previous ? pick(item.previous) : null,
       spans,
-      firstIncomplete:
-        item.incomplete === undefined
-          ? Math.max(0, x.length - options.incomplete)
-          : values.findLastIndex((value) => value !== null) + 1 - item.incomplete,
+      firstIncomplete: item.incomplete
+        ? Math.max(0, values.findLastIndex((value) => value !== null) + 1 - item.incomplete)
+        : Math.max(0, x.length - options.incomplete),
     }
   })
 

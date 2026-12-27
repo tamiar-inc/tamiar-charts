@@ -37,13 +37,18 @@ function withoutNulls(input: unknown, top = true): unknown {
   )
 }
 
-function sameLength(path: string, values: unknown[] | undefined, expected?: number): Issue[] {
+function sameLength(
+  path: string,
+  values: unknown[] | undefined,
+  expected: number | undefined,
+  axis = 'x',
+): Issue[] {
   if (!values || expected === undefined || values.length === expected) return []
   return [
     {
       path,
-      message: `${path} has ${values.length} values but x has ${expected}`,
-      fix: 'Give one value per x, and null where there is no data.',
+      message: `${path} has ${values.length} ${axis === 'x' ? 'values' : 'rows'} but ${axis} has ${expected}`,
+      fix: `Give one per ${axis}, and null where there is no data.`,
     },
   ]
 }
@@ -60,6 +65,11 @@ function checkExact(spec: ChartSpec, options: object): Issue[] {
     case 'lifecycle':
     case 'stickiness':
       return checkSeries(spec, options as SeriesOptions)
+    case 'heatmap':
+      return [
+        ...sameLength('values', spec.values, spec.y.length, 'y'),
+        ...spec.values.flatMap((row, index) => sameLength(`values[${index}]`, row, spec.x.length)),
+      ]
     default:
       return []
   }
@@ -126,6 +136,8 @@ const needed: Record<string, string> = {
   steps: 'Give an array of {label, value}.',
   points: 'Give an array of {x, y}.',
   boxes: 'Give an array of {label, min, q1, median, q3, max}.',
+  y: 'Give an array of strings or numbers.',
+  size: 'Give how many people the cohort has.',
   bins: 'Give an array of {from, to, count}.',
 }
 

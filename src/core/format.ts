@@ -1,4 +1,4 @@
-import { formatFullDate, parseDate } from './date.ts'
+import { formatDate, formatFullDate, parseDate } from './date.ts'
 import type { Interval } from './read-presets.ts'
 
 export type ValueFormat = 'number' | 'compact' | 'percent' | 'duration' | `currency:${string}`
@@ -166,6 +166,20 @@ export const formatShare = (part: number, whole: number, locale: string): string
 
 export const areYears = (x: readonly (string | number)[]): boolean =>
   x.every((value) => typeof value === 'number' && value % 1 === 0 && value >= 1900 && value <= 2100)
+
+/** Shorter texts for a list of x values: dates without a year that all of them share. */
+export function createLabelFormatter(
+  x: readonly (string | number)[],
+  locale: string,
+): (value: string | number) => string {
+  const dates = x.map((value) => (typeof value === 'string' ? parseDate(value) : null))
+  const years = new Set(dates.map((date) => date && new Date(date.time).getUTCFullYear()))
+  if (years.size !== 1 || dates.some((date) => date?.precision !== 'day')) {
+    return createXFormatter(x, undefined, locale)
+  }
+  return (value) =>
+    formatDate(parseDate(String(value))!.time, locale, { month: 'short', day: 'numeric' })
+}
 
 /** Shows an x value in full. */
 export function createXFormatter(

@@ -7,6 +7,7 @@ import type { Mark } from '../core/marks.ts'
 import { createMeasure, type Measure } from '../core/measure.ts'
 import type { FrameOptions, Props } from '../core/read.ts'
 import type { ReferenceMark } from '../core/references.ts'
+import type { Shades } from '../core/shades.ts'
 import type { ChartText } from '../core/text.ts'
 import { Axes, type AxesProps } from '../parts/axes.tsx'
 import { DataLabel } from '../parts/data-label.tsx'
@@ -16,6 +17,7 @@ import { Legend, type LegendItem, useEmphasis } from '../parts/legend.tsx'
 import { Plot } from '../parts/plot.tsx'
 import { PlotFallback } from '../parts/plot-fallback.tsx'
 import { useChartConfig } from '../parts/provider.tsx'
+import { ScaleKey } from '../parts/scale-key.tsx'
 import { useSize } from '../parts/use-size.ts'
 import { useSpec } from '../parts/use-spec.ts'
 import type { ChartType } from '../schema/specs.ts'
@@ -37,6 +39,8 @@ export type ChartModel<Selection> = {
   legend: LegendItem[]
   /** Default: when the drawing needs it. */
   showLegend: boolean | undefined
+  /** Values shown as shades. */
+  scale?: Shades | undefined
   notes: string[]
   /** What the chart says, for those who do not see it. */
   summary: string
@@ -130,6 +134,7 @@ function PlottedBody<Model extends ChartModel<Selection>, Selection>({
   const type = text.types[kind.type]
   const { title } = model.frame
   const { onSelect } = props
+  const hasKeys = model.showLegend ?? drawing?.needsLegend
 
   return (
     <Frame
@@ -141,8 +146,11 @@ function PlottedBody<Model extends ChartModel<Selection>, Selection>({
       empty={model.empty}
       defaultHeight={model.height ?? kind.height ?? DEFAULT_HEIGHT}
       legend={
-        (model.showLegend ?? drawing?.needsLegend) && (
-          <Legend items={model.legend} text={text} {...legend} />
+        (hasKeys || model.scale) && (
+          <div className="tc-keys">
+            {model.scale && <ScaleKey {...model.scale} />}
+            {hasKeys && <Legend items={model.legend} text={text} {...legend} />}
+          </div>
         )
       }
       notes={[...(drawing?.notes ?? []), ...model.notes]}

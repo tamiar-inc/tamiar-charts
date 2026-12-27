@@ -14,7 +14,8 @@ export function createMeasure(font: string, size: number): Measure {
     if (width === undefined) {
       if (context) {
         context.font = `${size}px ${font}`
-        width = context.measureText(text).width
+        // Digits of labels are all as wide as a zero.
+        width = context.measureText(text.replace(/\d/g, '0')).width
       } else {
         width = 0
         for (const char of text) width += size * (char > '\u2e80' ? 1 : 0.58)

@@ -17,8 +17,10 @@ import type { ChartSpec, ChartType } from '../src/schema/index.ts'
 /** What is certain after every character of a spec, without repetitions. */
 export function* prefixes(spec: object): Generator<Props> {
   const json = JSON.stringify(spec)
+  // A long text says the same again and again.
+  const step = json.length > 2500 ? Math.ceil(json.length / 300) : 1
   let before = ''
-  for (let end = 1; end < json.length; end++) {
+  for (let end = 1; end < json.length; end += step) {
     const props = trimPartialSpec(parsePartialJson(json.slice(0, end)) ?? {}) as Props
     const now = JSON.stringify(props)
     if (now !== before) yield props

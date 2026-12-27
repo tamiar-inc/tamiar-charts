@@ -49,6 +49,8 @@ type Preset<Options extends SeriesOptions> = {
     context: Context,
     options: Options,
   ) => TooltipContent
+  /** Replaces what onSelect gets, where the values of the spec are not the ones drawn. */
+  select?: (active: Active, options: Options) => Selection
 }
 
 /** A type of its own that is drawn as one of the series types. */
@@ -58,6 +60,7 @@ export function presetKind<Options extends SeriesOptions>({
   read,
   adapt = (data) => data,
   describe = (data, active, { locale, text }) => describeMark(data, active, locale, text),
+  select,
 }: Preset<Options>): SeriesKind {
   return {
     type,
@@ -71,6 +74,7 @@ export function presetKind<Options extends SeriesOptions>({
           active.index < data.x.length && active.series < data.series.length
             ? describe(data, active, context, options)
             : null,
+        ...(select && { select: (active) => select(active, options) }),
       }
       return { model, issues }
     },

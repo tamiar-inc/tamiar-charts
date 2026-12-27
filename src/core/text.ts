@@ -25,6 +25,14 @@ export type ChartText = {
   series: string
   value: string
   share: string
+  people: string
+  /** People who started in the same period. */
+  cohort: string
+  cameBack: string
+  /** One period after the start, e.g. Day 3. */
+  period: (interval: Interval, count: string) => string
+  periodsAfter: Record<Interval, string>
+  ofPeople: (count: string, all: string) => string
   /** The part of a total that no listed part has. */
   rest: string
   overlapping: string
@@ -88,6 +96,9 @@ export const defaultText: ChartText = {
     scatter: 'Scatter chart',
     box: 'Box plot',
     histogram: 'Histogram',
+    heatmap: 'Heatmap',
+    retention: 'Retention',
+    'retention-curve': 'Retention curve',
   },
   stages: {
     new: 'New',
@@ -99,6 +110,16 @@ export const defaultText: ChartText = {
   series: 'Series',
   value: 'Value',
   share: 'Share',
+  people: 'People',
+  cohort: 'Start',
+  cameBack: 'Came back',
+  period: (interval, count) => `${{ day: 'Day', week: 'Week', month: 'Month' }[interval]} ${count}`,
+  periodsAfter: {
+    day: 'Days after the start',
+    week: 'Weeks after the start',
+    month: 'Months after the start',
+  },
+  ofPeople: (count, all) => `${count} of ${all}`,
   rest: 'Not listed',
   overlapping: 'The parts overlap, so they do not add up to the total.',
   allZero: 'All values are 0.',
