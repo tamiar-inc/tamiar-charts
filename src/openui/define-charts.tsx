@@ -121,19 +121,23 @@ const CheckedChart = memo(function CheckedChart({
   const frame = { type, title: spec.title } as ChartProps
   if (problem) return <Chart {...frame} error={problem} />
   // Null is the name of options that are still to come.
-  if (mustWait || (isArriving && given.options === null)) return <Chart {...frame} loading />
+  if (mustWait || (isArriving && given.options !== undefined && !isObject(given.options)))
+    return <Chart {...frame} loading />
   const [first] = issues
   if (first?.path === 'options')
     return <Chart {...frame} error={`${first.message}. ${first.fix}`} />
   return <Chart {...(spec as ChartProps)} loading={isArriving} />
 })
 
+const isObject = (value: unknown): value is object =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
 function readProps(
   type: ChartType,
   { options, ...props }: Record<string, unknown>,
   isArriving: boolean,
 ): { spec: Record<string, unknown>; issues: Issue[] } {
-  const more = typeof options === 'object' && !Array.isArray(options) ? options : null
+  const more = isObject(options) ? options : null
   const spec = { type, ...props, ...more }
   if (isArriving) {
     // Null stands for a name that is not defined yet, not for a missing value.

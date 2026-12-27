@@ -1,4 +1,10 @@
-import { type OpenUIError, type Library, Renderer, type RendererProps } from '@openuidev/react-lang'
+import {
+  type OpenUIError,
+  type Library,
+  parseMessage,
+  Renderer,
+  type RendererProps,
+} from '@openuidev/react-lang'
 import {
   createContext,
   type ReactElement,
@@ -31,7 +37,11 @@ export function ChartRenderer<L extends Library>({
   ...props
 }: RendererProps<L>): ReactElement {
   const { response, isStreaming = false } = props
-  const program = useMemo(() => readProgram(response ?? '', isStreaming), [response, isStreaming])
+  const program = useMemo(() => {
+    // Without the marker lines of a message that was stored.
+    const { content } = parseMessage(response ?? '', { streaming: isStreaming })
+    return readProgram(content, isStreaming)
+  }, [response, isStreaming])
   const { collect, report } = useErrors(onError)
 
   useEffect(() => {
@@ -99,6 +109,10 @@ function useErrors(onError: ((errors: OpenUIError[]) => void) | undefined) {
   const latest = useRef(onError)
   useEffect(() => {
     latest.current = onError
+    // Charts take their errors back when they leave, which says nothing about the program.
+    return () => {
+      latest.current = undefined
+    }
   })
   const parts = useRef(new Map<string, OpenUIError[]>())
   const given = useRef('[]')

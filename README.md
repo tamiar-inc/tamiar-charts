@@ -152,8 +152,8 @@ pro = {name: "Pro", values: [31000, 32500, 12400]}
 ```
 
 - All types add 3,300 tokens to the prompt, the four above 900.
-- `ChartRenderer` is the `Renderer` of OpenUI with the same props. While text arrives, it holds back a number that may go on, wherever it stands. Each chart is finished as soon as its own data is. In a plain `Renderer`, charts wait for the end of the text.
-- Once the whole text is there, `onError` also gets what is wrong with charts, and what the parser misreads or leaves out without a word: `48k`, `48 200`, a name that is not defined, a chart that nothing shows, an answer that was cut off. These errors have a `hint` that a model can act on.
+- `ChartRenderer` is the `Renderer` of OpenUI with the same props. While text arrives, it holds back each value until something ends it, wherever it stands. A chart is finished as soon as the statements with its data are. In a plain `Renderer`, charts wait for the end of the text.
+- Once the whole text is there, `onError` also gets what is wrong with charts, and all that is not clear in the program, which OpenUI would misread or leave out without a word: `48k`, `48,200`, a second value, a name that is not defined, a chart that nothing shows, an answer that was cut off. These errors have a `hint` that a model can act on. Other text is fine outside of a code block.
 - Charts whose data is computed, or comes from a `Query` or a `$variable`, wait until all of it is there.
 
 ## Theme and language
