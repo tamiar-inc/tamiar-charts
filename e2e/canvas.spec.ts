@@ -1,4 +1,5 @@
 import { chromium, expect, type Locator, type Page, test } from '@playwright/test'
+import { stories } from '../demo/stories.ts'
 import type { ChartSpec } from '../src/schema/index.ts'
 import { readPrinted } from './printed.ts'
 
@@ -189,21 +190,67 @@ const countPaints = (page: Page) =>
 const paints = (page: Page) =>
   page.evaluate(() => (window as unknown as { paints: number[] }).paints.length)
 
-test('hover and keyboard do not paint', async ({ page }) => {
+test('hover and keyboard do not paint, in any type', async ({ page }) => {
   await countPaints(page)
-  await open(page, { ...bars, type: 'line' })
-  const before = await paints(page)
-  expect(before).toBeGreaterThan(0)
-  const plot = page.locator('.tc-surface')
-  const box = (await plot.boundingBox())!
-  for (let step = 1; step < 10; step++) {
-    await page.mouse.move(box.x + (box.width * step) / 10, box.y + 50)
+  for (const type of Object.keys(stories)) {
+    if (type === 'table') continue
+    await page.goto(`/?type=${type}`)
+    const card = page.locator('section').first()
+    await expect(card.locator('canvas').first()).toBeAttached()
+    // The borders of the map come later.
+    await page.waitForLoadState('networkidle')
+    const before = await paints(page)
+    expect(before, type).toBeGreaterThan(0)
+    const plot = card.locator('.tc-surface')
+    const box = (await plot.boundingBox())!
+    for (let step = 1; step < 20; step++) {
+      await page.mouse.move(box.x + (box.width * step) / 20, box.y + (box.height * step) / 20)
+    }
+    await plot.focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(page.locator('.tc-tooltip'), type).toBeVisible()
+    await page.keyboard.press('End')
+    expect(await paints(page), type).toBe(before)
   }
-  await expect(page.locator('.tc-tooltip')).toBeVisible()
+})
+
+test('a graph wider than its chart scrolls to what the keyboard is at', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.goto('/?type=tree')
+  const plot = page.locator('section').first().locator('.tc-surface')
   await plot.focus()
-  await page.keyboard.press('ArrowRight')
   await page.keyboard.press('End')
-  expect(await paints(page)).toBe(before)
+  const card = page.locator('section').first().locator('.tc-card', { hasText: 'Product reviews' })
+  await expect
+    .poll(async () => {
+      const box = (await card.boundingBox())!
+      return box.x >= 0 && box.x + box.width <= 320
+    })
+    .toBe(true)
+  await expect(page.locator('.tc-tooltip')).toContainText('Product reviews')
+})
+
+test('every country is painted at its place', async ({ page }) => {
+  await open(page, {
+    type: 'map',
+    title: 'Signups',
+    legend: false,
+    parts: [
+      { label: 'TW', value: 10 },
+      { label: 'BR', value: 10 },
+    ],
+  })
+  await page.waitForLoadState('networkidle')
+  await page.locator('.tc-surface').focus()
+  for (const name of ['Taiwan', 'Brazil']) {
+    await page.keyboard.press('ArrowRight')
+    await expect(page.locator('.tc-tooltip')).toContainText(name)
+    const box = (await page.locator('.tc-outline').boundingBox())!
+    const [red, , blue, opacity] = await pixel(page, box.x + box.width / 2, box.y + box.height / 2)
+    // The strongest shade of blue; land without a value is gray.
+    expect(blue! - red!, name).toBeGreaterThan(80)
+    expect(opacity).toBeGreaterThan(180)
+  }
 })
 
 test('pointer, touch and keyboard find the same value', async ({ browser }) => {

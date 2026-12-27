@@ -97,6 +97,24 @@ test('prefixes of a streamed spec render, and never as an error', async () => {
   }
 })
 
+test('no part of any story is drawn at a place that is not a number', async () => {
+  for (const list of Object.values(stories)) {
+    for (const { name, chart } of list) {
+      const json = JSON.stringify(chart)
+      for (const share of [0.3, 0.6, 0.9, 1]) {
+        const partial = parsePartialJson(json.slice(0, json.length * share)) as ChartProps
+        const props = share < 1 ? { ...trimPartialSpec(partial), loading: true } : chart
+        await render(<Chart {...(props as ChartProps)} />)
+        for (const { steps, transform } of painted()) {
+          const numbers = [...steps.flat(), ...transform].filter((step) => typeof step === 'number')
+          expect(numbers.every(Number.isFinite), `${chart.type}: ${name}`).toBe(true)
+        }
+        expect(container.innerHTML, `${chart.type}: ${name}`).not.toMatch(/NaN|Infinity|undefined/)
+      }
+    }
+  }
+})
+
 test('a streamed number shows its value or waits, wherever the props of the host stand', async () => {
   const json = JSON.stringify({ title: 'MRR', value: 48_200, previous: 45_100, trend: [1, 20] })
   const host = { height: 176, loading: true }

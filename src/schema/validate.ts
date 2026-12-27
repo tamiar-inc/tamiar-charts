@@ -141,6 +141,7 @@ const needed: Record<string, string> = {
   name: 'Give every series a name, as a string.',
   values: 'Give one number per x, and null where there is no data.',
   value: 'Give a number, or null if there is no value.',
+  trend: 'Give one number per x, and null where there is no data.',
   parts: 'Give an array of {label, value}.',
   steps: 'Give an array of {label, value}.',
   points: 'Give an array of {x, y}.',
@@ -204,8 +205,10 @@ function explain(
   }
   if (issue.code === 'too_small') return [{ path, message, fix: `Use at least ${issue.minimum}.` }]
   if (issue.code === 'too_big') return [{ path, message, fix: `Use at most ${issue.maximum}.` }]
-  return [{ path, message, fix: needed[String(issue.path.at(-1))] ?? issue.message }]
+  return [{ path, message, fix: needed[String(issue.path.findLast(isName))] ?? issue.message }]
 }
+
+const isName = (key: PropertyKey) => typeof key === 'string'
 
 /** Same letters but for case, or up to two edits apart if long enough to tell. */
 function isClose(a: string, b: string): boolean {

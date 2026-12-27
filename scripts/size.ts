@@ -3,10 +3,10 @@ import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { build } from 'vite'
 
+const source = readFileSync('src/index.ts', 'utf8')
+const charts = [...source.matchAll(/\b(\w*Chart)\b,/g)].map((match) => match[1]!)
 const imports: [string, string][] = [
-  ...['LineChart', 'AreaChart', 'BarChart', 'SlopeChart', 'NumberChart', 'Chart'].map(
-    (name): [string, string] => [name, `export { ${name} } from './dist/index.js'`],
-  ),
+  ...charts.map((name): [string, string] => [name, `export { ${name} } from './dist/index.js'`]),
   ['everything in .', `export * from './dist/index.js'`],
   ['./schema (with zod)', `export * from './dist/schema.js'`],
 ]
@@ -35,7 +35,15 @@ for (const [name, code] of imports) {
     },
   })
   const output = [result].flat().flatMap((bundle) => ('output' in bundle ? bundle.output : []))
-  const chunks = output.map((chunk) => (chunk.type === 'chunk' ? chunk.code : ''))
-  console.log(name.padEnd(22), kilobytes(chunks.join('')))
+  const chunks = output.filter((chunk) => chunk.type === 'chunk')
+  const size = (isEntry: boolean) =>
+    kilobytes(
+      chunks
+        .filter((chunk) => chunk.isEntry === isEntry)
+        .map(({ code }) => code)
+        .join(''),
+    )
+  const later = chunks.length > 1 ? ` and ${size(false)} when a map is shown` : ''
+  console.log(name.padEnd(22), size(true) + later)
 }
 console.log('styles.css'.padEnd(22), kilobytes(readFileSync('dist/styles.css')))

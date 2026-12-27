@@ -159,7 +159,8 @@ export function createReader(props: Props, loading = false) {
     list(value, path, shape).flatMap((item, index, { length }) => {
       const own = `${path}[${index}]`
       if (isObject(item)) return [{ item, path: own, index, isLast: index === length - 1 }]
-      if (item != null) report(own, `${own} is ${show(item)}`, `Use ${shape}.`)
+      const how = item == null ? reportMissing : report
+      how(own, `${own} is ${show(item)}`, `Use ${shape}, or leave it out.`)
       return []
     })
   /** The text that tells an item from the others in `taken`. */

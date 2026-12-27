@@ -16,6 +16,7 @@ export function Tooltip({
   y: number
 }): ReactElement {
   const ref = useRef<HTMLDivElement>(null)
+  const hasSwatches = content.rows.some(({ swatch }) => swatch)
 
   // The top layer escapes any overflow or stacking of the page.
   useLayoutEffect(() => ref.current!.showPopover?.(), [])
@@ -53,7 +54,7 @@ export function Tooltip({
         <tbody>
           {content.rows.map((row, index) => (
             <tr key={index} data-active={row.active || undefined}>
-              <td>{row.swatch && <Swatch {...row.swatch} />}</td>
+              {hasSwatches && <td>{row.swatch && <Swatch {...row.swatch} />}</td>}
               <th scope="row">{row.name}</th>
               <td className="tc-value">{row.value}</td>
               {row.change && <td className="tc-value tc-muted">{row.change}</td>}

@@ -174,7 +174,15 @@
 }
 
 .tc-scroll .tc-surface {
+  outline: none;
   touch-action: auto;
+}
+
+/* Around the part that is seen. */
+.tc-scroll:has(.tc-surface:focus-visible) {
+  border-radius: 4px;
+  outline: 2px solid var(--tc-focus);
+  outline-offset: 1px;
 }
 
 .tc-canvas {

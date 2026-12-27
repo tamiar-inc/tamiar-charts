@@ -40,8 +40,6 @@ function readGraph<Node extends object, Link extends object>(
   const nodes = read.items(props.nodes, 'nodes', '{id, label}').flatMap((found) => {
     const { item, path } = found
     const id = read.name(found, 'id', places, 'Give every node an id, as a string.')
-    if (id === '' || places.has(id)) return []
-    places.set(id, places.size)
     const { label } = item
     if (label != null && typeof label !== 'string') {
       read.report(`${path}.label`, `${path}.label is ${show(label)}`, 'Use a string.')
@@ -51,7 +49,10 @@ function readGraph<Node extends object, Link extends object>(
       item.value === undefined
         ? undefined
         : read.number(item.value, `${path}.value`, 'Use a finite number, or leave it out.')
-    return [{ id, label: name, value, ...readNode(item, path) }]
+    const node = { id, label: name, value, ...readNode(item, path) }
+    if (id === '' || places.has(id)) return []
+    places.set(id, places.size)
+    return [node]
   })
 
   const taken = new Set<string>()
