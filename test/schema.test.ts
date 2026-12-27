@@ -26,15 +26,15 @@ test('accepts what the gallery draws', () => {
 test('drops null options, keeps null data', () => {
   const result = validate({ ...line, title: null, series: [{ ...line.series[0], previous: null }] })
   expect(result).toEqual({ ok: true, spec: line })
-  expect(validate({ type: 'number', value: null })).toEqual({
+  expect(validate({ type: 'kpi', value: null })).toEqual({
     ok: true,
-    spec: { type: 'number', value: null },
+    spec: { type: 'kpi', value: null },
   })
 })
 
 test.each<[string, unknown, string, RegExp]>([
   ['not an object', 'line', '', /Pass an object/],
-  ['no type', { x: [] }, 'type', /Use one of line, area, bar, slope, number/],
+  ['no type', { x: [] }, 'type', /Use one of line, area, bar, slope, kpi/],
   ['a type of another library', { type: 'LineChart' }, 'type', /line/],
   ['a missing prop', { type: 'line', x: [] }, 'series', /an array/],
   ['a misspelled prop', { ...line, titel: 'A' }, 'titel', /Did you mean title/],
@@ -53,17 +53,17 @@ test.each<[string, unknown, string, RegExp]>([
     'references[0]',
     /label/,
   ],
-  ['a missing value', { type: 'number' }, 'value', /or null if there is no value/],
+  ['a missing value', { type: 'kpi' }, 'value', /or null if there is no value/],
   ['missing rows of a heatmap', { type: 'heatmap', x: [1], y: [1] }, 'values', /array of rows/],
   [
     'null for people of whom the number is not known',
-    { type: 'path', nodes: [{ id: 'a', value: null }], links: [] },
+    { type: 'sankey', nodes: [{ id: 'a', value: null }], links: [] },
     'nodes[0].value',
     /^Give a number, or leave it out/,
   ],
   [
     'a comparison in words',
-    { type: 'number', value: 1, previous: 'none' },
+    { type: 'kpi', value: 1, previous: 'none' },
     'previous',
     /leave it out/,
   ],
@@ -148,13 +148,13 @@ test.each<[string, unknown, string, RegExp]>([
   ],
   [
     'a wrong date in the x of a trend',
-    { type: 'number', value: 1, trend: [1, 2, 3], x: ['2026-01', '2026-02', 'March'] },
+    { type: 'kpi', value: 1, trend: [1, 2, 3], x: ['2026-01', '2026-02', 'March'] },
     'x[2]',
     /ISO date/,
   ],
   [
     'a trend that does not match x',
-    { type: 'number', value: 1, trend: [1], x: ['a', 'b'] },
+    { type: 'kpi', value: 1, trend: [1], x: ['a', 'b'] },
     'trend',
     /per x/,
   ],
@@ -199,10 +199,10 @@ test('names in colors and unfinished periods are checked in every type that has 
   const cohort = { x: [0, 1], series: [{ name: 'a', size: 5, values: [5, null], incomplete: 2 }] }
   const found = [
     { type: 'pie', colors, parts: [{ label: 'a', value: 1 }] },
-    { type: 'proportion', colors, parts: [{ label: 'a', value: 1 }] },
+    { type: 'proportion-bar', colors, parts: [{ label: 'a', value: 1 }] },
     { type: 'scatter', colors, series: [{ name: 'a', points: [] }] },
-    { type: 'box', incomplete: 2, boxes: [{ label: 'a', ...quartiles }] },
-    { type: 'retention', ...cohort },
+    { type: 'boxplot', incomplete: 2, boxes: [{ label: 'a', ...quartiles }] },
+    { type: 'retention-heatmap', ...cohort },
     { type: 'retention-curve', colors, ...cohort },
   ].map((spec) => errors(spec).map(({ path }) => path))
   expect(found).toEqual([
@@ -221,7 +221,7 @@ test('reports every error at once', () => {
 })
 
 test('exports JSON Schema for one type and for all', () => {
-  const one = jsonSchema('number') as { required: string[]; properties: object }
+  const one = jsonSchema('kpi') as { required: string[]; properties: object }
   expect(one.required).toEqual(['type', 'value'])
   const all = jsonSchema() as { oneOf: { properties: { type: { const: ChartType } } }[] }
   expect(all.oneOf.map((schema) => schema.properties.type.const)).toEqual(Object.keys(stories))
@@ -239,7 +239,7 @@ test('times that differ by less than a second are different', () => {
 
 test('what decides the look of a chart comes before its data', () => {
   const look =
-    'format height direction xFormat incomplete stacked horizontal cumulative interval total additive sizeFormat'
+    'format height direction xFormat incomplete stacked horizontal cumulative interval total sizeFormat'
   const dataProps = new Set([
     'x',
     'series',
@@ -258,8 +258,8 @@ test('what decides the look of a chart comes before its data', () => {
     expect(data, type).toBeGreaterThan(1)
     expect(keys.slice(0, 2)).toEqual(['type', 'title'])
     for (const key of look.split(' ')) {
-      // The x of a number only names the points of its trend.
-      if (type === 'number' && key === 'xFormat') continue
+      // The x of a KPI only names the points of its trend.
+      if (type === 'kpi' && key === 'xFormat') continue
       expect(keys.indexOf(key), `${type}: ${key}`).toBeLessThan(data)
     }
   }

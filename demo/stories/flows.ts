@@ -1,8 +1,8 @@
-import type { JourneySpec, PathSpec } from '../../src/schema/index.ts'
+import type { FunnelFlowSpec, SankeySpec } from '../../src/schema/index.ts'
 import { states, type Story } from '../story.ts'
 
-const visits: PathSpec = {
-  type: 'path',
+const visits: SankeySpec = {
+  type: 'sankey',
   title: 'Paths from the home page',
   nodes: [
     { id: '1:/', label: '/', value: 9200, stopped: 2100 },
@@ -30,8 +30,8 @@ const visits: PathSpec = {
 }
 
 /** Five levels of six pages, where each page leads to a few of the next level. */
-const deep: PathSpec = {
-  type: 'path',
+const deep: SankeySpec = {
+  type: 'sankey',
   title: 'Paths over five pages',
   nodes: Array.from({ length: 30 }, (_, index) => ({
     id: `${index}`,
@@ -54,13 +54,13 @@ const wrong = {
   ],
 }
 
-export const path: Story[] = [
+export const sankey: Story[] = [
   { name: 'three pages', chart: visits },
   { name: 'five pages', chart: deep },
   {
     name: 'links over a level',
     chart: {
-      type: 'path',
+      type: 'sankey',
       title: 'Ways to an order',
       nodes: [{ id: 'Home' }, { id: 'Search' }, { id: 'Product' }, { id: 'Order' }],
       links: [
@@ -76,7 +76,7 @@ export const path: Story[] = [
     name: 'narrow, long labels, huge',
     width: 280,
     chart: {
-      type: 'path',
+      type: 'sankey',
       title: 'From the campaign to the subscription',
       nodes: [
         { id: 'a', label: '/campaigns/2026/spring/landing-page' },
@@ -92,8 +92,8 @@ export const path: Story[] = [
   ...states(visits, ['nodes', 'links'], wrong),
 ]
 
-const checkout: JourneySpec = {
-  type: 'journey',
+const checkout: FunnelFlowSpec = {
+  type: 'funnel-flow',
   title: 'From the product to the order',
   nodes: [
     { id: 'search', label: 'Search', value: 3100 },
@@ -119,13 +119,13 @@ const checkout: JourneySpec = {
   ],
 }
 
-export const journey: Story[] = [
+export const funnelFlow: Story[] = [
   { name: 'steps and paths', chart: checkout, width: 900 },
   { name: 'in a column', chart: checkout },
   {
     name: 'a step that no link leads to',
     chart: {
-      type: 'journey',
+      type: 'funnel-flow',
       title: 'Trial to paid',
       nodes: [
         { id: 'trial', label: 'Started trial', value: 900, step: 1 },
@@ -143,7 +143,7 @@ export const journey: Story[] = [
   {
     name: 'only steps, long labels',
     chart: {
-      type: 'journey',
+      type: 'funnel-flow',
       title: 'Onboarding',
       nodes: [
         { id: '1', label: 'Created a workspace with a name', value: 900, step: 1, stopped: 310 },

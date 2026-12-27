@@ -109,11 +109,9 @@ const parts = {
     .min(0)
     .optional()
     .describe('The whole, if the parts are not all of it; the difference is shown as not listed'),
-  additive: z
-    .boolean()
-    .optional()
-    .describe('false: something can be in several parts, so they do not add up to the total'),
-  parts: z.array(z.strictObject({ label: z.string(), value: z.number().min(0), other })),
+  parts: z
+    .array(z.strictObject({ label: z.string(), value: z.number().min(0), other }))
+    .describe('Nothing is in two of them; else use a bar chart'),
   ...texts,
   legend,
   colors,
@@ -154,18 +152,14 @@ const label = z.string().optional().describe('Default: the id')
 const flowNode = {
   id,
   label,
-  value: z
-    .number()
-    .min(0)
-    .optional()
-    .describe('People; default: as many as the links bring or take'),
-  stopped: z.number().min(0).optional().describe('How many of them went nowhere from here'),
+  value: z.number().min(0).optional().describe('Default: as much as the links bring or take'),
+  stopped: z.number().min(0).optional().describe('How much of it went nowhere from here'),
   other,
 }
 
 const flowLinks = z
   .array(z.strictObject({ source: z.string(), target: z.string(), value: z.number().min(0) }))
-  .describe('How many people went from the node source to the node target')
+  .describe('How much went from the node source to the node target')
 
 const treeDirection = direction.describe('Default: down; right for many children or little width')
 
@@ -239,13 +233,13 @@ export const specSchemas = {
       horizontal: z.boolean().optional().describe('For long category names or rankings'),
       ...series,
     })
-    .describe('Compare categories or periods'),
+    .describe('Compare categories, periods or parts that overlap'),
   slope: z
     .strictObject({ type: z.literal('slope'), ...first, ...series })
     .describe('Change of several series between exactly two x'),
-  number: z
+  kpi: z
     .strictObject({
-      type: z.literal('number'),
+      type: z.literal('kpi'),
       ...first,
       value: z.number().nullable(),
       ...texts,
@@ -259,10 +253,10 @@ export const specSchemas = {
       x: x.optional().describe('The x of each value in trend'),
       xFormat: xFormat.optional(),
     })
-    .describe('One key figure'),
-  lifecycle: z
+    .describe('One key figure, with its change and a small trend line'),
+  'lifecycle-bar': z
     .strictObject({
-      type: z.literal('lifecycle'),
+      type: z.literal('lifecycle-bar'),
       ...first,
       incomplete,
       x: x.describe('ISO dates of the periods'),
@@ -284,8 +278,8 @@ export const specSchemas = {
   donut: z
     .strictObject({ type: z.literal('donut'), ...first, ...parts })
     .describe('A pie with the total in the middle'),
-  proportion: z
-    .strictObject({ type: z.literal('proportion'), ...first, ...parts })
+  'proportion-bar': z
+    .strictObject({ type: z.literal('proportion-bar'), ...first, ...parts })
     .describe('Parts of a whole as one flat bar, where there is little height'),
   map: z
     .strictObject({
@@ -303,7 +297,7 @@ export const specSchemas = {
       ...texts,
       legend,
     })
-    .describe('A value per country'),
+    .describe('A value per country, as shades on a world map'),
   funnel: z
     .strictObject({
       type: z.literal('funnel'),
@@ -342,9 +336,9 @@ export const specSchemas = {
       references,
     })
     .describe('How two numbers go together'),
-  box: z
+  boxplot: z
     .strictObject({
-      type: z.literal('box'),
+      type: z.literal('boxplot'),
       ...first,
       incomplete,
       boxes: z.array(
@@ -391,15 +385,15 @@ export const specSchemas = {
       legend,
     })
     .describe('A value for every pair of two categories, e.g. weekday and hour'),
-  retention: z
-    .strictObject({ type: z.literal('retention'), ...retention })
+  'retention-heatmap': z
+    .strictObject({ type: z.literal('retention-heatmap'), ...retention })
     .describe('How many people of each cohort come back, as a table of shades'),
   'retention-curve': z
     .strictObject({ type: z.literal('retention-curve'), ...retention, colors, references })
     .describe('Retention as lines, to compare a few cohorts or groups'),
-  path: z
+  sankey: z
     .strictObject({
-      type: z.literal('path'),
+      type: z.literal('sankey'),
       ...first,
       nodes: z
         .array(z.strictObject(flowNode))
@@ -409,10 +403,10 @@ export const specSchemas = {
       links: flowLinks,
       ...texts,
     })
-    .describe('Where people go from page to page or event to event (sankey)'),
-  journey: z
+    .describe('How much flows from node to node, e.g. people from page to page'),
+  'funnel-flow': z
     .strictObject({
-      type: z.literal('journey'),
+      type: z.literal('funnel-flow'),
       ...first,
       nodes: z.array(
         z.strictObject({
@@ -460,9 +454,11 @@ export const specSchemas = {
       direction: treeDirection,
       ...relations,
     })
-    .describe('Another hierarchy, where every node but the root has one target'),
-  graph: z
-    .strictObject({ type: z.literal('graph'), ...first, ...relations })
+    .describe(
+      'A hierarchy with numbers where every node but the root has one parent, e.g. sales by region and city',
+    ),
+  network: z
+    .strictObject({ type: z.literal('network'), ...first, ...relations })
     .describe('Metrics that act on each other in any way, or without one on top'),
   table: z
     .strictObject({
@@ -487,24 +483,24 @@ export const chartSchema = z.discriminatedUnion('type', [
   specSchemas.area,
   specSchemas.bar,
   specSchemas.slope,
-  specSchemas.number,
-  specSchemas.lifecycle,
+  specSchemas.kpi,
+  specSchemas['lifecycle-bar'],
   specSchemas.pie,
   specSchemas.donut,
-  specSchemas.proportion,
+  specSchemas['proportion-bar'],
   specSchemas.map,
   specSchemas.funnel,
   specSchemas.scatter,
-  specSchemas.box,
+  specSchemas.boxplot,
   specSchemas.histogram,
   specSchemas.heatmap,
-  specSchemas.retention,
+  specSchemas['retention-heatmap'],
   specSchemas['retention-curve'],
-  specSchemas.path,
-  specSchemas.journey,
+  specSchemas.sankey,
+  specSchemas['funnel-flow'],
   specSchemas['metric-tree'],
   specSchemas.tree,
-  specSchemas.graph,
+  specSchemas.network,
   specSchemas.table,
 ])
 
@@ -512,24 +508,24 @@ export type LineSpec = z.infer<typeof specSchemas.line>
 export type AreaSpec = z.infer<typeof specSchemas.area>
 export type BarSpec = z.infer<typeof specSchemas.bar>
 export type SlopeSpec = z.infer<typeof specSchemas.slope>
-export type NumberSpec = z.infer<typeof specSchemas.number>
-export type LifecycleSpec = z.infer<typeof specSchemas.lifecycle>
+export type KpiSpec = z.infer<typeof specSchemas.kpi>
+export type LifecycleBarSpec = z.infer<(typeof specSchemas)['lifecycle-bar']>
 export type PieSpec = z.infer<typeof specSchemas.pie>
 export type DonutSpec = z.infer<typeof specSchemas.donut>
-export type ProportionSpec = z.infer<typeof specSchemas.proportion>
+export type ProportionBarSpec = z.infer<(typeof specSchemas)['proportion-bar']>
 export type MapSpec = z.infer<typeof specSchemas.map>
 export type FunnelSpec = z.infer<typeof specSchemas.funnel>
 export type ScatterSpec = z.infer<typeof specSchemas.scatter>
-export type BoxSpec = z.infer<typeof specSchemas.box>
+export type BoxplotSpec = z.infer<typeof specSchemas.boxplot>
 export type HistogramSpec = z.infer<typeof specSchemas.histogram>
 export type HeatmapSpec = z.infer<typeof specSchemas.heatmap>
-export type RetentionSpec = z.infer<typeof specSchemas.retention>
+export type RetentionHeatmapSpec = z.infer<(typeof specSchemas)['retention-heatmap']>
 export type RetentionCurveSpec = z.infer<(typeof specSchemas)['retention-curve']>
-export type PathSpec = z.infer<typeof specSchemas.path>
-export type JourneySpec = z.infer<typeof specSchemas.journey>
+export type SankeySpec = z.infer<typeof specSchemas.sankey>
+export type FunnelFlowSpec = z.infer<(typeof specSchemas)['funnel-flow']>
 export type MetricTreeSpec = z.infer<(typeof specSchemas)['metric-tree']>
 export type TreeSpec = z.infer<typeof specSchemas.tree>
-export type GraphSpec = z.infer<typeof specSchemas.graph>
+export type NetworkSpec = z.infer<typeof specSchemas.network>
 export type TableSpec = z.infer<typeof specSchemas.table>
 export type ChartSpec = z.infer<typeof chartSchema>
 export type ChartType = ChartSpec['type']

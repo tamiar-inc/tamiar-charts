@@ -56,11 +56,11 @@ export function readBoxes(props: Props, loading = false): Read<BoxOptions> {
 
   // Dates are put in order, as in the series charts.
   const labelsOf = (list: Box[]) => list.map(({ label }) => label)
-  const { kind, at } = resolveX('box', labelsOf(given))
+  const { kind, at } = resolveX('boxplot', labelsOf(given))
   const order = given.map((_, index) => index)
   if (kind === 'time') order.sort((a, b) => at[a]! - at[b]!)
   const boxes = order.map((index) => given[index]!)
-  const resolved = resolveX('box', labelsOf(boxes))
+  const resolved = resolveX('boxplot', labelsOf(boxes))
   const options: BoxOptions = {
     frame: read.frame(),
     format: read.format('format') ?? 'number',

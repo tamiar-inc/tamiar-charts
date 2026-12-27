@@ -1,10 +1,10 @@
-import type { LifecycleSpec } from '../../src/schema/index.ts'
+import type { LifecycleBarSpec } from '../../src/schema/index.ts'
 import { days, START, DAY, states, type Story, wave } from '../story.ts'
 
 const weeks = days(84, START + 4 * DAY).filter((_, index) => index % 7 === 0)
 
-const lifecycleSpec: LifecycleSpec = {
-  type: 'lifecycle',
+const lifecycleSpec: LifecycleBarSpec = {
+  type: 'lifecycle-bar',
   title: 'Weekly active people',
   incomplete: 1,
   x: weeks,
@@ -16,12 +16,12 @@ const lifecycleSpec: LifecycleSpec = {
   ],
 }
 
-export const lifecycle: Story[] = [
+export const lifecycleBar: Story[] = [
   { name: 'weeks', chart: lifecycleSpec },
   {
     name: 'one stage, huge, goal',
     chart: {
-      type: 'lifecycle',
+      type: 'lifecycle-bar',
       title: 'People who left',
       x: ['2026-01', '2026-02', '2026-03'],
       series: [{ name: 'dormant', values: [4_200_000_000, 3_900_000_000, 0] }],
@@ -31,7 +31,7 @@ export const lifecycle: Story[] = [
   {
     name: 'missing value',
     chart: {
-      type: 'lifecycle',
+      type: 'lifecycle-bar',
       title: 'Monthly active people',
       x: ['2026-01', '2026-02', '2026-03', '2026-04'],
       series: [

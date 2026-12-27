@@ -81,7 +81,7 @@ export const pieKind = (type: 'pie' | 'donut'): PartsKind =>
 
       const inner = type === 'donut' ? radius * HOLE : 0
       const [middleX, middleY] = [width / 2, height / 2]
-      const total = format.short(whole ?? 0)
+      const total = format.short(whole)
       const isRoomy = (isKnown || !whole) && measure(total) * 1.5 < inner * 1.7
       const shape = (sector: Sector) => sectorPath(sector, inner, radius)
       const place = { kind: 'path' as const, x: middleX, y: middleY }

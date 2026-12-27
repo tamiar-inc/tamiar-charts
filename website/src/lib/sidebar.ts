@@ -22,30 +22,30 @@ export const sidebar: readonly SidebarSection[] = [
   { title: 'Generative UI', slugs: ['specs-from-a-model', 'openui'] },
   {
     title: 'Trends and comparison',
-    slugs: ['charts/line', 'charts/area', 'charts/bar', 'charts/slope', 'charts/number'],
+    slugs: ['charts/line', 'charts/area', 'charts/bar', 'charts/slope', 'charts/kpi'],
   },
   {
     title: 'Parts of a whole',
-    slugs: ['charts/pie', 'charts/donut', 'charts/proportion', 'charts/map'],
+    slugs: ['charts/pie', 'charts/donut', 'charts/proportion-bar', 'charts/map'],
   },
   {
     title: 'Distribution',
-    slugs: ['charts/scatter', 'charts/box', 'charts/histogram', 'charts/heatmap'],
+    slugs: ['charts/scatter', 'charts/boxplot', 'charts/histogram', 'charts/heatmap'],
   },
   {
     title: 'People',
     slugs: [
       'charts/funnel',
-      'charts/retention',
+      'charts/retention-heatmap',
       'charts/retention-curve',
-      'charts/lifecycle',
-      'charts/path',
-      'charts/journey',
+      'charts/lifecycle-bar',
+      'charts/sankey',
+      'charts/funnel-flow',
     ],
   },
   {
     title: 'Metrics and tables',
-    slugs: ['charts/metric-tree', 'charts/tree', 'charts/graph', 'charts/table'],
+    slugs: ['charts/metric-tree', 'charts/tree', 'charts/network', 'charts/table'],
   },
 ]
 

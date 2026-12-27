@@ -5,8 +5,8 @@ export { ChartProvider, type ChartProviderProps } from './provider.ts'
 export type {
   AreaChartProps,
   BarChartProps,
-  BoxChartProps,
   BoxSelection,
+  BoxplotChartProps,
   CellSelection,
   ChartProps,
   ChartSpec,
@@ -14,23 +14,23 @@ export type {
   ChartType,
   DonutChartProps,
   FunnelChartProps,
-  GraphChartProps,
+  FunnelFlowChartProps,
   GraphSelection,
   HeatmapChartProps,
   HistogramChartProps,
-  JourneyChartProps,
-  LifecycleChartProps,
+  KpiChartProps,
+  LifecycleBarChartProps,
   LineChartProps,
   MapChartProps,
   MetricTreeChartProps,
-  NumberChartProps,
+  NetworkChartProps,
   PartSelection,
-  PathChartProps,
   PieChartProps,
   PointSelection,
-  ProportionChartProps,
-  RetentionChartProps,
+  ProportionBarChartProps,
   RetentionCurveChartProps,
+  RetentionHeatmapChartProps,
+  SankeyChartProps,
   ScatterChartProps,
   Selection,
   SlopeChartProps,
@@ -45,26 +45,32 @@ export type {
 export const Chart = /* @__PURE__ */ toVue('Chart', core.Chart)
 export const AreaChart = /* @__PURE__ */ toVue('AreaChart', core.AreaChart)
 export const BarChart = /* @__PURE__ */ toVue('BarChart', core.BarChart)
-export const BoxChart = /* @__PURE__ */ toVue('BoxChart', core.BoxChart)
+export const BoxplotChart = /* @__PURE__ */ toVue('BoxplotChart', core.BoxplotChart)
 export const DonutChart = /* @__PURE__ */ toVue('DonutChart', core.DonutChart)
 export const FunnelChart = /* @__PURE__ */ toVue('FunnelChart', core.FunnelChart)
-export const GraphChart = /* @__PURE__ */ toVue('GraphChart', core.GraphChart)
+export const FunnelFlowChart = /* @__PURE__ */ toVue('FunnelFlowChart', core.FunnelFlowChart)
 export const HeatmapChart = /* @__PURE__ */ toVue('HeatmapChart', core.HeatmapChart)
 export const HistogramChart = /* @__PURE__ */ toVue('HistogramChart', core.HistogramChart)
-export const JourneyChart = /* @__PURE__ */ toVue('JourneyChart', core.JourneyChart)
-export const LifecycleChart = /* @__PURE__ */ toVue('LifecycleChart', core.LifecycleChart)
+export const KpiChart = /* @__PURE__ */ toVue('KpiChart', core.KpiChart)
+export const LifecycleBarChart = /* @__PURE__ */ toVue('LifecycleBarChart', core.LifecycleBarChart)
 export const LineChart = /* @__PURE__ */ toVue('LineChart', core.LineChart)
 export const MapChart = /* @__PURE__ */ toVue('MapChart', core.MapChart)
 export const MetricTreeChart = /* @__PURE__ */ toVue('MetricTreeChart', core.MetricTreeChart)
-export const NumberChart = /* @__PURE__ */ toVue('NumberChart', core.NumberChart)
-export const PathChart = /* @__PURE__ */ toVue('PathChart', core.PathChart)
+export const NetworkChart = /* @__PURE__ */ toVue('NetworkChart', core.NetworkChart)
 export const PieChart = /* @__PURE__ */ toVue('PieChart', core.PieChart)
-export const ProportionChart = /* @__PURE__ */ toVue('ProportionChart', core.ProportionChart)
-export const RetentionChart = /* @__PURE__ */ toVue('RetentionChart', core.RetentionChart)
+export const ProportionBarChart = /* @__PURE__ */ toVue(
+  'ProportionBarChart',
+  core.ProportionBarChart,
+)
 export const RetentionCurveChart = /* @__PURE__ */ toVue(
   'RetentionCurveChart',
   core.RetentionCurveChart,
 )
+export const RetentionHeatmapChart = /* @__PURE__ */ toVue(
+  'RetentionHeatmapChart',
+  core.RetentionHeatmapChart,
+)
+export const SankeyChart = /* @__PURE__ */ toVue('SankeyChart', core.SankeyChart)
 export const ScatterChart = /* @__PURE__ */ toVue('ScatterChart', core.ScatterChart)
 export const SlopeChart = /* @__PURE__ */ toVue('SlopeChart', core.SlopeChart)
 export const TableChart = /* @__PURE__ */ toVue('TableChart', core.TableChart)

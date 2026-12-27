@@ -9,7 +9,7 @@ import {
   HeatmapChart,
   LineChart,
   type LineChartProps,
-  NumberChart,
+  KpiChart,
   type PartSelection,
   PieChart,
   type Selection,
@@ -17,7 +17,7 @@ import {
 
 const x = ['a', 'b']
 const series = [{ name: 's', values: [1, null] }]
-const spec = { type: 'number', value: 1 } as ChartSpec
+const spec = { type: 'kpi', value: 1 } as ChartSpec
 const props: ChartProps = { type: 'line', x: [], series: [], onSelect: ({ value }) => value }
 const own: LineChartProps = { x: [], series: [], class: ['a', { b: true }] }
 const wrong = { type: 'line' as const, x: [1], series: [{ name: 's', values: ['1'] }] }
@@ -76,7 +76,7 @@ export const wrongs = [
   // @ts-expect-error
   <LineChart x={x} series={series} menu={undefined} />,
   // @ts-expect-error
-  <NumberChart value={1} onSelect={onText} />,
+  <KpiChart value={1} onSelect={onText} />,
   // @ts-expect-error
   <Chart type="gauge" value={1} />,
   // @ts-expect-error

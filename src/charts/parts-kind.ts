@@ -8,7 +8,6 @@ import {
 import { readParts } from '../core/read-parts.ts'
 import type { ChartType } from '../schema/specs.ts'
 import type { ChartModel, Kind, SelectExtras } from './plotted-chart.ts'
-import { drawRows, rowsHeight } from './rows.ts'
 
 export type PartSelection = { label: string; value: number }
 export type PartExtras = SelectExtras<PartSelection>
@@ -24,7 +23,6 @@ type Whole = {
   layout: PartsKind['layout']
 }
 
-/** Parts that overlap do not make a whole: every type shows them side by side instead. */
 export function partsKind({ type, height, hasLegend, layout }: Whole): PartsKind {
   return {
     type,
@@ -33,18 +31,16 @@ export function partsKind({ type, height, hasLegend, layout }: Whole): PartsKind
       const { options, issues } = readParts(spec, loading)
       const data = createPartsModel(options, locale, text, loading)
       const { parts } = data
-      const isWhole = options.additive
       const model: PartsChartModel = {
         data,
         frame: options.frame,
         empty: options.parts.length === 0,
-        height: isWhole ? undefined : rowsHeight(parts.length),
         legend: parts.map(({ label, color, slot }) => ({
           name: label,
           swatch: { kind: 'fill', color, slot },
         })),
-        showLegend: options.legend ?? (isWhole && hasLegend(data) ? true : undefined),
-        notes: data.notes,
+        showLegend: options.legend ?? (hasLegend(data) ? true : undefined),
+        notes: [],
         summary: summarizeParts(data, text),
         table: () => tabulateParts(data, text),
         describe: ({ index }) => describePart(data, index),
@@ -55,16 +51,6 @@ export function partsKind({ type, height, hasLegend, layout }: Whole): PartsKind
       }
       return { model, issues }
     },
-    layout(model, size, measure, context) {
-      const { options, parts, whole, format } = model.data
-      if (options.additive) return layout(model, size, measure, context)
-      const rows = parts.map(({ label, value, share, color }) => ({
-        label,
-        value,
-        color,
-        text: [format.short(value), ...(share ? [share] : [])],
-      }))
-      return drawRows(rows, whole, size, measure)
-    },
+    layout,
   }
 }

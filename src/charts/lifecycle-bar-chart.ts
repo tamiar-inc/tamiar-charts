@@ -1,15 +1,15 @@
 import { type LifecycleStage, readLifecycle } from '../core/read-presets.ts'
-import type { LifecycleSpec } from '../schema/specs.ts'
+import type { LifecycleBarSpec } from '../schema/specs.ts'
 import type { ChartComponent } from '../view/chart.ts'
 import { barMarks } from './bar-marks.ts'
 import { plotted } from './plotted-chart.ts'
 import { presetKind, type SeriesExtras } from './series-kind.ts'
 
-export type LifecycleChartProps = Omit<LifecycleSpec, 'type'> & SeriesExtras
+export type LifecycleBarChartProps = Omit<LifecycleBarSpec, 'type'> & SeriesExtras
 
 /** Stacked bars, with the people who left below the axis. */
-export const lifecycle = /* @__PURE__ */ presetKind({
-  type: 'lifecycle',
+export const lifecycleBar = /* @__PURE__ */ presetKind({
+  type: 'lifecycle-bar',
   marksOf: barMarks,
   read(spec, { loading, text }) {
     const { options, issues } = readLifecycle(spec, loading)
@@ -27,5 +27,5 @@ export const lifecycle = /* @__PURE__ */ presetKind({
   }),
 })
 
-export const LifecycleChart: ChartComponent<LifecycleChartProps> =
-  /* @__PURE__ */ plotted(lifecycle)
+export const LifecycleBarChart: ChartComponent<LifecycleBarChartProps> =
+  /* @__PURE__ */ plotted(lifecycleBar)

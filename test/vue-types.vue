@@ -9,7 +9,7 @@ import {
   type ChartProps,
   HeatmapChart,
   LineChart,
-  NumberChart,
+  KpiChart,
   type PartSelection,
   PieChart,
   type Selection,
@@ -17,7 +17,7 @@ import {
 
 const x = ref(['a', 'b'])
 const series = ref([{ name: 's', values: [1, null] }])
-const spec = ref<ChartSpec>({ type: 'number', value: 1 })
+const spec = ref<ChartSpec>({ type: 'kpi', value: 1 })
 const props: ChartProps = { type: 'line', x: [], series: [], onSelect: ({ value }) => value }
 const wrong = { type: 'line' as const, x: [1], series: [{ name: 's', values: ['1'] }] }
 const onSelect = ({ series, value }: Selection) => `${series}: ${value}`
@@ -77,7 +77,7 @@ const onText = (text: string) => text
     <template #menu>Menu</template>
   </LineChart>
   <!-- @vue-expect-error -->
-  <NumberChart :value="1" @select="onText" />
+  <KpiChart :value="1" @select="onText" />
   <!-- @vue-expect-error -->
   <Chart type="gauge" :value="1" />
   <!-- @vue-expect-error -->

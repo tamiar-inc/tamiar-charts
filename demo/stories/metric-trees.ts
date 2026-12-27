@@ -203,7 +203,7 @@ const threeTargets: MetricTreeSpec = {
 
 const regions: MetricTreeSpec = {
   type: 'metric-tree',
-  title: 'Sales by region',
+  title: 'What drives the sales of each region',
   format: 'currency:USD',
   nodes: [
     { id: 'all', label: 'All regions', sublabel: 'This year', value: 9_400_000 },

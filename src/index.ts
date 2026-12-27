@@ -1,26 +1,29 @@
 export { Chart, type ChartProps } from './chart.ts'
 export { AreaChart, type AreaChartProps } from './charts/area-chart.ts'
 export { BarChart, type BarChartProps } from './charts/bar-chart.ts'
-export { BoxChart, type BoxChartProps, type BoxSelection } from './charts/box-chart.ts'
+export { BoxplotChart, type BoxplotChartProps, type BoxSelection } from './charts/boxplot-chart.ts'
 export { DonutChart, type DonutChartProps } from './charts/donut-chart.ts'
 export { FunnelChart, type FunnelChartProps } from './charts/funnel-chart.ts'
-export { GraphChart, type GraphChartProps } from './charts/graph-chart.ts'
+export { FunnelFlowChart, type FunnelFlowChartProps } from './charts/funnel-flow-chart.ts'
 export { HeatmapChart, type HeatmapChartProps, type CellSelection } from './charts/heatmap-chart.ts'
 export { HistogramChart, type HistogramChartProps } from './charts/histogram-chart.ts'
-export { JourneyChart, type JourneyChartProps } from './charts/journey-chart.ts'
-export { LifecycleChart, type LifecycleChartProps } from './charts/lifecycle-chart.ts'
+export { KpiChart, type KpiChartProps } from './charts/kpi-chart.ts'
+export { LifecycleBarChart, type LifecycleBarChartProps } from './charts/lifecycle-bar-chart.ts'
 export { LineChart, type LineChartProps } from './charts/line-chart.ts'
 export { MapChart, type MapChartProps } from './charts/map-chart.ts'
 export { MetricTreeChart, type MetricTreeChartProps } from './charts/metric-tree-chart.ts'
-export { NumberChart, type NumberChartProps } from './charts/number-chart.ts'
-export { PathChart, type PathChartProps } from './charts/path-chart.ts'
+export { NetworkChart, type NetworkChartProps } from './charts/network-chart.ts'
 export { PieChart, type PieChartProps } from './charts/pie-chart.ts'
-export { ProportionChart, type ProportionChartProps } from './charts/proportion-chart.ts'
-export { RetentionChart, type RetentionChartProps } from './charts/retention-chart.ts'
+export { ProportionBarChart, type ProportionBarChartProps } from './charts/proportion-bar-chart.ts'
 export {
   RetentionCurveChart,
   type RetentionCurveChartProps,
 } from './charts/retention-curve-chart.ts'
+export {
+  RetentionHeatmapChart,
+  type RetentionHeatmapChartProps,
+} from './charts/retention-heatmap-chart.ts'
+export { SankeyChart, type SankeyChartProps } from './charts/sankey-chart.ts'
 export {
   ScatterChart,
   type ScatterChartProps,

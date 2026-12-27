@@ -113,7 +113,7 @@ export function randomProgram(seed: number, kind: 'right' | 'wrong'): RandomProg
   const format = () => pick(['number', 'compact', 'currency:USD'])
 
   const shapes: Record<string, () => { args: Record<string, unknown>; options: object }> = {
-    NumberChart: () => ({
+    KpiChart: () => ({
       args: { value: size() },
       options: pick([{}, { previous: size() }, { trend: several(2, 6, size) }]),
     }),

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { heatmap } from '../src/charts/heatmap-chart.ts'
-import { retention } from '../src/charts/retention-chart.ts'
+import { retentionHeatmap } from '../src/charts/retention-heatmap-chart.ts'
 import { retentionCurve } from '../src/charts/retention-curve-chart.ts'
 import { createFormatter } from '../src/core/format.ts'
 import { createShades } from '../src/core/shades.ts'
@@ -107,7 +107,7 @@ const cohorts = {
 }
 
 test('retention is the share of a cohort; what has not begun is empty, not 0', () => {
-  const { model, drawing } = draw(retention, cohorts)
+  const { model, drawing } = draw(retentionHeatmap, cohorts)
   expect(model.table()).toEqual({
     columns: ['Start', 'People', 'Day 0', 'Day 1', 'Day 2'],
     rows: [
@@ -160,26 +160,30 @@ test.each<[string, object, string, RegExp]>([
   ['no y', { type: 'heatmap', x: ['a'], values: [[1]] }, 'y', /array/],
   [
     'more people than the cohort has',
-    { type: 'retention', x: [0], series: [{ name: 'a', size: 5, values: [6] }] },
+    { type: 'retention-heatmap', x: [0], series: [{ name: 'a', size: 5, values: [6] }] },
     'series[0].values[0]',
     /not a share/,
   ],
   [
     'shares instead of people',
-    { type: 'retention', x: [0, 1], series: [{ name: 'a', size: 1200, values: [1, 0.46] }] },
+    {
+      type: 'retention-heatmap',
+      x: [0, 1],
+      series: [{ name: 'a', size: 1200, values: [1, 0.46] }],
+    },
     'series[0].values',
     /not a share/,
   ],
   [
     'a cohort without a size',
-    { type: 'retention', x: [0], series: [{ name: 'a', values: [6] }] },
+    { type: 'retention-heatmap', x: [0], series: [{ name: 'a', values: [6] }] },
     'series[0].size',
     /people/,
   ],
   ['periods that go back', { type: 'retention-curve', x: [1, 0], series: [] }, 'x[1]', /ascend/],
   [
     'more values than periods',
-    { type: 'retention', x: [0], series: [{ name: 'a', size: 5, values: [5, 4] }] },
+    { type: 'retention-heatmap', x: [0], series: [{ name: 'a', size: 5, values: [5, 4] }] },
     'series[0].values',
     /at most one/,
   ],
@@ -192,6 +196,6 @@ test.each<[string, object, string, RegExp]>([
 
 test('few people are not taken for shares', () => {
   const read = (size: number, values: (number | null)[]) =>
-    validate({ type: 'retention', x: [0, 1, 2], series: [{ name: 'a', size, values }] }).ok
+    validate({ type: 'retention-heatmap', x: [0, 1, 2], series: [{ name: 'a', size, values }] }).ok
   expect([read(1, [1, 0, 1]), read(9, [1, 0]), read(9, [null])]).toEqual([true, true, true])
 })

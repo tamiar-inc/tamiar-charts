@@ -66,17 +66,17 @@ test('draws the answers to all questions while they arrive, without an error', a
 })
 
 test('a number that may go on is not shown, and a chart is ready before the program is', async () => {
-  const start = program('NumberChart("MRR", "currency:USD", mrr)', 'mrr = 12')
+  const start = program('KpiChart("MRR", "currency:USD", mrr)', 'mrr = 12')
   await show(start, true)
   expect(content()).toContain('MRR')
   expect(content()).not.toMatch(/\$|No data/)
-  await show(`${start}00\nother = NumberChart("Next", "number", 3`, true)
+  await show(`${start}00\nother = KpiChart("Next", "number", 3`, true)
   expect(content()).toContain('$1,200')
   expect(content()).not.toContain('Next')
 })
 
 test('a chart stays as it is while another one arrives', async () => {
-  const start = 'root = Stack([a, b])\na = NumberChart("T", "number", v)\nv = 1200\nb = '
+  const start = 'root = Stack([a, b])\na = KpiChart("T", "number", v)\nv = 1200\nb = '
   await show(start, true)
   const chart = container.querySelector('.tc-value, figure')!
   const seen: string[] = []
@@ -90,13 +90,13 @@ test('a chart stays as it is while another one arrives', async () => {
 })
 
 test('what is wrong is in the chart at once, and reported when the whole text is there', async () => {
-  const start = program('NumberChart("MRR", "currency:USD", v)', 'v = 48k', 'other = "te')
+  const start = program('KpiChart("MRR", "currency:USD", v)', 'v = 48k', 'other = "te')
   await show(start, true)
   expect(content()).toContain('48k in v is not a finished value')
   expect(errors).toEqual([])
   await show(`${start}xt"`)
-  expect(errors).toMatchObject([{ statementId: 'chart', component: 'NumberChart', path: 'value' }])
-  expect(errors[0]!.hint).toContain('Signature: NumberChart(title, format, value, options?)')
+  expect(errors).toMatchObject([{ statementId: 'chart', component: 'KpiChart', path: 'value' }])
+  expect(errors[0]!.hint).toContain('Signature: KpiChart(title, format, value, options?)')
   await show(start.replace('48k', '48000'))
   expect(errors).toEqual([])
   expect(content()).toContain('$48,000')
@@ -108,7 +108,7 @@ test('data without end is an error in its chart, and the others stay', async () 
   const tooDeep = 'value is nested too deeply'
   for (const [value, isStreaming, message] of [
     [open, true, tooDeep],
-    [open, false, 'NumberChart(…) has no end'],
+    [open, false, 'KpiChart(…) has no end'],
     [`${open}${closed})`, true, tooDeep],
     [`${open}${closed})`, false, tooDeep],
     ['{a: '.repeat(20_000), true, tooDeep],
@@ -122,9 +122,9 @@ test('data without end is an error in its chart, and the others stay', async () 
     [`v)\nv = 1${' + 1'.repeat(20_000)}`, false, '… in v is not a finished value'],
     [`48k, v)\nv = ${open}${closed}`, false, '48k is not a finished value'],
   ] as const) {
-    const fine = 'b = NumberChart("Fine", "number", 7)'
+    const fine = 'b = KpiChart("Fine", "number", 7)'
     await show(
-      `root = Stack([b, a])\n${fine}\na = NumberChart("Deep", "number", ${value}`,
+      `root = Stack([b, a])\n${fine}\na = KpiChart("Deep", "number", ${value}`,
       isStreaming,
     )
     expect(content()).toContain('Fine7')
@@ -134,7 +134,7 @@ test('data without end is an error in its chart, and the others stay', async () 
 })
 
 test('without its own renderer a chart says what it needs', async () => {
-  const text = program('NumberChart("MRR", "currency:USD", 48,200)')
+  const text = program('KpiChart("MRR", "currency:USD", 48,200)')
   await render(<Renderer library={library} response={text} />)
   expect(content()).toContain('Charts need the ChartRenderer of @tamiar/charts/openui')
   expect(content()).not.toContain('48')
@@ -189,10 +189,10 @@ test('the rest of a program can compute, query and use variables', async () => {
   const text = `root = Stack([total, chart, wrong, $tab == "a" ? shown : hidden])
 $tab = "a"
 total = Text("Total " + @Sum(data.rows.v) + " in 2026-01")
-chart = NumberChart("Finished", "number", 77)
-wrong = NumberChart("Computed", "number", @Sum(data.rows.v))
-shown = NumberChart("Shown", "number", 5)
-hidden = NumberChart("Hidden", "number", 6)
+chart = KpiChart("Finished", "number", 77)
+wrong = KpiChart("Computed", "number", @Sum(data.rows.v))
+shown = KpiChart("Shown", "number", 5)
+hidden = KpiChart("Hidden", "number", 6)
 data = Query("orders", {tab: $tab}, {rows: []})`
   const orders = vi.fn(async () => ({ rows: [{ v: 5 }, { v: 7 }] }))
   await render(
@@ -261,9 +261,9 @@ test('a component of the host can have the name of a chart that is not used', as
 })
 
 test('the prompt has the chosen types only, and stays short', () => {
-  const prompt = createDemoLibrary(['line', 'number', 'table']).prompt()
+  const prompt = createDemoLibrary(['line', 'kpi', 'table']).prompt()
   expect(prompt).toContain(
-    'NumberChart(title: string | null, format: Format, value: number | null, options?: {',
+    'KpiChart(title: string | null, format: Format, value: number | null, options?: {',
   )
   expect(prompt).not.toMatch(/PieChart|FunnelChart|Steps|cohort/)
   const base = createDemoLibrary([]).prompt().length

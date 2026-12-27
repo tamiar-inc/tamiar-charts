@@ -133,14 +133,14 @@ test('a graph wider than its chart scrolls to what the keyboard is at', async ({
   const plot = page.locator('section').first().locator('.tc-surface')
   await plot.focus()
   await page.keyboard.press('End')
-  const card = page.locator('section').first().locator('.tc-card', { hasText: 'Product reviews' })
+  const card = page.locator('section').first().locator('.tc-card', { hasText: 'Paris' })
   await expect
     .poll(async () => {
       const box = (await card.boundingBox())!
       return box.x >= 0 && box.x + box.width <= 320
     })
     .toBe(true)
-  await expect(page.locator('.tc-tooltip')).toContainText('Product reviews')
+  await expect(page.locator('.tc-tooltip')).toContainText('Paris')
 })
 
 test('every country is painted at its place', async ({ page }) => {

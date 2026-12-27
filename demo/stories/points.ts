@@ -1,4 +1,4 @@
-import type { BoxSpec, HistogramSpec, ScatterSpec } from '../../src/schema/index.ts'
+import type { BoxplotSpec, HistogramSpec, ScatterSpec } from '../../src/schema/index.ts'
 import { bell, days, random, states, type Story } from '../story.ts'
 
 const cloud = (count: number, seed: number, slope: number) => {
@@ -140,8 +140,8 @@ export const scatter: Story[] = [
   }),
 ]
 
-const loadTimes: BoxSpec = {
-  type: 'box',
+const loadTimes: BoxplotSpec = {
+  type: 'boxplot',
   title: 'Load time by page',
   format: 'duration',
   boxes: [
@@ -171,12 +171,12 @@ const loadTimes: BoxSpec = {
   ],
 }
 
-export const box: Story[] = [
+export const boxplot: Story[] = [
   { name: 'pages', chart: loadTimes },
   {
     name: 'months, incomplete, goal',
     chart: {
-      type: 'box',
+      type: 'boxplot',
       title: 'Order value',
       format: 'currency:USD',
       incomplete: 1,
@@ -198,7 +198,7 @@ export const box: Story[] = [
   {
     name: 'thirty days, far from zero',
     chart: {
-      type: 'box',
+      type: 'boxplot',
       title: 'Battery voltage',
       boxes: days(30).map((label, index) => {
         const base = 3.7 + ((index * 7) % 10) / 100
@@ -216,7 +216,7 @@ export const box: Story[] = [
   {
     name: 'negative, no spread',
     chart: {
-      type: 'box',
+      type: 'boxplot',
       title: 'Change of the balance',
       boxes: [
         { label: 'Same', min: 0, q1: 0, median: 0, q3: 0, max: 0 },

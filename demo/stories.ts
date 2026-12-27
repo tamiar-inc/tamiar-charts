@@ -1,12 +1,12 @@
 import type { ChartProps, ChartSpec, ChartType } from '../src/index.ts'
-import { journey, path } from './stories/flows.ts'
+import { funnelFlow, sankey } from './stories/flows.ts'
 import { table } from './stories/tables.ts'
 import { metricTree } from './stories/metric-trees.ts'
-import { graph, tree } from './stories/metrics.ts'
-import { heatmap, retention, retentionCurve } from './stories/matrix.ts'
-import { donut, funnel, map, pie, proportion } from './stories/parts.ts'
-import { box, histogram, scatter } from './stories/points.ts'
-import { lifecycle } from './stories/presets.ts'
+import { network, tree } from './stories/metrics.ts'
+import { heatmap, retentionCurve, retentionHeatmap } from './stories/matrix.ts'
+import { donut, funnel, map, pie, proportionBar } from './stories/parts.ts'
+import { boxplot, histogram, scatter } from './stories/points.ts'
+import { lifecycleBar } from './stories/presets.ts'
 import { bell, DAY, days, months, random, START, type Story, wave } from './story.ts'
 
 export type { Story } from './story.ts'
@@ -397,6 +397,17 @@ const bar: Story[] = [
     },
   },
   {
+    name: 'horizontal, parts that overlap',
+    chart: {
+      type: 'bar',
+      horizontal: true,
+      title: 'Features used by active people',
+      x: ['Reports', 'Alerts', 'Export'],
+      series: [{ name: 'People', values: [4100, 2650, 940] }],
+      references: [{ label: 'All active people', value: 5200 }],
+    },
+  },
+  {
     name: 'horizontal, stacked, axis labels',
     chart: {
       type: 'bar',
@@ -473,11 +484,11 @@ const slope: Story[] = [
   ...common('slope', ['2026-01', '2026-02']),
 ]
 
-const number: Story[] = [
+const kpi: Story[] = [
   {
     name: 'change and trend',
     chart: {
-      type: 'number',
+      type: 'kpi',
       title: 'Monthly recurring revenue',
       value: 48_200,
       previous: 45_100,
@@ -487,11 +498,11 @@ const number: Story[] = [
       trend: [31000, 32500, 34100, 33800, 36200, 38900, 40100, 41700, 41200, 44800, 45100, 48200],
     },
   },
-  { name: 'only data', chart: { type: 'number', value: 1_284_302 } },
+  { name: 'only data', chart: { type: 'kpi', value: 1_284_302 } },
   {
     name: 'percent, down',
     chart: {
-      type: 'number',
+      type: 'kpi',
       title: 'Conversion',
       value: 0.0312,
       previous: 0.0348,
@@ -500,12 +511,12 @@ const number: Story[] = [
   },
   {
     name: 'compact',
-    chart: { type: 'number', title: 'Events', value: 1_284_302_999, format: 'compact' },
+    chart: { type: 'kpi', title: 'Events', value: 1_284_302_999, format: 'compact' },
   },
   {
     name: 'duration',
     chart: {
-      type: 'number',
+      type: 'kpi',
       title: 'Time to value',
       value: 93_600,
       previous: 93_600,
@@ -515,40 +526,46 @@ const number: Story[] = [
   {
     name: 'negative',
     chart: {
-      type: 'number',
+      type: 'kpi',
       title: 'Net change',
       value: -1240.5,
       previous: 300,
       format: 'currency:EUR',
     },
   },
-  { name: 'previous zero', chart: { type: 'number', title: 'Signups', value: 12, previous: 0 } },
-  { name: 'no value', chart: { type: 'number', title: 'Refunds', value: null, previous: 12 } },
+  {
+    name: 'previous zero',
+    chart: { type: 'kpi', title: 'Signups', value: 12, previous: 0 },
+  },
+  { name: 'no value', chart: { type: 'kpi', title: 'Refunds', value: null, previous: 12 } },
   {
     name: 'trend with gaps',
     chart: {
-      type: 'number',
+      type: 'kpi',
       title: 'Latency',
       value: 0.21,
       format: 'duration',
       trend: [0.2, 0.22, null, 0.31, null, 0.24, 0.21],
     },
   },
-  { name: 'empty', chart: { type: 'number', title: 'Revenue' } as ChartProps },
-  { name: 'loading', chart: { type: 'number', title: 'Revenue', loading: true } as ChartProps },
+  { name: 'empty', chart: { type: 'kpi', title: 'Revenue' } as ChartProps },
+  {
+    name: 'loading',
+    chart: { type: 'kpi', title: 'Revenue', loading: true } as ChartProps,
+  },
   {
     name: 'error',
-    chart: { type: 'number', title: 'Revenue', value: 1, error: 'The request timed out.' },
+    chart: { type: 'kpi', title: 'Revenue', value: 1, error: 'The request timed out.' },
   },
   {
     name: 'invalid',
-    chart: { type: 'number', title: 'Revenue', value: '12' } as unknown as ChartProps,
+    chart: { type: 'kpi', title: 'Revenue', value: '12' } as unknown as ChartProps,
   },
   {
     name: 'streaming',
     streamed: 0.7,
     chart: {
-      type: 'number',
+      type: 'kpi',
       title: 'Orders',
       value: 912,
       previous: 800,
@@ -559,7 +576,7 @@ const number: Story[] = [
     name: 'long and huge, narrow',
     width: 280,
     chart: {
-      type: 'number',
+      type: 'kpi',
       title: 'Lifetime value of all customers that have ever subscribed to any plan',
       value: 98_765_432_109.87,
       previous: 87_654_321_098,
@@ -574,24 +591,24 @@ export const stories: Record<ChartType, Story[]> = {
   area,
   bar,
   slope,
-  number,
-  lifecycle,
+  kpi,
+  'lifecycle-bar': lifecycleBar,
   pie,
   donut,
-  proportion,
+  'proportion-bar': proportionBar,
   map,
   funnel,
   scatter,
-  box,
+  boxplot,
   histogram,
   heatmap,
-  retention,
+  'retention-heatmap': retentionHeatmap,
   'retention-curve': retentionCurve,
-  path,
-  journey,
+  sankey,
+  'funnel-flow': funnelFlow,
   'metric-tree': metricTree,
   tree,
-  graph,
+  network,
   table,
 }
 

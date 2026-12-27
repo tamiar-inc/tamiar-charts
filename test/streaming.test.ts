@@ -87,7 +87,7 @@ function cells(type: ChartType, props: Props, loading = false): string[] {
     values.flatMap((value, index) =>
       value == null ? [] : [`${name} ${x?.[index] ?? index}: ${value}`],
     )
-  if (type === 'number') {
+  if (type === 'kpi') {
     const { value, previous, trend, x } = readNumber(props, loading).options
     return [...list('value', [value, previous]), ...list('trend', trend), ...list('x', x)]
   }
@@ -96,7 +96,7 @@ function cells(type: ChartType, props: Props, loading = false): string[] {
   const { x, series } = createSeriesModel(options as SeriesOptions, 'en-US', defaultText, loading)
   return series.flatMap(({ name, values, previous }, order) => {
     // Its series have an order of their own.
-    const key = type === 'lifecycle' ? name : order
+    const key = type === 'lifecycle-bar' ? name : order
     return [...list(`series ${key}`, values, x), ...list(`previous ${key}`, previous ?? [], x)]
   })
 }

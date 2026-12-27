@@ -181,8 +181,8 @@ export function readFlow(props: Props, loading = false): Read<FlowOptions> {
     if (value == null || Math.max(come, go) <= value * EXACT) return
     report(
       `nodes[${index}].value`,
-      `The node ${show(id)} has ${value} people, but ${come > value * EXACT ? `${come} come in by links` : `${go} go on or stop`}`,
-      'Correct one of them: nobody can come or go who is not there.',
+      `The node ${show(id)} has ${value}, but ${come > value * EXACT ? `${come} come in by links` : `${go} go on or stop`}`,
+      'Correct one of them: no more can come in or go on than the node has.',
     )
   })
   const steps = nodes.flatMap(({ step }, index) => (step === null ? [] : [{ step, index }]))
@@ -204,7 +204,7 @@ export function readFlow(props: Props, loading = false): Read<FlowOptions> {
     nodes,
     links,
     report,
-    'People only move on, so give a page that comes again a node of its own, e.g. with the id "3:/pricing".',
+    'A flow only moves on, so give a page that comes again a node of its own, e.g. with the id "3:/pricing".',
   )
   return {
     options: { frame: read.frame(), format: read.format('format') ?? 'number', nodes, links },
@@ -212,7 +212,7 @@ export function readFlow(props: Props, loading = false): Read<FlowOptions> {
   }
 }
 
-/** A step counts who did all steps before it, so nobody can join a journey after its first one. */
+/** A step counts who did all steps before it, so nobody can join a funnel after its first one. */
 function checkFunnel(
   nodes: FlowNode[],
   links: FlowLink[],
@@ -243,8 +243,8 @@ function checkFunnel(
     if (value !== null && most !== null && value > most * EXACT) {
       report(
         `nodes[${node}].value`,
-        `Step ${place + 1}, ${idOf(node)}, has ${value} people, more than the ${most} of the step before`,
-        `${only}, or use a path chart.`,
+        `Step ${place + 1}, ${idOf(node)}, has ${value}, more than the ${most} of the step before`,
+        `${only}, or use a sankey.`,
       )
     }
     const back = steps.slice(0, place).find((other) => findWay(node, other, next))
@@ -255,7 +255,7 @@ function checkFunnel(
         'Number the steps in the order in which people do them.',
       )
     }
-    // While a journey arrives, the link that leads to this one may still come.
+    // While a funnel arrives, the link that leads to this one may still come.
     const start = loading ? null : findStart(node, earlier, steps, before)
     if (start !== null) {
       report(
@@ -394,7 +394,7 @@ const readStatus: ReadOwn = (item, path, report) => {
   return { status }
 }
 
-export const readRelations = (props: Props, loading?: boolean): Read<MetricsOptions> =>
+export const readNetwork = (props: Props, loading?: boolean): Read<MetricsOptions> =>
   readMetrics(props, loading, readStatus)
 
 export const readTree = (props: Props, loading?: boolean): Read<MetricsOptions> =>
@@ -416,16 +416,16 @@ const checkTree: CheckRoot = (nodes, links, report, reportMissing) => {
     report(
       'links',
       `${show(nodes[source]!.id)} is the source of links to ${targets}`,
-      'In a tree every link goes from a child (source) to its one parent (target). Swap them if they are the wrong way around, or use a metric-tree or graph.',
+      'In a tree every link goes from a child (source) to its one parent (target). Swap them if they are the wrong way around, or use a metric-tree or network.',
     )
   }
-  checkCycle(nodes, links, report, 'Remove one of these links, or use a graph.')
+  checkCycle(nodes, links, report, 'Remove one of these links, or use a network.')
   const roots = nodes.filter((_, index) => !parents.has(index))
   if (roots.length > 1) {
     reportMissing(
       'links',
       `${roots.map(({ id }) => show(id)).join(' and ')} have no parent`,
-      'Link all nodes but one to a parent, or use a graph.',
+      'Link all nodes but one to a parent, or use a network.',
     )
   }
 }
@@ -435,7 +435,7 @@ const checkMetricTree: CheckRoot = (nodes, links, report, reportMissing) => {
     nodes,
     links,
     report,
-    'Remove one of these links, or use a graph for metrics that act on each other.',
+    'Remove one of these links, or use a network for metrics that act on each other.',
   )
   const sources = new Set(links.map(({ source }) => source))
   const tops = nodes.filter((_, index) => !sources.has(index))
@@ -443,7 +443,7 @@ const checkMetricTree: CheckRoot = (nodes, links, report, reportMissing) => {
     reportMissing(
       'links',
       `${tops.map(({ id }) => show(id)).join(' and ')} have no target`,
-      'Link every metric (source) but the top one to what it is a part of or drives (target), and swap the two in links that are the wrong way around. With several on top, use a graph.',
+      'Link every metric (source) but the top one to what it is a part of or drives (target), and swap the two in links that are the wrong way around. With several on top, use a network.',
     )
   }
 }

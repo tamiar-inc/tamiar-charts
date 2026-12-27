@@ -1,0 +1,36 @@
+---
+title: Proportion bar
+---
+
+```json chart
+{
+  "type": "proportion-bar",
+  "title": "Storage used",
+  "format": "compact",
+  "total": 1000000000,
+  "parts": [
+    { "label": "Images", "value": 420000000 },
+    { "label": "Videos", "value": 260000000 },
+    { "label": "Documents", "value": 70000000 }
+  ]
+}
+```
+
+## Parts that overlap
+
+If something can be in several parts, they make no whole. Use a [bar chart](/docs/charts/bar), with a reference line for all there are.
+
+```json chart
+{
+  "type": "bar",
+  "horizontal": true,
+  "title": "Features used by active people",
+  "x": ["Reports", "Alerts", "Export"],
+  "series": [{ "name": "People", "values": [4100, 2650, 940] }],
+  "references": [{ "label": "All active people", "value": 5200 }]
+}
+```
+
+## Props
+
+<Props type="proportion-bar" />

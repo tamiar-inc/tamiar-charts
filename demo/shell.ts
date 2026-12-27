@@ -15,26 +15,27 @@ const topics: Record<ChartType, string> = {
   slope: 'Trends',
   pie: 'Shares',
   donut: 'Shares',
-  proportion: 'Shares',
+  'proportion-bar': 'Shares',
   map: 'Shares',
   scatter: 'Distribution',
-  box: 'Distribution',
+  boxplot: 'Distribution',
   histogram: 'Distribution',
   heatmap: 'Distribution',
   funnel: 'Users',
-  retention: 'Users',
+  'retention-heatmap': 'Users',
   'retention-curve': 'Users',
-  lifecycle: 'Users',
-  path: 'Users',
-  journey: 'Users',
-  number: 'Metrics',
+  'lifecycle-bar': 'Users',
+  sankey: 'Users',
+  'funnel-flow': 'Users',
+  kpi: 'Metrics',
   'metric-tree': 'Metrics',
   tree: 'Metrics',
-  graph: 'Metrics',
+  network: 'Metrics',
   table: 'Metrics',
 }
 
-const words = (name: string) => (name[0]!.toUpperCase() + name.slice(1)).replace('-', ' ')
+const words = (name: string) =>
+  (name === 'kpi' ? 'KPI' : name[0]!.toUpperCase() + name.slice(1)).replace('-', ' ')
 
 const anchor = (href: string, isChosen: boolean, content: Child, props?: Props) =>
   h('a', { ...props, href, 'aria-current': isChosen ? 'true' : undefined }, content)

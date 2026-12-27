@@ -9,7 +9,7 @@
     HeatmapChart,
     LineChart,
     type LineChartProps,
-    NumberChart,
+    KpiChart,
     type PartSelection,
     PieChart,
     type Selection,
@@ -17,7 +17,7 @@
 
   const x = $state(['a', 'b'])
   const series = $state([{ name: 's', values: [1, null] }])
-  const spec: ChartSpec = $state({ type: 'number', value: 1 })
+  const spec: ChartSpec = $state({ type: 'kpi', value: 1 })
   const props: ChartProps = { type: 'line', x: [], series: [], onselect: ({ value }) => value }
   const own: LineChartProps = { x: [], series: [], class: ['a', { b: true }] }
   const onselect = ({ series, value }: Selection) => `${series}: ${value}`
@@ -106,7 +106,7 @@
   // @ts-expect-error
   theme="ocean"
 />
-<NumberChart
+<KpiChart
   value={1}
   // @ts-expect-error
   onselect={onText}

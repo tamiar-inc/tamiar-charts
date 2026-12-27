@@ -1,18 +1,18 @@
 import { distanceTo, moveMark } from '../core/geometry.ts'
 import type { DataLabelMark, Rect } from '../core/layout.ts'
 import { colors, type Mark } from '../core/marks.ts'
-import type { ProportionSpec } from '../schema/specs.ts'
+import type { ProportionBarSpec } from '../schema/specs.ts'
 import type { ChartComponent } from '../view/chart.ts'
 import { type PartExtras, partsKind } from './parts-kind.ts'
 import { plotted } from './plotted-chart.ts'
 
-export type ProportionChartProps = Omit<ProportionSpec, 'type'> & PartExtras
+export type ProportionBarChartProps = Omit<ProportionBarSpec, 'type'> & PartExtras
 
 const BAR = 28
 
 /** One bar, divided into the parts. */
-export const proportion = /* @__PURE__ */ partsKind({
-  type: 'proportion',
+export const proportionBar = /* @__PURE__ */ partsKind({
+  type: 'proportion-bar',
   height: 120,
   hasLegend: ({ parts, options }) => parts.length > 1 || !options.frame.title,
   layout({ data }, { width, height }, measure, { text }) {
@@ -62,5 +62,5 @@ export const proportion = /* @__PURE__ */ partsKind({
   },
 })
 
-export const ProportionChart: ChartComponent<ProportionChartProps> =
-  /* @__PURE__ */ plotted(proportion)
+export const ProportionBarChart: ChartComponent<ProportionBarChartProps> =
+  /* @__PURE__ */ plotted(proportionBar)

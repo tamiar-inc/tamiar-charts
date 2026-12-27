@@ -1,7 +1,7 @@
 import { renderToString } from 'react-dom/server'
 import { expect, test } from 'vitest'
 import { mergeThemes, type Theme, themeStyle } from '../src/core/theme.ts'
-import { createChart, LineChart, NumberChart } from '../src/index.ts'
+import { createChart, LineChart, KpiChart } from '../src/index.ts'
 import {
   ChartProvider,
   type ChartProviderProps,
@@ -111,9 +111,9 @@ test('chart, inner and outer provider and the default set each token, and the mo
 test('without a framework, and in place of a chart too', () => {
   const host = { theme: { color1: '#aaa' }, mode: 'dark' } as const
   const charts = [
-    createChart(NumberChart, { value: 1 }, host),
-    createChart(NumberChart, { value: 1, error: 'Broken' }, host),
-    createChart(NumberChart, { value: 1, theme: host.theme, mode: 'dark' }),
+    createChart(KpiChart, { value: 1 }, host),
+    createChart(KpiChart, { value: 1, error: 'Broken' }, host),
+    createChart(KpiChart, { value: 1, theme: host.theme, mode: 'dark' }),
   ]
   for (const chart of charts) {
     expect(styleOf(chart.prerender())).toMatchObject({ 'color-scheme': 'dark', '--tc-c1': '#aaa' })

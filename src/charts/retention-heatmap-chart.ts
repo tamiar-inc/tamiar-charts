@@ -5,14 +5,14 @@ import { readRetention, type RetentionOptions } from '../core/read-retention.ts'
 import { createShades, type Shades } from '../core/shades.ts'
 import { categoryTicks } from '../core/ticks.ts'
 import { resolveX } from '../core/x.ts'
-import type { RetentionSpec } from '../schema/specs.ts'
+import type { RetentionHeatmapSpec } from '../schema/specs.ts'
 import type { ChartComponent } from '../view/chart.ts'
 import { type Cell, cellsHeight, drawCells, MAX_NAME } from './cells.ts'
 import { type ChartModel, GROWING_HEIGHT, type Kind, plotted } from './plotted-chart.ts'
 import { describeCohorts, selectPeople } from './retention.ts'
 import type { Selection, SeriesExtras } from './series-kind.ts'
 
-export type RetentionChartProps = Omit<RetentionSpec, 'type'> & SeriesExtras
+export type RetentionHeatmapChartProps = Omit<RetentionHeatmapSpec, 'type'> & SeriesExtras
 
 type RetentionModel = ChartModel<Selection> & {
   options: RetentionOptions
@@ -25,15 +25,15 @@ const cohortSlots = ({ cohorts }: RetentionOptions) =>
   barSlots(
     inOrder(
       resolveX(
-        'retention',
+        'retention-heatmap',
         cohorts.map(({ name }) => name),
       ),
     ),
   )
 
 /** A row per cohort, a column per period. */
-export const retention: Kind<RetentionModel, Selection> = {
-  type: 'retention',
+export const retentionHeatmap: Kind<RetentionModel, Selection> = {
+  type: 'retention-heatmap',
   height: GROWING_HEIGHT,
   read(spec, context) {
     const { locale, text, loading } = context
@@ -130,5 +130,5 @@ export const retention: Kind<RetentionModel, Selection> = {
   },
 }
 
-export const RetentionChart: ChartComponent<RetentionChartProps> =
-  /* @__PURE__ */ plotted(retention)
+export const RetentionHeatmapChart: ChartComponent<RetentionHeatmapChartProps> =
+  /* @__PURE__ */ plotted(retentionHeatmap)

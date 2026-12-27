@@ -8,14 +8,14 @@ import { listValues } from '../core/parts.ts'
 import { type Box, type BoxOptions, readBoxes } from '../core/read-distribution.ts'
 import { createValueScale } from '../core/scale.ts'
 import { xTicks } from '../core/ticks.ts'
-import type { BoxSpec } from '../schema/specs.ts'
+import type { BoxplotSpec } from '../schema/specs.ts'
 import type { ChartComponent } from '../view/chart.ts'
 import { type ChartModel, type Kind, plotted, type SelectExtras } from './plotted-chart.ts'
 import { drawUpright } from './upright.ts'
 
 export type BoxSelection = { label: string }
 export type BoxExtras = SelectExtras<BoxSelection>
-export type BoxChartProps = Omit<BoxSpec, 'type'> & BoxExtras
+export type BoxplotChartProps = Omit<BoxplotSpec, 'type'> & BoxExtras
 
 type BoxModel = ChartModel<BoxSelection> & {
   options: BoxOptions
@@ -28,8 +28,8 @@ const MAX_BOX = 48
 const OUTLIER = 2.5
 const fromTop = ['max', 'q3', 'median', 'q1', 'min'] as const
 
-export const box: Kind<BoxModel, BoxSelection> = {
-  type: 'box',
+export const boxplot: Kind<BoxModel, BoxSelection> = {
+  type: 'boxplot',
   read(spec, { locale, text, loading }) {
     const { options, issues } = readBoxes(spec, loading)
     const { boxes, incomplete } = options
@@ -238,4 +238,4 @@ function boxMarks(
   ]
 }
 
-export const BoxChart: ChartComponent<BoxChartProps> = /* @__PURE__ */ plotted(box)
+export const BoxplotChart: ChartComponent<BoxplotChartProps> = /* @__PURE__ */ plotted(boxplot)

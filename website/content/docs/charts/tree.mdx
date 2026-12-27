@@ -2,9 +2,9 @@
 title: Tree
 ---
 
-A hierarchy with numbers, where every node but the root has one target. For what makes and drives a metric, use a [metric tree](/docs/charts/metric-tree).
+A hierarchy with numbers, where every node but the root has one parent, e.g. sales by region and city. For what makes and drives a metric, use a [metric tree](/docs/charts/metric-tree).
 
-Links go from a part or cause to the whole. A `component` is a part of its target, a `driver` has an effect on it. With many children or little width, set `direction` to `right`.
+Links go from a child (`source`) to its parent (`target`). A `component` is a part of its target, a `driver` has an effect on it. With many children or little width, set `direction` to `right`.
 
 ```json chart
 {

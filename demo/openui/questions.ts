@@ -20,7 +20,7 @@ rows = [["Organic search", 0, 0, 0.43, 2019], ["Referral programme", 5360, 20, 0
   {
     question: 'What is our MRR, and how is it split by plan?',
     answer: `root = Stack([mrr, plans, overTime])
-mrr = NumberChart("MRR", "currency:USD", 48200, {previous: 45100, compareLabel: "Last month", trend: [38900, 40200, 41800, 43500, 45100, 48200], x: months})
+mrr = KpiChart("MRR", "currency:USD", 48200, {previous: 45100, compareLabel: "Last month", trend: [38900, 40200, 41800, 43500, 45100, 48200], x: months})
 plans = DonutChart("MRR by plan", "currency:USD", [{label: "Pro", value: 26400}, {label: "Team", value: 17300}, {label: "Starter", value: 4500}])
 overTime = AreaChart("MRR by plan over time", "currency:USD", months, [pro, team, starter], {stacked: true})
 months = ["2025-09", "2025-10", "2025-11", "2025-12", "2026-01", "2026-02"]
@@ -37,7 +37,7 @@ checkout = FunnelChart("Checkout, last 30 days", "number", [{label: "Viewed cart
   {
     question: 'Do newer cohorts come back more often?',
     answer: `root = Stack([cohorts, curves])
-cohorts = RetentionChart("Retention by month of sign-up", [0, 1, 2, 3], [january, february, march, april], {interval: "month"})
+cohorts = RetentionHeatmapChart("Retention by month of sign-up", [0, 1, 2, 3], [january, february, march, april], {interval: "month"})
 curves = RetentionCurveChart("January and March", [0, 1, 2, 3], [january, march], {interval: "month"})
 january = {name: "2026-01", size: 1200, values: [1200, 540, 410, 360]}
 february = {name: "2026-02", size: 1350, values: [1350, 648, 510], incomplete: 1}
@@ -48,7 +48,7 @@ april = {name: "2026-04", size: 980, values: [980], incomplete: 1}`,
     question: 'Where do our users live, and how do they pay?',
     answer: `root = Stack([countries, payment])
 countries = MapChart("Active users by country", "compact", [{label: "TW", value: 48200}, {label: "US", value: 31500}, {label: "JP", value: 12800}, {label: "DE", value: 6400}, {label: "SG", value: 2100}, {label: "Unknown", value: 900, other: true}])
-payment = ProportionChart("Payment methods used", "number", [{label: "Card", value: 7200}, {label: "Bank transfer", value: 2100}, {label: "Apple Pay", value: 3300}], {total: 10000, additive: false, footnote: "One person can use several methods."})`,
+payment = ProportionBarChart("Orders by payment method", "number", [{label: "Card", value: 7200}, {label: "Bank transfer", value: 2100}, {label: "Apple Pay", value: 3300}])`,
   },
   {
     question: 'When do people use the product?',
@@ -66,16 +66,16 @@ teams = TreeChart("Revenue by team", "currency:USD", [{id: "all", label: "All te
   },
   {
     question: 'What do people do between pricing and sign-up?',
-    answer: `root = Stack([journey])
-journey = JourneyChart("From pricing to sign-up", "number", nodes, links)
+    answer: `root = Stack([steps])
+steps = FunnelFlowChart("From pricing to sign-up", "number", nodes, links)
 nodes = [{id: "pricing", label: "Viewed pricing", value: 5200, step: 1, stopped: 2900}, {id: "docs", label: "Read docs"}, {id: "compare", label: "Compared plans", stopped: 350}, {id: "signup", label: "Signed up", value: 1650, step: 2}]
 links = [{source: "pricing", target: "signup", value: 900}, {source: "pricing", target: "docs", value: 400}, {source: "pricing", target: "compare", value: 1000}, {source: "docs", target: "signup", value: 100}, {source: "compare", target: "signup", value: 650}]`,
   },
   {
     question: 'Are we growing or only replacing users we lose, and is the app fast enough?',
     answer: `root = Stack([growth, times, plans, spread])
-growth = LifecycleChart("Active users by month", "number", ["2025-11", "2025-12", "2026-01", "2026-02"], [{name: "new", values: [820, 760, 910, 640]}, {name: "returning", values: [2100, 2240, 2310, 2380]}, {name: "resurrecting", values: [140, 180, 210, 90]}, {name: "dormant", values: [610, 700, 660, 580]}], {incomplete: 1})
-times = BoxChart("Response time by plan", "duration", [{label: "Starter", min: 0.08, q1: 0.14, median: 0.21, q3: 0.35, max: 0.62, outliers: [1.4, 2.1]}, {label: "Pro", min: 0.07, q1: 0.11, median: 0.16, q3: 0.24, max: 0.41}])
+growth = LifecycleBarChart("Active users by month", "number", ["2025-11", "2025-12", "2026-01", "2026-02"], [{name: "new", values: [820, 760, 910, 640]}, {name: "returning", values: [2100, 2240, 2310, 2380]}, {name: "resurrecting", values: [140, 180, 210, 90]}, {name: "dormant", values: [610, 700, 660, 580]}], {incomplete: 1})
+times = BoxplotChart("Response time by plan", "duration", [{label: "Starter", min: 0.08, q1: 0.14, median: 0.21, q3: 0.35, max: 0.62, outliers: [1.4, 2.1]}, {label: "Pro", min: 0.07, q1: 0.11, median: 0.16, q3: 0.24, max: 0.41}])
 plans = SlopeChart("Seats per customer", "number", ["2025", "2026"], [{name: "Starter", values: [1.4, 1.6]}, {name: "Pro", values: [6.2, 8.9]}, {name: "Team", values: [18.5, 17.1]}])
 spread = HistogramChart("Session length", "number", [{from: 0, to: 60, count: 1820}, {from: 60, to: 300, count: 2410}, {from: 300, to: 900, count: 1130}, {from: 900, to: 1800, count: 420}], {xFormat: "duration", xLabel: "Length", yLabel: "Sessions"})`,
   },

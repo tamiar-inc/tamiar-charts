@@ -8,7 +8,7 @@ import { type NumberOptions, type Props, readNumber, type SeriesOptions } from '
 import { createSeriesModel, hasValues, type SeriesModel } from '../core/series.ts'
 import type { ChartText } from '../core/text.ts'
 import { resolveX } from '../core/x.ts'
-import type { NumberSpec } from '../schema/specs.ts'
+import type { KpiSpec } from '../schema/specs.ts'
 import type { ChartComponent, Config, Host } from '../view/chart.ts'
 import { plotFallback } from '../view/data-table.ts'
 import { type Child, type Element, h } from '../view/element.ts'
@@ -19,7 +19,7 @@ import { createSize, type Size } from '../view/size.ts'
 import { changeText } from '../view/texts.ts'
 import { lineMarks } from './line-marks.ts'
 
-export type NumberChartProps = Omit<NumberSpec, 'type'> & HostProps
+export type KpiChartProps = Omit<KpiSpec, 'type'> & HostProps
 
 /** The trend is a line chart with one series. */
 const trendOptions = (options: NumberOptions): SeriesOptions => {
@@ -70,8 +70,8 @@ function layoutTrend(model: SeriesModel, { width, height }: Size): SeriesLayout 
   }
 }
 
-export const NumberChart: ChartComponent<NumberChartProps> = {
-  type: 'number',
+export const KpiChart: ChartComponent<KpiChartProps> = {
+  type: 'kpi',
   create(host) {
     const frame = createFrame(host)
     const trend = createTrend(host)
@@ -89,10 +89,10 @@ export const NumberChart: ChartComponent<NumberChartProps> = {
         const loading = props.loading === true
         const spec = unchanged(specOf(props))
         const { options, issues, model, hasTrend, table } = read(spec, locale, text, loading)
-        const label = options.frame.title ?? text.types.number
+        const label = options.frame.title ?? text.types.kpi
         return frame({
           options: options.frame,
-          type: text.types.number,
+          type: text.types.kpi,
           text,
           loading,
           problem: issues.length > 0 ? { message: text.error, fixes: issues } : null,

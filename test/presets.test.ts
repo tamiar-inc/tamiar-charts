@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { lifecycle as lifecycleKind } from '../src/charts/lifecycle-chart.ts'
+import { lifecycleBar } from '../src/charts/lifecycle-bar-chart.ts'
 import { describeMark, tabulate } from '../src/core/describe.ts'
 import { layoutSeries } from '../src/core/layout.ts'
 import { readLifecycle } from '../src/core/read-presets.ts'
@@ -52,7 +52,7 @@ test('counts of people are not negative', () => {
 
 test('a stage without a value says so, as the stack is lower without it', () => {
   const notes = (values: (number | null)[]) =>
-    draw(lifecycleKind, {
+    draw(lifecycleBar, {
       x: ['2026-01', '2026-02'],
       series: [
         { name: 'new', values },

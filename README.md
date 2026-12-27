@@ -186,36 +186,36 @@ export function Revenue(props: { mode: 'light' | 'dark' }) {
 
 The component of a type has its name: `retention-curve` is `RetentionCurveChart`.
 
-| `type`                         | Data                                                                                                                    | Options of its own        |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `line`                         | `x`, `series: {name, values, previous?}[]`                                                                              | `cumulative`              |
-| `area`                         | same                                                                                                                    | `stacked`                 |
-| `bar`                          | same                                                                                                                    | `stacked`, `horizontal`   |
-| `slope`                        | same, with exactly two `x`                                                                                              |                           |
-| `lifecycle`                    | same; the names are `new`, `returning`, `resurrecting` and `dormant`                                                    |                           |
-| `retention`, `retention-curve` | `x` periods after the start, `series: {name, size, values, incomplete?}[]`                                              | `interval`                |
-| `scatter`                      | `series: {name, points: {x, y, size?, label?}[]}[]`                                                                     | `sizeFormat`, `sizeLabel` |
-| `number`                       | `value`, `previous?`, `trend?` with its `x?`                                                                            |                           |
-| `pie`, `donut`, `proportion`   | `parts: {label, value, other?}[]`                                                                                       | `total`, `additive`       |
-| `map`                          | same; `label` is an ISO 3166-1 alpha-2 code                                                                             |                           |
-| `funnel`                       | `steps: {label, value}[]`                                                                                               | `direction`               |
-| `heatmap`                      | `x`, `y`, `values` with a row per `y`                                                                                   |                           |
-| `box`                          | `boxes: {label, min, q1, median, q3, max, mean?, count?, outliers?}[]`                                                  |                           |
-| `histogram`                    | `bins: {from, to, count}[]`                                                                                             |                           |
-| `path`                         | `nodes: {id, label?, value?, stopped?, other?}[]`, `links: {source, target, value}[]`                                   |                           |
-| `journey`                      | same, with `step?` on nodes                                                                                             |                           |
-| `metric-tree`                  | `nodes: {id, label?, sublabel?, value?, previous?, format?, description?}[]`, `links: {source, target, kind, label?}[]` | `direction`               |
-| `tree`, `graph`                | same, with `status?` instead of `sublabel?` on nodes                                                                    | `direction` of a `tree`   |
-| `table`                        | `columns: {label, format?}[]`, `rows` of cells                                                                          |                           |
+| `type`                                 | Data                                                                                                                    | Options of its own        |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `line`                                 | `x`, `series: {name, values, previous?}[]`                                                                              | `cumulative`              |
+| `area`                                 | same                                                                                                                    | `stacked`                 |
+| `bar`                                  | same                                                                                                                    | `stacked`, `horizontal`   |
+| `slope`                                | same, with exactly two `x`                                                                                              |                           |
+| `lifecycle-bar`                        | same; the names are `new`, `returning`, `resurrecting` and `dormant`                                                    |                           |
+| `retention-heatmap`, `retention-curve` | `x` periods after the start, `series: {name, size, values, incomplete?}[]`                                              | `interval`                |
+| `scatter`                              | `series: {name, points: {x, y, size?, label?}[]}[]`                                                                     | `sizeFormat`, `sizeLabel` |
+| `kpi`                                  | `value`, `previous?`, `trend?` with its `x?`                                                                            |                           |
+| `pie`, `donut`, `proportion-bar`       | `parts: {label, value, other?}[]`                                                                                       | `total`                   |
+| `map`                                  | same; `label` is an ISO 3166-1 alpha-2 code                                                                             |                           |
+| `funnel`                               | `steps: {label, value}[]`                                                                                               | `direction`               |
+| `heatmap`                              | `x`, `y`, `values` with a row per `y`                                                                                   |                           |
+| `boxplot`                              | `boxes: {label, min, q1, median, q3, max, mean?, count?, outliers?}[]`                                                  |                           |
+| `histogram`                            | `bins: {from, to, count}[]`                                                                                             |                           |
+| `sankey`                               | `nodes: {id, label?, value?, stopped?, other?}[]`, `links: {source, target, value}[]`                                   |                           |
+| `funnel-flow`                          | same, with `step?` on nodes                                                                                             |                           |
+| `metric-tree`                          | `nodes: {id, label?, sublabel?, value?, previous?, format?, description?}[]`, `links: {source, target, kind, label?}[]` | `direction`               |
+| `tree`, `network`                      | same, with `status?` instead of `sublabel?` on nodes                                                                    | `direction` of a `tree`   |
+| `table`                                | `columns: {label, format?}[]`, `rows` of cells                                                                          |                           |
 
 `x` holds categories, numbers or ISO dates (`2026-01`, `2026-01-31`, `2026-01-31T10:00Z`). Line and area charts place dates and numbers at their true distance. Dates are shown as written, without converting time zones. Years are numbers; in a column of a table they need the format `year`, or 1998 reads 1,998.
 
-- People, not shares: funnels, retention, paths and journeys take counts and compute the conversion.
-- `total` is the whole if the parts are not all of it. `additive: false` says that something can be in several parts; they are then drawn side by side instead of as one whole.
+- People, not shares: funnels, funnel flows and retention take counts and compute the conversion.
+- `total` is the whole if the parts are not all of it. If something can be in several parts, they make no whole: use a `bar`.
 - `other` marks what collects the rest; it is gray. `stopped` is how many people went nowhere from a node.
 - `incomplete` on a cohort counts its own last periods. Leave out those that have not begun.
 - `links` go from cause to effect: in a tree from a child to its parent, with the `kind` `component` or `driver`. `status` is `good`, `warning` or `bad`.
-- `metric-tree` is what makes and drives the one metric on top, and a metric can have several targets, but not in a circle. `tree` is for other hierarchies with one target each, and `graph` for metrics that act on each other or have nothing on top. `sublabel` says what exactly a metric counts, e.g. `Last 30 days`.
+- `metric-tree` is what makes and drives the one metric on top, and a metric can have several targets, but not in a circle. `tree` is a hierarchy with one parent each, e.g. sales by region and city, and `network` is for metrics that act on each other or have nothing on top. `sublabel` says what exactly a metric counts, e.g. `Last 30 days`.
 
 ## Options
 
@@ -236,7 +236,7 @@ Only the data is required. A prop means the same in every type that has it.
 | `incomplete`                       | How many of the last `x` have not ended yet; drawn dashed                          |
 | `interval`                         | Length of a period: `day`, `week` or `month`                                       |
 
-Only in code, not part of the spec: `loading`, `error`, `locale`, `className`, `theme` and `mode` (see Theme and language), and `onSelect` (not for numbers and tables), which gets the data that was selected. React and Solid have `actions` too, elements at the top right; in Vue they are a slot, in Svelte a snippet.
+Only in code, not part of the spec: `loading`, `error`, `locale`, `className`, `theme` and `mode` (see Theme and language), and `onSelect` (not for KPIs and tables), which gets the data that was selected. React and Solid have `actions` too, elements at the top right; in Vue they are a slot, in Svelte a snippet.
 
 ## What it draws
 
@@ -248,16 +248,16 @@ Only in code, not part of the spec: `loading`, `error`, `locale`, `className`, `
 - What cannot be drawn truthfully, e.g. a negative part of a stacked area, is an error with the reason.
 - No line runs through a text: names of reference lines stand beside the plot or under the chart, and values on bars move past the lines.
 - Shades start at 0, or the legend says where. If some values are negative, 0 is gray. Countries without data are outlines. Bins of different width are as high as their count per width.
-- People do not get lost: a node of a path or journey cannot have fewer than its links bring or take. A step of a journey counts who did all steps before, as in a funnel.
+- Nothing gets lost: a node of a `sankey` or `funnel-flow` cannot have fewer than its links bring or take. A step counts who did all steps before, as in a funnel.
 - Points without a `size` among others that have one are hollow.
 - Countries that are too small to see are points. What is not on the map is listed under it.
 - In a metric tree, a card is as wide as all below it, so most links go straight down; one over several layers passes beside the cards. A metric at the pointer shows all its ways to the top, and its parts. Numbers are short but never cut off; the tooltip and table have them in full, and long names.
-- Links between metrics go straight and turn in arcs; those of paths and journeys are curves as wide as their people.
+- Links between metrics go straight and turn in arcs; those of a `sankey` or `funnel-flow` are curves as wide as their value.
 - Graphs and funnels that are wider than the chart scroll. With many children, long labels or little width, turn trees to the `right` and a funnel `down`.
 
 ## Loading and streaming
 
-With `loading`, a chart without data is a placeholder as high as its type is at least, and missing parts are not errors yet; what is wrong already is. Funnels that go down, heatmaps, retention, journeys, trees, graphs and tables grow with their data unless they have a `height`. What is given is drawn as it is, so a dashboard can keep its data on the page while it loads new data. A number is as high as its content: give it a `height` to keep room for a trend. `error` shows a message in place of the chart.
+With `loading`, a chart without data is a placeholder as high as its type is at least, and missing parts are not errors yet; what is wrong already is. Funnels that go down, heatmaps, retention heatmaps, funnel flows, trees, networks and tables grow with their data unless they have a `height`. What is given is drawn as it is, so a dashboard can keep its data on the page while it loads new data. A KPI is as high as its content: give it a `height` to keep room for a trend. `error` shows a message in place of the chart.
 
 A server sends the title, legend and a summary, and a table for pages without scripts. The browser adds the plot and the `actions`.
 
@@ -297,7 +297,7 @@ A chart checks its props too, so bad input shows an error instead of throwing.
 import { createLibrary } from '@openuidev/react-lang'
 import { ChartRenderer, defineCharts } from '@tamiar/charts/openui'
 
-const charts = defineCharts(['line', 'bar', 'number', 'table']) // without types, all of them
+const charts = defineCharts(['line', 'bar', 'kpi', 'table']) // without types, all of them
 const library = createLibrary({
   root: 'Stack',
   components: [Stack, ...charts.components], // children: z.array(z.union(charts.components.map(({ ref }) => ref)))

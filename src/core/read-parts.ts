@@ -1,4 +1,4 @@
-import { max, sum } from 'd3-array'
+import { sum } from 'd3-array'
 import type { ValueFormat } from './format.ts'
 import {
   createReader,
@@ -25,8 +25,6 @@ export type PartsOptions = {
   parts: Part[]
   /** The whole, if it is not the sum of the parts. */
   total: number | null
-  /** Whether nothing is counted in two parts. */
-  additive: boolean
   legend?: boolean
   colors: Record<string, XValue>
 }
@@ -57,19 +55,12 @@ export function readParts(props: Props, loading = false): Read<PartsOptions> {
   const { report, issues } = read
   const parts = readLabeled(read, 'parts')
   const total = read.number(props.total, 'total', 'Use the number that all parts are part of.')
-  const additive = read.flag(props.additive, 'additive') !== false
-  const listed = additive
-    ? sum(parts, ({ value }) => value)
-    : (max(parts, ({ value }) => value) ?? 0)
+  const listed = sum(parts, ({ value }) => value)
   if (total !== null && listed > total * EXACT) {
     report(
       'total',
-      additive
-        ? `The parts add up to ${listed}, but total is ${total}`
-        : `A part is ${listed}, but total is ${total}`,
-      additive
-        ? 'Correct total or leave it out. If something is in several parts, set additive to false.'
-        : 'Use the number that all parts are part of, or leave total out.',
+      `The parts add up to ${listed}, but total is ${total}`,
+      'Correct total or leave it out. If something is in several parts, use a bar chart.',
     )
   }
   return {
@@ -78,7 +69,6 @@ export function readParts(props: Props, loading = false): Read<PartsOptions> {
       format: read.format('format') ?? 'number',
       parts,
       total,
-      additive,
       legend: read.flag(props.legend, 'legend'),
       colors: read.colors(),
     },
@@ -123,7 +113,7 @@ const codeFix =
 export function readRegions(
   props: Props,
   loading = false,
-): Read<Omit<PartsOptions, 'total' | 'additive' | 'colors'>> {
+): Read<Omit<PartsOptions, 'total' | 'colors'>> {
   const read = createReader(props, loading)
   const parts = readLabeled(read, 'parts', -Infinity)
   read.items(props.parts, 'parts', '{label, value}').forEach(({ item, path, isLast }) => {

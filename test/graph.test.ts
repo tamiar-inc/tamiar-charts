@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { stories } from '../demo/stories.ts'
 import { flowKind } from '../src/charts/flow-kind.ts'
 import { LINKS, NODES } from '../src/charts/graph.ts'
-import { graphKind } from '../src/charts/graph-chart.ts'
+import { networkKind } from '../src/charts/network-chart.ts'
 import { treeKind } from '../src/charts/tree-chart.ts'
 import { speak } from '../src/core/describe.ts'
 import {
@@ -64,11 +64,11 @@ test('nodes keep their order in a chart of any height, and equal ones the given 
     links: values.map((value, index) => ({ source: 'home', target: `${index}`, value })),
   }
   const orderAt = (spec: { nodes: object[] }, height: number) => {
-    const { drawing } = draw(flowKind('path'), spec, 600, height)
+    const { drawing } = draw(flowKind('sankey'), spec, 600, height)
     const at = spec.nodes.map((_, index) => drawing.anchor({ index, series: NODES }))
     return at.map((_, index) => index).sort((a, b) => at[a]!.x - at[b]!.x || at[a]!.y - at[b]!.y)
   }
-  const paths = stories.path.filter(({ name }) => /^(three|five) pages$/.test(name))
+  const paths = stories.sankey.filter(({ name }) => /^(three|five) pages$/.test(name))
   expect(paths).toHaveLength(2)
   const charts = paths.map(({ chart }) => chart as unknown as typeof ranked)
   for (let height = 180; height < 520; height += 7) {
@@ -90,7 +90,7 @@ const flow = {
 }
 
 test('bars and links of a path are as high as they have people', () => {
-  const { model, drawing } = draw(flowKind('path'), flow)
+  const { model, drawing } = draw(flowKind('sankey'), flow)
   const bars = only(drawing.marks, 'box').filter(({ width }) => width === 10)
   expect(bars.map(({ height }) => height / bars[0]!.height)).toEqual([1, 0.5, 0.2])
   expect(bars.map(({ fill }) => fill)).toEqual([
@@ -110,7 +110,7 @@ test('bars and links of a path are as high as they have people', () => {
 })
 
 test('nodes and links are found by pointer and keys, and selected by their ids', () => {
-  for (const type of ['path', 'journey'] as const) {
+  for (const type of ['sankey', 'funnel-flow'] as const) {
     const { model, drawing } = draw(flowKind(type), flow)
     const link = { index: 0, series: LINKS }
     for (const active of [...[0, 1, 2].map((index) => ({ index, series: NODES })), link]) {
@@ -136,13 +136,13 @@ test('nodes and links are found by pointer and keys, and selected by their ids',
 
 test('many nodes are no error', () => {
   const nodes = Array.from({ length: 150_000 }, (_, index) => ({ id: `${index}`, value: 1 }))
-  expect(draw(graphKind, { nodes }).drawing.cards).toHaveLength(150_000)
-  expect(draw(flowKind('journey'), { nodes }).drawing.cards).toHaveLength(150_000)
-  expect(draw(flowKind('path'), { nodes }).drawing.labels).toHaveLength(150_000)
+  expect(draw(networkKind, { nodes }).drawing.cards).toHaveLength(150_000)
+  expect(draw(flowKind('funnel-flow'), { nodes }).drawing.cards).toHaveLength(150_000)
+  expect(draw(flowKind('sankey'), { nodes }).drawing.labels).toHaveLength(150_000)
 })
 
-test('steps of a journey say how many of the first are left', () => {
-  const { model, drawing } = draw(flowKind('journey'), {
+test('steps of a funnel with paths say how many of the first are left', () => {
+  const { model, drawing } = draw(flowKind('funnel-flow'), {
     nodes: [
       { id: 'cart', value: 200, step: 1, stopped: 120 },
       { id: 'login', value: 30 },
@@ -169,7 +169,7 @@ test('steps stand one after the other, also where no link says so', () => {
       { id: 'visit', step: 1 },
       { id: 'cart', step: 2 },
     ].map((node) => ({ ...node, value: 100 }))
-    const { drawing } = draw(flowKind('journey'), { nodes, links })
+    const { drawing } = draw(flowKind('funnel-flow'), { nodes, links })
     const [buy, visit, cart] = drawing.cards!.map(({ x }) => x)
     return [visit!, cart!, buy!]
   }
@@ -181,7 +181,7 @@ test('steps stand one after the other, also where no link says so', () => {
 })
 
 test('while a graph arrives, nodes wait for their links and sums for the last one', () => {
-  const kind = flowKind('path')
+  const kind = flowKind('sankey')
   const read = (spec: Record<string, unknown>) => kind.read(spec, { ...context, loading: true })
   expect(read({ nodes: flow.nodes }).model.empty).toBe(true)
   const { model, issues } = read({ nodes: flow.nodes, links: flow.links.slice(0, 1) })
@@ -266,14 +266,17 @@ test('every parent is over the middle of its children, and no two families share
   expect(placeTree([0, 0, 1], [[1, 2]])).toEqual([0, 1, 1])
 })
 
-test('links of trees and graphs go straight and turn in arcs, found where they are drawn', () => {
+test('links of trees and networks go straight and turn in arcs, found where they are drawn', () => {
   for (const [type, direction] of [
     ['tree', 'down'],
     ['tree', 'right'],
-    ['graph', undefined],
+    ['network', undefined],
   ] as const) {
     const { chart } = stories[type][0]!
-    const { drawing } = draw(type === 'tree' ? treeKind : graphKind, { ...chart, direction })
+    const { drawing } = draw(type === 'tree' ? treeKind : networkKind, {
+      ...chart,
+      direction,
+    })
     const paths = only(drawing.marks, 'path').filter(({ stroke }) => stroke)
     expect(paths.map(({ path }) => path).join('')).toMatch(/^[MLA\d\s.e-]+$/)
     ;(chart as TreeSpec).links.forEach((_, index) => {
@@ -302,8 +305,8 @@ test('links turn in lanes of their own, so that parallel ones do not cross', () 
   )
 })
 
-test('a graph shows a circle, with every arrow at its target', () => {
-  const { drawing } = draw(graphKind, {
+test('a network shows a circle, with every arrow at its target', () => {
+  const { drawing } = draw(networkKind, {
     nodes: [{ id: 'a' }, { id: 'b' }],
     links: [
       { source: 'a', target: 'b', kind: 'driver' },
@@ -316,8 +319,8 @@ test('a graph shows a circle, with every arrow at its target', () => {
 })
 
 test('cards never lie on each other, and links end at them, at any size', () => {
-  for (const type of ['journey', 'tree', 'graph'] as const) {
-    const kind = type === 'journey' ? flowKind(type) : type === 'tree' ? treeKind : graphKind
+  for (const type of ['funnel-flow', 'tree', 'network'] as const) {
+    const kind = type === 'funnel-flow' ? flowKind(type) : type === 'tree' ? treeKind : networkKind
     for (const { name, chart } of stories[type]) {
       if (['empty', 'loading', 'error', 'invalid'].includes(name)) continue
       for (const [width, height] of [
@@ -367,7 +370,7 @@ test('links that run back or cross all have their label, and none lies on anothe
   ]
   for (const pairs of [back, crossing]) {
     const { labels = [] } = draw(
-      graphKind,
+      networkKind,
       {
         nodes: [...new Set(pairs.flat())].toSorted().map((id) => ({ id })),
         links: pairs.map(([source, target]) => ({ source, target, kind: 'driver', label: '+0.5' })),
@@ -387,20 +390,20 @@ test('links that run back or cross all have their label, and none lies on anothe
 test.each<[string, object, string, RegExp]>([
   [
     'a link to nobody',
-    { type: 'path', nodes: [{ id: 'a' }], links: [{ source: 'a', target: 'b', value: 1 }] },
+    { type: 'sankey', nodes: [{ id: 'a' }], links: [{ source: 'a', target: 'b', value: 1 }] },
     'links[0].target',
     /id of a node/,
   ],
   [
     'more people than came',
-    { type: 'path', nodes: [{ id: 'a', value: 5, stopped: 6 }], links: [] },
+    { type: 'sankey', nodes: [{ id: 'a', value: 5, stopped: 6 }], links: [] },
     'nodes[0].value',
     /Correct/,
   ],
   [
     'a circle of people',
     {
-      type: 'journey',
+      type: 'funnel-flow',
       nodes: [{ id: 'a' }, { id: 'b' }],
       links: [
         { source: 'a', target: 'b', value: 1 },
@@ -412,14 +415,14 @@ test.each<[string, object, string, RegExp]>([
   ],
   [
     'a step that is missing',
-    { type: 'journey', nodes: [{ id: 'a', step: 2 }], links: [] },
+    { type: 'funnel-flow', nodes: [{ id: 'a', step: 2 }], links: [] },
     'nodes[0].step',
     /1, 2, 3/,
   ],
   [
     'a step with more people than the one before',
     {
-      type: 'journey',
+      type: 'funnel-flow',
       nodes: [
         { id: 'visit', value: 100, step: 1 },
         { id: 'cart', value: 300, step: 2 },
@@ -427,12 +430,12 @@ test.each<[string, object, string, RegExp]>([
       links: [{ source: 'visit', target: 'cart', value: 80 }],
     },
     'nodes[1].value',
-    /path chart/,
+    /sankey/,
   ],
   [
     'a way to a step past the one before',
     {
-      type: 'journey',
+      type: 'funnel-flow',
       nodes: [
         { id: 'visit', value: 100, step: 1 },
         { id: 'direct', value: 10 },
@@ -449,7 +452,7 @@ test.each<[string, object, string, RegExp]>([
   [
     'a way back to an earlier step',
     {
-      type: 'journey',
+      type: 'funnel-flow',
       nodes: [
         { id: 'first', value: 100, step: 1 },
         { id: 'between' },
@@ -490,13 +493,17 @@ test.each<[string, object, string, RegExp]>([
   ],
   [
     'a link without a kind',
-    { type: 'graph', nodes: [{ id: 'a' }, { id: 'b' }], links: [{ source: 'a', target: 'b' }] },
+    {
+      type: 'network',
+      nodes: [{ id: 'a' }, { id: 'b' }],
+      links: [{ source: 'a', target: 'b' }],
+    },
     'links[0].kind',
     /component/,
   ],
   [
     'another status',
-    { type: 'graph', nodes: [{ id: 'a', status: 'red' }], links: [] },
+    { type: 'network', nodes: [{ id: 'a', status: 'red' }], links: [] },
     'nodes[0].status',
     /good/,
   ],
@@ -508,9 +515,13 @@ test.each<[string, object, string, RegExp]>([
 })
 
 test('a metric without a value keeps its null', () => {
-  const spec = { type: 'graph', nodes: [{ id: 'a', value: null, previous: null }], links: [] }
+  const spec = {
+    type: 'network',
+    nodes: [{ id: 'a', value: null, previous: null }],
+    links: [],
+  }
   expect(validate(spec)).toEqual({
     ok: true,
-    spec: { type: 'graph', nodes: [{ id: 'a', value: null }], links: [] },
+    spec: { type: 'network', nodes: [{ id: 'a', value: null }], links: [] },
   })
 })

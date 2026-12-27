@@ -6,7 +6,7 @@ import { createSSRApp } from 'vue'
 import { renderToString as renderVue } from 'vue/server-renderer'
 import { createDemoLibrary } from '../demo/openui/library.tsx'
 import { stories } from '../demo/stories.ts'
-import { Chart, LineChart, NumberChart } from '../src/react/index.ts'
+import { Chart, LineChart, KpiChart } from '../src/react/index.ts'
 import { ChartRenderer } from '../src/openui/index.ts'
 import { Chart as VueChart } from '../src/vue/index.ts'
 
@@ -52,7 +52,7 @@ test('a server sends the title, summary, legend and data', () => {
   expect(read('.tc-hidden')[0]).toMatch(/^Line chart\. Mon – Wed\. Web: from 1 to 3/)
   expect(html).toMatch(/<noscript>.*<th scope="row" title="Tue">Tue<\/th><td>–<\/td><td>5<\/td>/)
 
-  const number = renderToString(<NumberChart value={3} trend={[1, 3]} x={['a', 'b']} />)
+  const number = renderToString(<KpiChart value={3} trend={[1, 3]} x={['a', 'b']} />)
   expect(number).toMatch(/Low 1 · High 3/)
   expect(number).toMatch(/<noscript>.*<th scope="row" title="b">b<\/th><td>3<\/td>/)
 })

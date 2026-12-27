@@ -42,6 +42,8 @@ type FlowModel = ChartModel<GraphSelection> & {
 
 export type FlowKind = Kind<FlowModel, GraphSelection>
 
+type FlowType = 'sankey' | 'funnel-flow'
+
 /** How the nodes of a type look. */
 type Look = {
   /** Space of a node across its layer, besides what its value takes. */
@@ -50,9 +52,9 @@ type Look = {
   card?: { width: number; most: number; height: number }
 }
 
-const looks: Record<'path' | 'journey', Look> = {
-  path: { gap: 18 },
-  journey: { gap: 14, card: { width: 108, most: 168, height: 48 } },
+const looks: Record<FlowType, Look> = {
+  sankey: { gap: 18 },
+  'funnel-flow': { gap: 14, card: { width: 108, most: 168, height: 48 } },
 }
 
 const BAR = 10
@@ -68,7 +70,7 @@ const COLOR = 'var(--tc-c1)'
 const OTHER = 'var(--tc-c-other)'
 
 /** People who move from node to node; links and stops are as wide as they are many. */
-export const flowKind = (type: 'path' | 'journey'): FlowKind => ({
+export const flowKind = (type: FlowType): FlowKind => ({
   type,
   height: looks[type].card ? GROWING_HEIGHT : DEFAULT_HEIGHT,
   drawCards,

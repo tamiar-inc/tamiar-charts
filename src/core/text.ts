@@ -34,7 +34,6 @@ export type ChartText = {
   ofPeople: (count: string, all: string) => string
   /** The part of a total that no listed part has. */
   rest: string
-  overlapping: string
   country: string
   notOnMap: (list: string) => string
   allZero: string
@@ -104,24 +103,24 @@ export const defaultText: ChartText = {
     area: 'Area chart',
     bar: 'Bar chart',
     slope: 'Slope chart',
-    number: 'Number',
-    lifecycle: 'Lifecycle chart',
+    kpi: 'KPI',
+    'lifecycle-bar': 'Lifecycle bar chart',
     pie: 'Pie chart',
     donut: 'Donut chart',
-    proportion: 'Proportion bar',
+    'proportion-bar': 'Proportion bar',
     map: 'World map',
     funnel: 'Funnel',
     scatter: 'Scatter chart',
-    box: 'Box plot',
+    boxplot: 'Box plot',
     histogram: 'Histogram',
     heatmap: 'Heatmap',
-    retention: 'Retention',
+    'retention-heatmap': 'Retention heatmap',
     'retention-curve': 'Retention curve',
-    path: 'Paths',
-    journey: 'Journey',
+    sankey: 'Sankey diagram',
+    'funnel-flow': 'Funnel flow',
     'metric-tree': 'Metric tree',
     tree: 'Tree',
-    graph: 'Relation graph',
+    network: 'Network',
     table: 'Table',
   },
   stages: {
@@ -146,7 +145,6 @@ export const defaultText: ChartText = {
   rest: 'Not listed',
   country: 'Country',
   notOnMap: (list) => `Not on the map: ${list}.`,
-  overlapping: 'The parts overlap, so they do not add up to the total.',
   allZero: 'All values are 0.',
   ofFirstStep: 'Of the first step',
   ofPreviousStep: 'Of the step before',

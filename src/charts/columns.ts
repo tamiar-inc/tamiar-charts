@@ -40,7 +40,7 @@ export function drawColumns(
   return {
     width,
     height,
-    marks: rows.flatMap((row, index) => barMarks(row, whole, true, (share) => boxOf(index, share))),
+    marks: rows.flatMap((row, index) => barMarks(row, whole, (share) => boxOf(index, share))),
     labels: texts.flatMap((lines, index) =>
       lines.map((label, line): DataLabelMark => ({
         x: index * slot,

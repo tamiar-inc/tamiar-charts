@@ -7,7 +7,6 @@ const flag = { type: Boolean, default: undefined }
 
 /** The props of all types. Vue has to know them for `<BarChart stacked x-label="Day" />`. */
 export const chartProps: Record<OfAnyType<ChartProps>, typeof flag | null> = {
-  additive: flag,
   bins: null,
   boxes: null,
   className: null,

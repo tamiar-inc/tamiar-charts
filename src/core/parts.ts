@@ -17,12 +17,11 @@ export type PartsModel = {
   options: PartsOptions
   /** Also what is left of the total, as the last one. */
   parts: PartData[]
-  /** What the parts are part of; null when they overlap and nobody says. */
-  whole: number | null
+  /** What the parts are part of. */
+  whole: number
   /** Whether the whole is all there will be, so that shares of it are true. */
   isKnown: boolean
   format: Formatter
-  notes: string[]
 }
 
 export function createPartsModel(
@@ -31,11 +30,11 @@ export function createPartsModel(
   text: ChartText,
   loading = false,
 ): PartsModel {
-  const { additive, total } = options
+  const { total } = options
   const listed = sum(options.parts, ({ value }) => value)
-  const whole = total ?? (additive ? listed : null)
+  const whole = total ?? listed
   // Of a sum that still grows, no share is known yet.
-  const isKnown = !!whole && (total !== null || !loading)
+  const isKnown = whole > 0 && (total !== null || !loading)
   const share = (value: number) => (isKnown ? formatShare(value, whole, locale) : null)
 
   const isOwn = ({ label, other }: Part) => !other || Object.hasOwn(options.colors, label)
@@ -50,9 +49,9 @@ export function createPartsModel(
     share: share(value),
     ...(palette.get(label) ?? gray),
   }))
-  const rest = additive && whole ? whole - listed : 0
+  const rest = whole - listed
   // Not what sums of decimals are off by.
-  if (rest > (whole ?? 0) * 1e-9) {
+  if (rest > whole * 1e-9) {
     parts.push({ label: text.rest, value: rest, share: share(rest), ...gray, color: colors.rule })
   }
   return {
@@ -61,7 +60,6 @@ export function createPartsModel(
     whole,
     isKnown,
     format: createFormatter(options.format, locale),
-    notes: additive ? [] : [text.overlapping],
   }
 }
 

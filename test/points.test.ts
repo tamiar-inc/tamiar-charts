@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { bell, random } from '../demo/story.ts'
-import { box } from '../src/charts/box-chart.ts'
+import { boxplot } from '../src/charts/boxplot-chart.ts'
 import { histogram } from '../src/charts/histogram-chart.ts'
 import { scatter } from '../src/charts/scatter-chart.ts'
 import { CUT_OUT } from '../src/core/marks.ts'
@@ -70,7 +70,7 @@ test('a dense cloud is thinned, but nothing that stands alone is missing', () =>
 const quartiles = { min: 1, q1: 2, median: 3, q3: 5, max: 9 }
 
 test('a box lies between its quartiles, and outliers are drawn and counted', () => {
-  const { model, drawing } = draw(box, {
+  const { model, drawing } = draw(boxplot, {
     boxes: [{ label: 'a', ...quartiles, mean: 4, outliers: [12, -3] }],
   })
   const value = (number: number) => {
@@ -93,21 +93,21 @@ test('a box lies between its quartiles, and outliers are drawn and counted', () 
 
 test('a missing month leaves its place between boxes', () => {
   const boxes = ['2026-01', '2026-02', '2026-04'].map((label) => ({ label, ...quartiles }))
-  const { drawing } = draw(box, { boxes })
+  const { drawing } = draw(boxplot, { boxes })
   const at = [0, 1, 2].map((index) => drawing.anchor({ index, series: 0 }).x)
   expect(at[2]! - at[1]!).toBeCloseTo(2 * (at[1]! - at[0]!))
 })
 
 test('the pointer finds the nearest of many boxes', () => {
   const boxes = Array.from({ length: 150_000 }, (_, index) => ({ label: `${index}`, ...quartiles }))
-  const { drawing } = draw(box, { boxes })
+  const { drawing } = draw(boxplot, { boxes })
   expect(drawing.find(0, 100)).toEqual({ index: 0, series: 0 })
   expect(drawing.find(600, 100)).toEqual({ index: 149_999, series: 0 })
 })
 
 test('boxes of dates are put in order', () => {
   const boxes = ['2026-03', '2026-01', '2026-02'].map((label) => ({ label, ...quartiles }))
-  const { model, drawing } = draw(box, { boxes })
+  const { model, drawing } = draw(boxplot, { boxes })
   expect([0, 1, 2].map((index) => model.select({ index, series: 0 }).label)).toEqual([
     '2026-01',
     '2026-02',
@@ -192,13 +192,13 @@ test.each<[string, object, string, RegExp]>([
   ],
   [
     'quartiles in the wrong order',
-    { type: 'box', boxes: [{ label: 'a', ...quartiles, median: 6 }] },
+    { type: 'boxplot', boxes: [{ label: 'a', ...quartiles, median: 6 }] },
     'boxes[0].q3',
     /ascend/,
   ],
   [
     'an outlier inside the whiskers',
-    { type: 'box', boxes: [{ label: 'a', ...quartiles, outliers: [12, 4] }] },
+    { type: 'boxplot', boxes: [{ label: 'a', ...quartiles, outliers: [12, 4] }] },
     'boxes[0].outliers[1]',
     /whiskers/,
   ],

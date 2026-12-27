@@ -73,24 +73,24 @@ function sameLength(
 /** What a chart still draws, with a note, but a finished spec should not have. */
 function checkExact(spec: ChartSpec, options: object): Issue[] {
   switch (spec.type) {
-    case 'number':
+    case 'kpi':
       return [...sameLength('trend', spec.trend, spec.x?.length), ...oddDates(spec.x ?? [])]
     case 'line':
     case 'area':
     case 'bar':
     case 'slope':
-    case 'lifecycle':
+    case 'lifecycle-bar':
       return checkSeries(spec, options as SeriesOptions)
     case 'pie':
     case 'donut':
-    case 'proportion':
+    case 'proportion-bar':
       return knownNames(
         spec.colors,
         spec.parts.map(({ label }) => label),
       )
     case 'scatter':
       return knownNames(spec.colors, namesOf(spec.series))
-    case 'box':
+    case 'boxplot':
       return [
         ...oddDates(
           spec.boxes.map(({ label }) => label),
@@ -98,7 +98,7 @@ function checkExact(spec: ChartSpec, options: object): Issue[] {
         ),
         ...notTooMany('incomplete', spec.incomplete, spec.boxes.length, 'boxes'),
       ]
-    case 'retention':
+    case 'retention-heatmap':
     case 'retention-curve':
       return [
         ...('colors' in spec ? knownNames(spec.colors, namesOf(spec.series)) : []),

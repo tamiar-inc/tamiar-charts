@@ -88,7 +88,7 @@ test('is mounted, updated, emptied and mounted again', () => {
 
 test('a pause stops listening and keeps everything in place', () => {
   const listening = countListeners({ window, document })
-  for (const { chart: spec } of [stories.line[0]!, stories.number[0]!, stories.tree[0]!]) {
+  for (const { chart: spec } of [stories.line[0]!, stories.kpi[0]!, stories.tree[0]!]) {
     const chart = createChart(Chart, spec)
     chart.mount(container)
     move(200)

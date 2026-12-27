@@ -1,48 +1,23 @@
-import type { GraphSpec, TreeSpec } from '../../src/schema/index.ts'
+import type { NetworkSpec, TreeSpec } from '../../src/schema/index.ts'
 import { states, type Story } from '../story.ts'
 
-const revenue: TreeSpec = {
+const sales: TreeSpec = {
   type: 'tree',
-  title: 'What makes the revenue',
-  compareLabel: 'Last month',
+  title: 'Sales by region and city',
+  format: 'currency:USD',
+  compareLabel: 'Last quarter',
   nodes: [
-    {
-      id: 'revenue',
-      label: 'Revenue',
-      value: 128_400,
-      previous: 119_800,
-      format: 'currency:USD',
-      status: 'good',
-    },
-    { id: 'orders', label: 'Orders', value: 2140, previous: 2210, status: 'warning' },
-    { id: 'aov', label: 'Order value', value: 60, previous: 54.2, format: 'currency:USD' },
-    { id: 'visitors', label: 'Visitors', value: 71_300, previous: 66_900, status: 'good' },
-    {
-      id: 'conversion',
-      label: 'Conversion',
-      value: 0.03,
-      previous: 0.033,
-      format: 'percent',
-      status: 'bad',
-      description: 'Orders by visitors, counted within 7 days.',
-    },
-    {
-      id: 'load',
-      label: 'Load time',
-      value: 2.4,
-      previous: 1.9,
-      format: 'duration',
-      status: 'bad',
-    },
-    { id: 'reviews', label: 'Product reviews', value: null },
+    { id: 'all', label: 'All regions', value: 912_000, previous: 861_000, status: 'good' },
+    { id: 'apac', label: 'APAC', value: 510_000, previous: 443_000, status: 'good' },
+    { id: 'emea', label: 'EMEA', value: 402_000, previous: 418_000, status: 'warning' },
+    { id: 'berlin', label: 'Berlin', value: 121_000, previous: 149_000, status: 'bad' },
+    { id: 'paris', label: 'Paris', value: 281_000, previous: 269_000 },
   ],
   links: [
-    { source: 'orders', target: 'revenue', kind: 'component', label: '×' },
-    { source: 'aov', target: 'revenue', kind: 'component', label: '×' },
-    { source: 'visitors', target: 'orders', kind: 'component' },
-    { source: 'conversion', target: 'orders', kind: 'component' },
-    { source: 'load', target: 'conversion', kind: 'driver', label: '−0.4' },
-    { source: 'reviews', target: 'conversion', kind: 'driver' },
+    { source: 'apac', target: 'all', kind: 'component', label: '56%' },
+    { source: 'emea', target: 'all', kind: 'component', label: '44%' },
+    { source: 'berlin', target: 'emea', kind: 'component' },
+    { source: 'paris', target: 'emea', kind: 'component' },
   ],
 }
 
@@ -68,38 +43,44 @@ const wide: TreeSpec = {
 /** The links go from parent to child, which is the wrong way around. */
 const wrong = {
   links: [
-    { source: 'revenue', target: 'orders', kind: 'component' },
-    { source: 'revenue', target: 'aov', kind: 'component' },
-    { source: 'orders', target: 'visitors', kind: 'part' },
+    { source: 'all', target: 'emea', kind: 'component' },
+    { source: 'all', target: 'apac', kind: 'component' },
+    { source: 'emea', target: 'berlin', kind: 'part' },
   ],
 }
 
 export const tree: Story[] = [
-  { name: 'metrics', chart: revenue },
-  { name: 'to the right', chart: { ...revenue, direction: 'right' } },
+  { name: 'regions and cities', chart: sales },
+  { name: 'to the right', chart: { ...sales, direction: 'right' } },
   { name: 'many children, no change', chart: wide },
   { name: 'lower than it needs', chart: { ...wide, height: 200, direction: 'right' } },
   {
     name: 'four levels',
     width: 900,
     chart: {
-      ...revenue,
-      title: 'Revenue and what drives it',
+      ...sales,
+      title: 'Sales by region, city and channel',
       nodes: [
-        ...revenue.nodes,
+        ...sales.nodes,
+        { id: 'taipei', label: 'Taipei', value: 298_000, previous: 251_000, status: 'good' },
         {
-          id: 'images',
-          label: 'Size of images',
-          value: 4_200_000,
-          previous: 3_100_000,
-          format: 'compact',
+          id: 'tokyo',
+          label: 'Tokyo',
+          value: 212_000,
+          previous: 192_000,
+          description: 'The second store opened in May.',
         },
-        { id: 'ads', label: 'Ads', value: 18_200, previous: 18_200, format: 'currency:USD' },
+        { id: 'osaka', label: 'Osaka', value: null },
+        { id: 'store', label: 'Store', value: 187_000, previous: 176_000 },
+        { id: 'online', label: 'Online', value: 111_000, previous: 75_000 },
       ],
       links: [
-        ...revenue.links,
-        { source: 'images', target: 'load', kind: 'driver', label: 'strong' },
-        { source: 'ads', target: 'visitors', kind: 'driver' },
+        ...sales.links,
+        { source: 'taipei', target: 'apac', kind: 'component' },
+        { source: 'tokyo', target: 'apac', kind: 'component' },
+        { source: 'osaka', target: 'apac', kind: 'component' },
+        { source: 'store', target: 'taipei', kind: 'component' },
+        { source: 'online', target: 'taipei', kind: 'component', label: 'new' },
       ],
     },
   },
@@ -114,11 +95,11 @@ export const tree: Story[] = [
       ],
     },
   },
-  ...states(revenue, ['nodes', 'links'], wrong),
+  ...states(sales, ['nodes', 'links'], wrong),
 ]
 
-const relations: GraphSpec = {
-  type: 'graph',
+const relations: NetworkSpec = {
+  type: 'network',
   title: 'What moves retention',
   nodes: [
     {
@@ -148,13 +129,13 @@ const relations: GraphSpec = {
   ],
 }
 
-export const graph: Story[] = [
+export const network: Story[] = [
   { name: 'relations with a circle', chart: relations, width: 900 },
   { name: 'in a column', chart: relations },
   {
     name: 'both ways',
     chart: {
-      type: 'graph',
+      type: 'network',
       title: 'Price and demand',
       nodes: [{ id: 'Price' }, { id: 'Demand' }],
       links: [
@@ -165,7 +146,12 @@ export const graph: Story[] = [
   },
   {
     name: 'not linked',
-    chart: { type: 'graph', title: 'Metrics', nodes: revenue.nodes.slice(0, 3), links: [] },
+    chart: {
+      type: 'network',
+      title: 'Metrics',
+      nodes: relations.nodes.slice(0, 3),
+      links: [],
+    },
   },
   ...states(relations, ['nodes', 'links'], {
     nodes: [{ id: 'speed', status: 'red' }, { id: 'speed' }],

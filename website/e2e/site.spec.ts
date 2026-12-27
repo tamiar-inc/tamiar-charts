@@ -72,7 +72,10 @@ test('unknown pages are 404', async ({ request }) => {
 test('client navigation shows another chart', async ({ page }) => {
   const errors = collectErrors(page)
   await page.goto('/docs/charts/line')
-  await page.getByRole('navigation', { name: 'Docs' }).getByRole('link', { name: 'Funnel' }).click()
+  await page
+    .getByRole('navigation', { name: 'Docs' })
+    .getByRole('link', { name: 'Funnel', exact: true })
+    .click()
   await expect(page.locator('h1')).toHaveText('Funnel')
   await expect(page.locator('.tc-title')).toHaveText('Checkout in the last 30 days')
   await expect(page.locator('.tc canvas')).toBeVisible()

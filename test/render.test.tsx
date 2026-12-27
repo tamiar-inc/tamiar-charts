@@ -12,7 +12,7 @@ import {
   type ChartProps,
   ChartProvider,
   LineChart,
-  NumberChart,
+  KpiChart,
   TableChart,
 } from '../src/react/index.ts'
 import { type Drawn, recordedContext } from './recorded-canvas.ts'
@@ -122,7 +122,7 @@ test('a streamed number shows its value or waits, wherever the props of the host
     for (let end = 1; end < json.length; end++) {
       const partial = trimPartialSpec(parsePartialJson(json.slice(0, end))) as { value: number }
       await render(
-        hostFirst ? <NumberChart {...host} {...partial} /> : <NumberChart {...partial} {...host} />,
+        hostFirst ? <KpiChart {...host} {...partial} /> : <KpiChart {...partial} {...host} />,
       )
       for (const text of texts('.tc-number, .tc-note')) seen.add(text)
       expect(container.querySelector('figure')!.style.minHeight).toBe('176px')
@@ -159,8 +159,8 @@ test('an option in place of an unset one is a change', async () => {
 })
 
 test('new data shows at once, also while loading', async () => {
-  await render(<NumberChart value={48_200} />)
-  await render(<NumberChart value={51} loading />)
+  await render(<KpiChart value={48_200} />)
+  await render(<KpiChart value={51} loading />)
   expect(texts('.tc-number')).toEqual(['51'])
 })
 
@@ -210,7 +210,7 @@ test('garbage shows a reason instead of throwing, also while loading', async () 
     { type: 'gauge' },
     { type: 'pie', parts: 'many' },
     { type: 'donut', total: 1, parts: [{ label: 'a', value: 2 }, null, 3] },
-    { type: 'proportion', additive: 'no', parts: [{ label: {}, value: '4' }] },
+    { type: 'proportion-bar', parts: [{ label: {}, value: '4' }] },
     {
       type: 'funnel',
       steps: [
@@ -219,23 +219,23 @@ test('garbage shows a reason instead of throwing, also while loading', async () 
       ],
     },
     { type: 'scatter', series: [{ name: 's', points: [null, { x: '1', y: {} }] }] },
-    { type: 'box', boxes: [{ label: 'a', min: 3, q1: 2, median: 1, q3: 0, max: -1 }] },
+    { type: 'boxplot', boxes: [{ label: 'a', min: 3, q1: 2, median: 1, q3: 0, max: -1 }] },
     { type: 'heatmap', x: [[]], y: {}, values: [1, 'a', [true]] },
-    { type: 'retention', x: ['a', -1], series: [{ name: 1, size: 'x', values: [{}] }] },
+    { type: 'retention-heatmap', x: ['a', -1], series: [{ name: 1, size: 'x', values: [{}] }] },
     { type: 'retention-curve', x: 1, series: [{ name: 'a', size: -4 }] },
-    { type: 'path', nodes: [null, { id: 3 }], links: [{ source: 1 }, 'a'] },
-    { type: 'journey', nodes: { a: 1 }, links: 4 },
+    { type: 'sankey', nodes: [null, { id: 3 }], links: [{ source: 1 }, 'a'] },
+    { type: 'funnel-flow', nodes: { a: 1 }, links: 4 },
     { type: 'metric-tree', nodes: [{ id: 'a', sublabel: 3 }, { id: 'a' }], links: [{ source: 1 }] },
     { type: 'tree', nodes: [{ id: 'a', format: 'usd', status: 2 }], links: [[]] },
-    { type: 'graph', nodes: [{ id: 'a', value: 'x', label: [] }], links: [{ kind: 'x' }] },
+    { type: 'network', nodes: [{ id: 'a', value: 'x', label: [] }], links: [{ kind: 'x' }] },
     { type: 'table', columns: ['a', { label: 1 }], rows: [1, [{}]] },
     { type: 'histogram', bins: { from: 1 } },
-    { type: 'lifecycle', x: ['a'], series: [{ name: 'gone', values: [1] }] },
+    { type: 'lifecycle-bar', x: ['a'], series: [{ name: 'gone', values: [1] }] },
     { type: 'line', x: 5, series: 'no' },
     { type: 'line', x: [null, {}], series: [null, 1, { values: 'x' }] },
     { type: 'bar', x: ['a'], series: [{ name: 's', values: [Number.NaN] }], references: [3] },
     { type: 'area', ...basic, height: -1, colors: [], format: {}, incomplete: 1.5 },
-    { type: 'number', value: 'many', trend: 7 },
+    { type: 'kpi', value: 'many', trend: 7 },
   ]
   for (const props of garbage) {
     await render(<Chart {...(props as ChartProps)} />)
@@ -254,10 +254,10 @@ test('a chart that throws is contained and recovers with new props', async () =>
     throw new Error('No formats here')
   })
   logged.mockImplementation(() => {})
-  await render(<NumberChart value={123} locale="fr-CA" />)
+  await render(<KpiChart value={123} locale="fr-CA" />)
   expect(texts('[role=alert]')).toEqual(['No formats here'])
   thrown.mockRestore()
-  await render(<NumberChart value={123} locale="fr-CA" />)
+  await render(<KpiChart value={123} locale="fr-CA" />)
   expect(texts('.tc-number strong')).toEqual(['123'])
   logged.mockClear()
 })
@@ -330,10 +330,10 @@ test('a truncated axis says so, bars have none', async () => {
 test('the provider sets language and words', async () => {
   await render(
     <ChartProvider locale="de-DE" text={{ empty: 'Keine Daten' }}>
-      <NumberChart value={1234.5} />
+      <KpiChart value={1234.5} />
       <LineChart x={[]} series={[]} />
-      <NumberChart value={1234.5} locale="en-US" />
-      <NumberChart value={1234.5} locale="not a locale" />
+      <KpiChart value={1234.5} locale="en-US" />
+      <KpiChart value={1234.5} locale="not a locale" />
     </ChartProvider>,
   )
   expect(texts('.tc-number strong')).toEqual(['1.234,5', '1,234.5', '1,234.5'])
@@ -344,7 +344,7 @@ test('no chart is lower with data than without, or lower with an error', async (
   const height = () => parseInt(container.querySelector('figure')!.style.minHeight)
   for (const list of Object.values(stories)) {
     const { chart } = list[0]!
-    if (chart.type === 'number' || chart.height) continue
+    if (chart.type === 'kpi' || chart.height) continue
     const json = JSON.stringify(chart)
     const { type } = chart
     await render(<Chart {...({ type } as ChartProps)} loading />)

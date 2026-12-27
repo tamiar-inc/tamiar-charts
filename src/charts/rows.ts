@@ -1,4 +1,3 @@
-import { max } from 'd3-array'
 import { distanceTo, moveMark } from '../core/geometry.ts'
 import type { DataLabelMark, Rect } from '../core/layout.ts'
 import { colors, type Mark } from '../core/marks.ts'
@@ -30,40 +29,35 @@ export const rowsHeight = (count: number): number => count * ROW + 64
 /** A bar on its track, given the box for a share of the whole. */
 export function barMarks(
   { label, value, color, until = 0 }: Row,
-  longest: number,
-  hasTrack: boolean,
+  whole: number,
   boxOf: (share: number) => Rect,
 ): Mark[] {
   const part = (share: number) => ({ kind: 'box' as const, ...boxOf(share), radii: [2, 2, 2, 2] })
   return [
-    ...(hasTrack ? [{ ...part(1), fill: colors.rule, opacity: 0.6 }] : []),
-    ...(until > 0 ? [{ ...part(until / longest), fill: color, opacity: 0.3, series: label }] : []),
-    { ...part(shareOf(value, longest)), fill: color, series: label },
+    { ...part(1), fill: colors.rule, opacity: 0.6 },
+    ...(until > 0 ? [{ ...part(until / whole), fill: color, opacity: 0.3, series: label }] : []),
+    { ...part(shareOf(value, whole)), fill: color, series: label },
   ]
 }
 
-export const shareOf = (value: number, longest: number): number =>
-  longest > 0 ? value / longest : 0
+export const shareOf = (value: number, whole: number): number => (whole > 0 ? value / whole : 0)
 
 /** A bar per row, each on a track as long as the whole. */
 export function drawRows(
   rows: Row[],
-  whole: number | null,
+  whole: number,
   { width, height }: { width: number; height: number },
   measure: Measure,
 ): Drawing {
   const row = Math.min(MAX_ROW, Math.max(MIN_ROW, height / rows.length))
   const bar = Math.min(MAX_BAR, row - TEXT - 6)
-  const longest = whole ?? max(rows, ({ value }) => value) ?? 0
   const boxOf = (index: number, share: number): Rect => ({
     x: 0,
     y: index * row + TEXT,
     width: share * width,
     height: bar,
   })
-  const marks = rows.flatMap((own, index) =>
-    barMarks(own, longest, whole !== null, (share) => boxOf(index, share)),
-  )
+  const marks = rows.flatMap((own, index) => barMarks(own, whole, (share) => boxOf(index, share)))
   const labels = rows.flatMap((own, index): DataLabelMark[] => {
     const { label } = own
     const text = own.text.join(SEPARATOR)
@@ -86,7 +80,7 @@ export function drawRows(
     },
     move: (active, key) => moveMark([rows.length], active, key, true),
     anchor: ({ index }) => {
-      const { width, y, height } = boxOf(index, shareOf(rows[index]!.value, longest))
+      const { width, y, height } = boxOf(index, shareOf(rows[index]!.value, whole))
       return { x: width, y: y + height / 2 }
     },
     highlight: ({ index }) => [

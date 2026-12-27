@@ -8,7 +8,7 @@ import { leaves, read, readCharts } from './read-charts.ts'
 
 /** A chart with one value, and what else the program has. */
 const programOf = (value: string, rest = '') =>
-  `root = Stack([a])\na = NumberChart("A", "number", ${value})${rest}`
+  `root = Stack([a])\na = KpiChart("A", "number", ${value})${rest}`
 const problemOf = (source: string, isStreaming = false) => {
   const { problem } = readCharts(source, isStreaming)[0]!
   return problem && `${problem.message}. ${problem.fix}`
@@ -89,7 +89,7 @@ test('an item ends at its comma or bracket, a statement where the next one start
   for (const end of ['\nw =', '\nw', '\n$w = 1', '\n\nThese are']) {
     expect(value(end), end).toMatchObject({ isComplete: true, spec: { value: 12 } })
   }
-  const inBlock = '```openui\na = NumberChart("A", "number", v)\nv = 12\n'
+  const inBlock = '```openui\na = KpiChart("A", "number", v)\nv = 12\n'
   expect(readCharts(`${inBlock}\`\``, true)[0]!.isComplete).toBe(false)
   expect(readCharts(`${inBlock}\`\`\``, true)[0]!.isComplete).toBe(true)
 })
@@ -111,7 +111,7 @@ test('waits for what changes how the data looks', () => {
 })
 
 test('a chart is complete before the rest of the program is', () => {
-  const source = 'root = Stack([a, b])\na = NumberChart("A", "number", v)\nv = 12\nb = LineChart("B'
+  const source = 'root = Stack([a, b])\na = KpiChart("A", "number", v)\nv = 12\nb = LineChart("B'
   expect(readCharts(source, true)).toMatchObject([
     { isComplete: true, mustWait: false, statement: 'a' },
     { isComplete: false, mustWait: true, statement: 'b', spec: { title: 'B' } },
@@ -167,10 +167,10 @@ test('unclear notations are errors that say how to write them', () => {
     ['5, {previous: 1,200}', '1,200 is not a finished value'],
     ['5, {previous: 1, previous: 2}', 'options.previous is given twice'],
     ['5, {previous}', 'previous is not a finished value'],
-    ['5, {}, 6', 'NumberChart(…) has 5 arguments instead of 4 at most'],
+    ['5, {}, 6', 'KpiChart(…) has 5 arguments instead of 4 at most'],
     ['5, {trend: [1,, 2]}', 'options.trend has a comma without a value'],
     ['5, {trend: [1, 2)}', 'mixes its brackets'],
-    ['5), {previous: 4}', ', {previous: 4}) stands after NumberChart(…)'],
+    ['5), {previous: 4}', ', {previous: 4}) stands after KpiChart(…)'],
   ] as const) {
     expect(problemOf(programOf(value)), value).toContain(message)
   }
@@ -181,7 +181,7 @@ test('unclear notations are errors that say how to write them', () => {
 })
 
 test('commas without a space separate values, unless others have one', () => {
-  const trend = (list: string) => `a = NumberChart("A", "number", 5, {trend: [${list}]})`
+  const trend = (list: string) => `a = KpiChart("A", "number", 5, {trend: [${list}]})`
   expect(specOf(trend('1,200,1,300')).trend).toEqual([1, 200, 1, 300])
   expect(specOf(trend('1,200,3, 4')).trend).toEqual([1, 200, 3, 4])
   expect(problemOf(trend('1,200, 1,300'))).toContain('1,200 is not a finished value')
@@ -218,7 +218,7 @@ test('texts have the escapes of JSON, in both quotes', () => {
 })
 
 test('null is a value, also by a name', () => {
-  const source = 'a = NumberChart(null, null, 5, {trend: [x, y, 3]})\nx = y\ny = null'
+  const source = 'a = KpiChart(null, null, 5, {trend: [x, y, 3]})\nx = y\ny = null'
   expect(specOf(source)).toMatchObject({ title: null, trend: [null, null, 3] })
 })
 
@@ -237,7 +237,7 @@ test('OpenUI gets the program as it is, with a key in place of what a chart draw
     'root = Stack([$x?PieChart("tamiar-chart-0", null, null):!PieChart("tamiar-chart-1", null, null)',
   )
   expect(read(others).text).toBe(others)
-  const choice = 'root = $tab == "a" ?\nPieChart("A", "number", []) :\nNumberChart("B", "number", 5'
+  const choice = 'root = $tab == "a" ?\nPieChart("A", "number", []) :\nKpiChart("B", "number", 5'
   expect(readCharts(choice, true).map(({ isComplete }) => isComplete)).toEqual([true, false])
   expect(read('Nothing to draw.', true).text).toBe('Nothing to draw.')
 })

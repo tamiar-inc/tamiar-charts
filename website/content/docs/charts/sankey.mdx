@@ -1,12 +1,14 @@
 ---
-title: Path
+title: Sankey
 ---
+
+How much flows from node to node, e.g. people from page to page.
 
 A page that comes again later is a node of its own, so ids can carry the step, e.g. `1:/pricing` and `3:/pricing`.
 
 ```json chart
 {
-  "type": "path",
+  "type": "sankey",
   "title": "From the home page",
   "nodes": [
     { "id": "1:/", "label": "Home" },
@@ -29,4 +31,4 @@ A page that comes again later is a node of its own, so ids can carry the step, e
 
 ## Props
 
-<Props type="path" />
+<Props type="sankey" />

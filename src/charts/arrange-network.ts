@@ -30,7 +30,7 @@ const INSET = ARROW + TURN / 2
 const BESIDE = ARROW + 3
 
 /** The least height that the cards need. */
-export const graphHeight = ({ layers, edges }: Metrics): number =>
+export const networkHeight = ({ layers, edges }: Metrics): number =>
   layerLength({
     layers,
     edges,
@@ -40,7 +40,7 @@ export const graphHeight = ({ layers, edges }: Metrics): number =>
   })
 
 /** Any graph, from cause to effect. */
-export const arrangeGraph: Arrange = (metrics, size, measure) => {
+export const arrangeNetwork: Arrange = (metrics, size, measure) => {
   const { options, layers, edges } = metrics
   const { nodes, links } = options
   const count = countLayers(layers)
@@ -54,7 +54,7 @@ export const arrangeGraph: Arrange = (metrics, size, measure) => {
       ? Math.min(MOST_BETWEEN, Math.max(least, (size.width - count * wide) / (count - 1)))
       : 0
   const width = Math.max(size.width, ceilPixels(count * wide + (count - 1) * between))
-  const height = Math.max(size.height, graphHeight(metrics))
+  const height = Math.max(size.height, networkHeight(metrics))
   const { centers, ways } = placeLayers({
     layers,
     edges,

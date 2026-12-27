@@ -1,4 +1,4 @@
-import type { HeatmapSpec, RetentionSpec } from '../../src/schema/index.ts'
+import type { HeatmapSpec, RetentionHeatmapSpec } from '../../src/schema/index.ts'
 import { DAY, days, months, random, START, states, type Story, wave } from '../story.ts'
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -97,7 +97,7 @@ export const heatmap: Story[] = [
 const weeks = days(56, START + 4 * DAY).filter((_, index) => index % 7 === 0)
 
 /** The later a cohort started, the fewer of its weeks have begun, and the last is not over. */
-const cohorts: RetentionSpec['series'] = weeks.map((name, index) => {
+const cohorts: RetentionHeatmapSpec['series'] = weeks.map((name, index) => {
   const size = 1200 + ((index * 217) % 500)
   const values = Array.from({ length: 8 - index }, (_, week) =>
     week === 0 ? size : Math.round((size * (0.46 + index * 0.01)) / week ** 0.6),
@@ -106,15 +106,15 @@ const cohorts: RetentionSpec['series'] = weeks.map((name, index) => {
   return { name, size, values: values.slice(0, 8), ...(index > 0 && { incomplete: 1 }) }
 })
 
-const weekly: RetentionSpec = {
-  type: 'retention',
+const weekly: RetentionHeatmapSpec = {
+  type: 'retention-heatmap',
   title: 'People who come back',
   interval: 'week',
   x: [0, 1, 2, 3, 4, 5, 6, 7],
   series: cohorts,
 }
 
-const low: Pick<RetentionSpec, 'x' | 'series'> = {
+const low: Pick<RetentionHeatmapSpec, 'x' | 'series'> = {
   x: [0, 1, 3, 7, 14, 30],
   series: [
     { name: 'Search', size: 48_200, values: [48_200, 2410, 1320, 980, 610, 402] },
@@ -125,13 +125,16 @@ const low: Pick<RetentionSpec, 'x' | 'series'> = {
 
 const invalid = { x: [0, 2, 1], series: [{ name: '2026-01', size: 10, values: [10, 45] }] }
 
-export const retention: Story[] = [
+export const retentionHeatmap: Story[] = [
   { name: 'weeks', chart: weekly },
-  { name: 'low, chosen days', chart: { type: 'retention', title: 'Retention by channel', ...low } },
+  {
+    name: 'low, chosen days',
+    chart: { type: 'retention-heatmap', title: 'Retention by channel', ...low },
+  },
   {
     name: 'thirty cohorts of days',
     chart: {
-      type: 'retention',
+      type: 'retention-heatmap',
       title: 'Daily cohorts',
       x: Array.from({ length: 15 }, (_, day) => day),
       series: days(30).map((name, index) => ({

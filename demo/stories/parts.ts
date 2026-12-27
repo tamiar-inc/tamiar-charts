@@ -30,30 +30,6 @@ const cases: [name: string, parts: Parts, width?: number][] = [
     },
   ],
   [
-    'overlapping',
-    {
-      title: 'Features used by active people',
-      total: 5200,
-      additive: false,
-      parts: [
-        { label: 'Reports', value: 4100 },
-        { label: 'Alerts', value: 2650 },
-        { label: 'Export', value: 940 },
-      ],
-    },
-  ],
-  [
-    'overlapping, no total',
-    {
-      title: 'Devices',
-      additive: false,
-      parts: [
-        { label: 'Desktop', value: 3100 },
-        { label: 'Mobile', value: 2800 },
-      ],
-    },
-  ],
-  [
     'many small parts',
     {
       title: 'Sessions by browser',
@@ -97,10 +73,9 @@ const cases: [name: string, parts: Parts, width?: number][] = [
   ],
 ]
 
-const partStories = (type: 'pie' | 'donut' | 'proportion'): Story[] => [
+const partStories = (type: 'pie' | 'donut' | 'proportion-bar'): Story[] => [
   ...cases.map(([name, parts]): Story => ({ name, chart: { type, ...parts } })),
-  { name: 'narrow, long labels', chart: { type, ...cases[6]![1] }, width: 280 },
-  { name: 'narrow, overlapping', chart: { type, ...cases[2]![1] }, width: 280 },
+  { name: 'narrow, long labels', chart: { type, ...cases[4]![1] }, width: 280 },
   ...states({ type, ...channels }, ['parts'], {
     parts: [
       { label: 'Gains', value: 20 },
@@ -111,7 +86,7 @@ const partStories = (type: 'pie' | 'donut' | 'proportion'): Story[] => [
 
 export const pie = partStories('pie')
 export const donut = partStories('donut')
-export const proportion = partStories('proportion')
+export const proportionBar = partStories('proportion-bar')
 
 const checkout: FunnelSpec = {
   type: 'funnel',

@@ -235,14 +235,14 @@ test.each<[string, object, string, RegExp, RegExp]>([
     { links: product.links.slice(1, 3) },
     'links',
     /^"revenue" and "orders" have no target$/,
-    /but the top one to what it is a part of .* With several on top, use a graph/,
+    /but the top one to what it is a part of .* With several on top, use a network/,
   ],
   [
     'a circle of drivers',
     { links: [...product.links, driver('orders', 'speed')] },
     'links',
     /"orders" → "speed"|"speed" → "orders"/,
-    /use a graph for metrics that act on each other/,
+    /use a network for metrics that act on each other/,
   ],
   [
     'a status',

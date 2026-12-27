@@ -1,7 +1,7 @@
 import type { ChartType } from '../schema/specs.ts'
 import { type FrameOptions, type Props, type Read, readNumber, readSeries } from './read.ts'
 import { readBins, readBoxes } from './read-distribution.ts'
-import { readFlow, readMetricTree, readRelations, readTree } from './read-graph.ts'
+import { readFlow, readMetricTree, readNetwork, readTree } from './read-graph.ts'
 import { readMatrix } from './read-matrix.ts'
 import { readTable } from './read-table.ts'
 import { readRetention } from './read-retention.ts'
@@ -18,23 +18,23 @@ export const readers: Record<
   area: (...given) => readSeries('area', ...given),
   bar: (...given) => readSeries('bar', ...given),
   slope: (...given) => readSeries('slope', ...given),
-  number: readNumber,
-  lifecycle: readLifecycle,
+  kpi: readNumber,
+  'lifecycle-bar': readLifecycle,
   pie: readParts,
   donut: readParts,
-  proportion: readParts,
+  'proportion-bar': readParts,
   funnel: readFunnel,
   map: readRegions,
   scatter: readPoints,
-  box: readBoxes,
+  boxplot: readBoxes,
   histogram: readBins,
   heatmap: readMatrix,
-  retention: readRetention,
+  'retention-heatmap': readRetention,
   'retention-curve': readRetention,
-  path: readFlow,
-  journey: readFlow,
+  sankey: readFlow,
+  'funnel-flow': readFlow,
   tree: readTree,
   'metric-tree': readMetricTree,
-  graph: readRelations,
+  network: readNetwork,
   table: readTable,
 }
