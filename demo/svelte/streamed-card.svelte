@@ -32,7 +32,7 @@
 </script>
 
 <section data-story={name} class="streamed">
-  <h2>{name}</h2>
+  <h3>{name}</h3>
   <div class="card"><Chart {...spec} loading={isStreaming} /></div>
   <pre><mark>{written}</mark>{text.slice(end)}</pre>
 </section>

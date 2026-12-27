@@ -1,17 +1,18 @@
-import { Fragment, StrictMode } from 'react'
+import { StrictMode, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Chart, ChartProvider } from '../src/react/index.ts'
 import '../src/styles.css'
 import './demo.css'
 import './devtools.ts'
-import { config, isPlaying, otherLinks, shown, typeLinks } from './page.ts'
+import { currentPage, onPageChange } from './page.ts'
+import './shell.ts'
 import type { Story } from './stories.ts'
 import { type FormatName, formats, StreamedCard } from './streamed-card.tsx'
 
 function Card({ story }: { story: Story }) {
   return (
     <section data-story={story.name} style={{ width: story.width }}>
-      <h2>{story.name}</h2>
+      <h3>{story.name}</h3>
       <div className="card">
         <Chart {...story.chart} />
       </div>
@@ -19,7 +20,7 @@ function Card({ story }: { story: Story }) {
   )
 }
 
-function Cards({ story }: { story: Story }) {
+function Cards({ story, isPlaying }: { story: Story; isPlaying: boolean }) {
   const { name, chart, streamed } = story
   if (streamed === undefined) return <Card story={story} />
   return (Object.keys(formats) as FormatName[]).map((format) => (
@@ -34,40 +35,28 @@ function Cards({ story }: { story: Story }) {
   ))
 }
 
-function Links({ links }: { links: typeof typeLinks }) {
-  return links.map(({ text, href, isChosen }) => (
-    <a key={text} href={href} aria-current={isChosen ? 'true' : undefined}>
-      {text}
-    </a>
-  ))
-}
-
 function Gallery() {
+  const { view, groups, config, isPlaying } = useSyncExternalStore(onPageChange, currentPage)
   return (
-    <>
-      <nav>
-        <Links links={typeLinks} />
-      </nav>
-      <nav>
-        {otherLinks.map(({ label, links }) => (
-          <Fragment key={links[0]!.text}>
-            {label} <Links links={links} />
-          </Fragment>
-        ))}
-      </nav>
-      <main>
-        {shown.map((story) => (
-          <Cards key={story.name} story={story} />
+    <ChartProvider {...config}>
+      <main key={view}>
+        {groups.map(({ title, stories }) => (
+          <div key={title} id={title}>
+            <h2>{title}</h2>
+            <div className="stories">
+              {stories.map((story) => (
+                <Cards key={story.name} story={story} isPlaying={isPlaying} />
+              ))}
+            </div>
+          </div>
         ))}
       </main>
-    </>
+    </ChartProvider>
   )
 }
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ChartProvider {...config}>
-      <Gallery />
-    </ChartProvider>
+    <Gallery />
   </StrictMode>,
 )

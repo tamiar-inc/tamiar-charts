@@ -134,6 +134,27 @@ for (const [format, { write }] of Object.entries(formats)) {
   })
 }
 
+test('settings change the charts in place, and another type starts at the top', async ({
+  page,
+}) => {
+  await page.goto('?type=line')
+  const chart = await page.locator('main .tc').first().elementHandle()
+  const settings = page.getByRole('group', { name: 'Page' })
+  await page.evaluate(() => scrollTo(0, 500))
+  await settings.getByRole('link', { name: 'Dark' }).click()
+  await expect(settings.getByRole('link', { name: 'Dark' })).toHaveAttribute('aria-current', 'true')
+  await expect(page).toHaveURL(/scheme=dark/)
+  expect(await chart!.evaluate((node) => node.isConnected)).toBe(true)
+  expect(await page.evaluate(() => scrollY)).toBe(500)
+
+  await page.getByRole('link', { name: 'Donut' }).click()
+  await expect(page.getByRole('heading', { name: 'Donut' })).toBeVisible()
+  await expect(story(page, 'parts').locator('canvas')).toBeVisible()
+  expect(await page.evaluate(() => scrollY)).toBe(0)
+  await page.goBack()
+  await expect(story(page, 'two series').locator('canvas')).toBeVisible()
+})
+
 test.describe('touch', () => {
   test.use({ hasTouch: true })
 

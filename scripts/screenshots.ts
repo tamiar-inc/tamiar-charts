@@ -9,7 +9,7 @@ for (const type of Object.keys(stories)) {
   for (const scheme of ['light', 'dark']) {
     await page.goto(`http://localhost:5199/?type=${type}&scheme=${scheme}`)
     await page.locator('.tc-surface, .tc-table').first().waitFor()
-    await page.locator('#root').screenshot({ path: `screenshots/${type}-${scheme}.png` })
+    await page.locator('main').screenshot({ path: `screenshots/${type}-${scheme}.png` })
   }
 }
 await browser.close()

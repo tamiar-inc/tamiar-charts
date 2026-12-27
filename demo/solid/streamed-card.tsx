@@ -1,5 +1,5 @@
 /** @jsxImportSource @solidjs/web */
-import { createMemo, createSignal, onSettled } from 'solid-js'
+import { createEffect, createMemo, createSignal } from 'solid-js'
 import { type ChartProps, trimPartialSpec } from '../../src/index.ts'
 import { Chart } from '../../src/solid/index.ts'
 import { parsePartialJson } from '../partial-json.ts'
@@ -14,11 +14,14 @@ type StreamedCardProps = {
 
 export function StreamedCard(props: StreamedCardProps) {
   const [share, setShare] = createSignal(() => props.streamed)
-  onSettled(() => {
-    if (!props.playing) return
-    const timer = setInterval(() => setShare((now) => (now >= 1 ? 0 : now + 0.01)), 60)
-    return () => clearInterval(timer)
-  })
+  createEffect(
+    () => props.playing,
+    (playing) => {
+      if (!playing) return
+      const timer = setInterval(() => setShare((now) => (now >= 1 ? 0 : now + 0.01)), 60)
+      return () => clearInterval(timer)
+    },
+  )
   const text = createMemo(() => JSON.stringify(props.chart))
   const end = () => Math.floor(text().length * Math.min(share(), 1))
   const isStreaming = () => end() < text().length
@@ -28,7 +31,7 @@ export function StreamedCard(props: StreamedCardProps) {
   })
   return (
     <section data-story={props.name} class="streamed">
-      <h2>{props.name}</h2>
+      <h3>{props.name}</h3>
       <div class="card">
         <Chart {...spec()} loading={isStreaming()} />
       </div>

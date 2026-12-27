@@ -1,32 +1,38 @@
 <script setup lang="ts">
+import { onUnmounted, shallowRef } from 'vue'
 import { Chart, ChartProvider } from '../../src/vue/index.ts'
-import { config, isPlaying, otherLinks, shown, typeLinks } from '../page.ts'
-import GalleryLinks from './gallery-links.vue'
+import { currentPage, onPageChange } from '../page.ts'
 import StreamedCard from './streamed-card.vue'
+
+const page = shallowRef(currentPage())
+onUnmounted(onPageChange(() => (page.value = currentPage())))
 </script>
 
 <template>
-  <ChartProvider v-bind="config">
-    <nav><GalleryLinks :links="typeLinks" /></nav>
-    <nav>
-      <template v-for="{ label, links } in otherLinks" :key="links[0]!.text">
-        {{ label }} <GalleryLinks :links="links" />
-      </template>
-    </nav>
-    <main>
-      <template v-for="{ name, chart, width, streamed } in shown" :key="name">
-        <StreamedCard
-          v-if="streamed !== undefined"
-          :name="`${name} (JSON)`"
-          :chart="chart"
-          :streamed="streamed"
-          :playing="isPlaying"
-        />
-        <section v-else :data-story="name" :style="{ width: width && `${width}px` }">
-          <h2>{{ name }}</h2>
-          <div class="card"><Chart v-bind="chart" /></div>
-        </section>
-      </template>
+  <ChartProvider v-bind="page.config">
+    <main :key="page.view">
+      <div v-for="{ title, stories } in page.groups" :id="title" :key="title">
+        <h2>{{ title }}</h2>
+        <div class="stories">
+          <template v-for="story in stories" :key="story.name">
+            <StreamedCard
+              v-if="story.streamed !== undefined"
+              :name="`${story.name} (JSON)`"
+              :chart="story.chart"
+              :streamed="story.streamed"
+              :playing="page.isPlaying"
+            />
+            <section
+              v-else
+              :data-story="story.name"
+              :style="{ width: story.width && `${story.width}px` }"
+            >
+              <h3>{{ story.name }}</h3>
+              <div class="card"><Chart v-bind="story.chart" /></div>
+            </section>
+          </template>
+        </div>
+      </div>
     </main>
   </ChartProvider>
 </template>

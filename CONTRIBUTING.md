@@ -4,7 +4,7 @@
 
 A chart type is a `Kind` ([`plotted-chart.ts`](src/charts/plotted-chart.ts)): it reads the props into a model, and lays the model out at a size, e.g. [`funnel-chart.ts`](src/charts/funnel-chart.ts). States, legend, tooltip, table and keyboard are the same for all. The layout has marks: lines, areas, boxes and paths in pixels, as plain data ([`marks.ts`](src/core/marks.ts)). [`paint.ts`](src/core/paint.ts) is the only code that draws them on a `<canvas>`. Texts, tooltip and highlights are elements over it ([`plot.ts`](src/view/plot.ts)), and pointer, touch and keyboard find values in the data ([`geometry.ts`](src/core/geometry.ts)).
 
-The core knows no framework, which the linter and the build check. A view describes its elements as plain data ([`element.ts`](src/view/element.ts)), which become HTML on a server or change the page ([`patch.ts`](src/view/patch.ts)). State is in the closure that creates the view, and `host.refresh()` draws again. [`create-chart.ts`](src/create-chart.ts) runs one chart, and the wrapper of a framework ([React](src/react/component.tsx), [Vue](src/vue/component.ts), [Svelte](src/svelte/chart-view.svelte), [Solid](src/solid/component.ts)) only gives it props and a place for `actions`, and pauses it where the framework hides it. What more than one wrapper needs belongs in the core. All of them pass one contract, [`frameworks.test.ts`](test/frameworks.test.ts): another framework needs a file in [`test/frameworks`](test/frameworks), and a gallery in [`demo`](demo) that is compared with that of React pixel by pixel.
+The core knows no framework, which the linter and the build check. A view describes its elements as plain data ([`element.ts`](src/view/element.ts)), which become HTML on a server or change the page ([`patch.ts`](src/view/patch.ts)). State is in the closure that creates the view, and `host.refresh()` draws again. [`create-chart.ts`](src/create-chart.ts) runs one chart, and the wrapper of a framework ([React](src/react/component.tsx), [Vue](src/vue/component.ts), [Svelte](src/svelte/chart-view.svelte), [Solid](src/solid/component.ts)) only gives it props and a place for `actions`, and pauses it where the framework hides it. What more than one wrapper needs belongs in the core. All of them pass one contract, [`frameworks.test.ts`](test/frameworks.test.ts): another framework needs a file in [`test/frameworks`](test/frameworks), and a gallery in [`demo`](demo) that is compared with that of React pixel by pixel. A gallery only draws the charts of [`page.ts`](demo/page.ts); menu and settings are the same for all ([`shell.ts`](demo/shell.ts)).
 
 The Vue wrapper lists all props ([`props.ts`](src/vue/props.ts)), because Vue has to know which are booleans, and copies what is reactive ([`snapshot.ts`](src/vue/snapshot.ts)), because the core takes the same array for the same data.
 
@@ -22,7 +22,7 @@ Requires [Bun](https://bun.sh).
 
 ```sh
 bun install
-bun run dev          # gallery on localhost:5199, /vue/, /svelte/ and /solid/ for the other frameworks, ?play to stream JSON and OpenUI Lang next to their charts, ?large for 50,000 points, ?scheme, ?theme and ?mode for colors, /openui/ for OpenUI Lang; all with TanStack Devtools
+bun run dev          # gallery on localhost:5199, with a menu for types, frameworks, colors, locale and streaming, and TanStack Devtools
 bun run check        # tsc, svelte-check, and vue-tsc with TypeScript 6, as it cannot run 7 yet
 bun run lint         # oxlint
 bun run fmt          # oxfmt

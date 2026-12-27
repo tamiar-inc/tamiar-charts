@@ -55,7 +55,7 @@ export function StreamedCard({ name, chart, streamed, format, playing }: Streame
   const written = text.slice(0, end)
   return (
     <section data-story={name} className="streamed">
-      <h2>{name}</h2>
+      <h3>{name}</h3>
       <div className="card">{draw(written, end < text.length)}</div>
       <pre>
         <mark>{written}</mark>

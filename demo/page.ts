@@ -1,70 +1,104 @@
-import type { ChartProps, ChartType } from '../src/index.ts'
-import type { ThemeMode, Theme } from '../src/index.ts'
+import type { ChartProps, ChartType, Theme, ThemeMode } from '../src/index.ts'
 import * as themes from '../src/themes/index.ts'
 import { large, stories, type Story } from './stories.ts'
 
-/** What the gallery of every framework shows, by the query of its address. */
-const query = new URLSearchParams(location.search)
-const type = (query.get('type') ?? 'line') as ChartType
-/** Of the page; the charts follow it unless they have a mode. */
-const scheme = query.get('scheme') ?? 'light'
-const presets: Record<string, Theme> = { ...themes }
-const theme = query.get('theme') ?? 'classic'
-const mode = query.get('mode') ?? 'page'
-document.documentElement.style.colorScheme = scheme
+type Group = { title: string; stories: Story[] }
 
-export const config = {
-  locale: query.get('locale') ?? 'en-US',
-  theme: presets[theme],
-  mode: mode === 'page' ? undefined : (mode as ThemeMode),
+const states = new Set(['empty', 'loading', 'error', 'invalid'])
+
+/** Everyday charts first, what tests a chart after them. */
+const groupTitles = ['Examples', 'Narrow', 'States', 'Streaming']
+
+function titleOf({ name, width = Infinity, streamed }: Story): string {
+  if (streamed !== undefined) return 'Streaming'
+  if (states.has(name)) return 'States'
+  return width < 400 ? 'Narrow' : 'Examples'
 }
 
-export const isPlaying = query.has('play')
+const inGroups = (shown: Story[]): Group[] =>
+  groupTitles
+    .map((title) => ({ title, stories: shown.filter((story) => titleOf(story) === title) }))
+    .filter((group) => group.stories.length > 0)
 
-/** One chart of its own, for tests: ?spec={"type":"line",...} */
-const spec = query.get('spec')
-export const shown: Story[] = spec
-  ? [{ name: 'spec', chart: JSON.parse(spec) as ChartProps }]
-  : query.has('large')
-    ? large
-    : stories[type]
+/** Made once, so that frameworks keep the charts while a setting changes. */
+const groupsOf = {
+  ...(Object.fromEntries(
+    Object.entries(stories).map(([type, shown]) => [type, inGroups(shown)]),
+  ) as Record<ChartType, Group[]>),
+  large: inGroups(large),
+}
 
-const link = (changes: Record<string, string>) => {
-  const next = new URLSearchParams(query)
-  for (const [key, value] of Object.entries(changes)) next.set(key, value)
+export const presets: Record<string, Theme> = { ...themes }
+
+/** What the gallery of every framework shows, by the query of its address. */
+function readPage() {
+  const query = new URLSearchParams(location.search)
+  const settings = {
+    /** Of the page; the charts follow it unless they have a mode. */
+    scheme: query.get('scheme') ?? 'light',
+    theme: query.get('theme') ?? 'classic',
+    mode: query.get('mode') ?? 'page',
+    locale: query.get('locale') ?? 'en-US',
+  }
+  const { theme, mode, locale } = settings
+  const view: keyof typeof groupsOf = query.has('large')
+    ? 'large'
+    : ((query.get('type') ?? 'line') as ChartType)
+  /** One chart of its own without a menu, for tests: ?spec={"type":"line",...} */
+  const spec = query.get('spec')
+  return {
+    view,
+    isAlone: spec !== null,
+    settings,
+    groups: spec
+      ? inGroups([{ name: 'spec', chart: JSON.parse(spec) as ChartProps, width: 560 }])
+      : groupsOf[view],
+    isPlaying: query.has('play'),
+    config: {
+      locale,
+      theme: presets[theme],
+      mode: mode === 'page' ? undefined : (mode as ThemeMode),
+    },
+  }
+}
+
+let page = readPage()
+const listeners = new Set<() => void>()
+
+export const currentPage = () => page
+
+export function onPageChange(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+/** The address of this page with other settings; null takes one away. */
+export function link(changes: Record<string, string | null>): string {
+  const next = new URLSearchParams(location.search)
+  for (const [key, value] of Object.entries(changes)) {
+    if (value === null) next.delete(key)
+    else next.set(key, value)
+  }
   return `?${next}`
 }
 
-type Link = { text: string; href: string; isChosen?: boolean }
+function update(): void {
+  page = readPage()
+  for (const listener of listeners) listener()
+}
 
-const choices = (name: string, values: string[], chosen: string): Link[] =>
-  values.map((value) => ({
-    text: value,
-    href: link({ [name]: value }),
-    isChosen: value === chosen,
-  }))
-
-export const typeLinks = choices('type', Object.keys(stories), type)
-
-const galleries = { React: '/', Vue: '/vue/', Svelte: '/svelte/', Solid: '/solid/' }
-
-/** Each with what it is about. */
-export const otherLinks: { label?: string; links: Link[] }[] = [
-  {
-    links: Object.entries(galleries).map(([text, path]) => ({
-      text,
-      href: path + location.search,
-      isChosen: path === location.pathname,
-    })),
-  },
-  { label: 'Page', links: choices('scheme', ['light', 'dark'], scheme) },
-  { label: 'Theme', links: choices('theme', Object.keys(presets), theme) },
-  { label: 'Mode', links: choices('mode', ['page', 'light', 'dark', 'system'], mode) },
-  {
-    links: [
-      { text: 'play streaming', href: link({ play: '1' }) },
-      { text: 'large', href: '?large' },
-      { text: 'OpenUI answers', href: '/openui/' },
-    ],
-  },
-]
+/** Settings change without loading the page again, so it stays where it was scrolled to. */
+document.addEventListener('click', (event) => {
+  if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  const anchor = (event.target as Element).closest('a')
+  if (!anchor?.getAttribute('href')?.startsWith('?')) return
+  event.preventDefault()
+  const { view } = page
+  history.pushState(null, '', anchor.href)
+  update()
+  if (anchor.hash) document.querySelector(anchor.hash)?.scrollIntoView()
+  else if (page.view !== view) scrollTo(0, 0)
+})
+window.addEventListener('popstate', update)

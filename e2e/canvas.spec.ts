@@ -246,7 +246,9 @@ test('printing paints every chart, in more detail', async ({ page }) => {
       document.body.dataset.printed = `${data.some((value) => value > 0)} ${canvas.width / canvas.clientWidth}`
     }),
   )
-  await page.pdf()
+  // As wide as the gallery, so that its charts have the same width on paper.
+  const { width } = (await page.locator('main').boundingBox())!
+  await page.pdf({ width: `${width}px` })
   await expect(page.locator('body')).toHaveAttribute('data-printed', 'true 4')
   const ratio = () => last.evaluate((node: HTMLCanvasElement) => node.width / node.clientWidth)
   await expect.poll(ratio).toBe(1)
