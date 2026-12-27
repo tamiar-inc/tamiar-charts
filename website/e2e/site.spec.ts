@@ -12,9 +12,25 @@ function collectErrors(page: Page): string[] {
   return errors
 }
 
-test('every page and its charts render without errors', async ({ page }) => {
+/** Hydration that fails renders the page anew, and tells nobody. */
+const countReplacedPages = (page: Page) =>
+  page.addInitScript(() => {
+    const pages = new Set<Element>()
+    const watch = () => {
+      for (const node of document.querySelectorAll('main')) pages.add(node)
+      document.documentElement.dataset.replaced = String(
+        [...pages].filter((node) => !node.isConnected).length,
+      )
+    }
+    new MutationObserver(watch).observe(document, { childList: true, subtree: true })
+  })
+
+test('every page and its charts render without errors, and hydration keeps them', async ({
+  page,
+}) => {
   test.setTimeout(120_000)
   const errors = collectErrors(page)
+  await countReplacedPages(page)
   for (const path of ['/', ...slugs.map(docsUrl)]) {
     await test.step(path, async () => {
       const response = await page.goto(path)
@@ -25,6 +41,7 @@ test('every page and its charts render without errors', async ({ page }) => {
         await expect(example.locator('.tc')).toBeVisible()
         await expect(example.locator('.tc canvas, .tc-number, .tc-table').first()).toBeVisible()
       }
+      await expect(page.locator('html')).toHaveAttribute('data-replaced', '0')
       expect(errors, path).toEqual([])
     })
   }
