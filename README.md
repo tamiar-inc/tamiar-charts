@@ -224,7 +224,7 @@ What a chart does not set comes from the providers around it, the inner one firs
 | `surface`                | Under what lies over the page: tooltip, cards, head of a table, outline of labels | `background`, then the system |
 | `good`, `warning`, `bad` | Status                                                                            | Green, yellow, red            |
 
-- `@tamiar/charts/themes` has the presets `classic`, `ocean`, `earth` and `vivid`. They only set the colors of series, which can be told apart with any color vision, and are 3:1 against `#ffffff` or `#18181b`. On another background, check them.
+- `@tamiar/charts/themes` has the presets `classic`, `ocean`, `earth` and `vivid`. They only set the colors of series, which are 3:1 against `#ffffff` or `#18181b`; on another background, check them. `color1` to `color8` can be told apart with any color vision. `colorOther` is a gray that can be close to one of them.
 - With a `background` or `surface`, set `foreground` too, so that the text on it can be read.
 - Without a `mode`, charts follow the `color-scheme` of the page, already before scripts run. A page that only has a class or attribute for its dark mode should set `color-scheme: dark` there, or give the `mode`. `system` follows the operating system.
 - `mode` does not change the text color that comes from the page. For a light chart on a dark page, put it in an element with a light background and dark text, or set `background` and `foreground`.

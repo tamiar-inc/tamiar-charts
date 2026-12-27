@@ -1,14 +1,14 @@
 import type { Preset } from '../core/theme.ts'
 
-/** Clay, moss and ochre. */
+/** Clay, river, ochre and moss. */
 export const earth: Preset = {
-  color1: { light: '#b2530a', dark: '#ee9d4c' },
-  color2: { light: '#314502', dark: '#c5f5b0' },
-  color3: { light: '#d07f07', dark: '#c66e07' },
-  color4: { light: '#764f5b', dark: '#815c6d' },
-  color5: { light: '#537fd4', dark: '#6493ef' },
-  color6: { light: '#62155e', dark: '#f8bafd' },
-  color7: { light: '#4d50a2', dark: '#5461bc' },
-  color8: { light: '#8d7b7e', dark: '#a08f94' },
+  color1: { light: '#b0530b', dark: '#eb7a16' },
+  color2: { light: '#3165b6', dark: '#8bcdf6' },
+  color3: { light: '#d07e14', dark: '#fabe29' },
+  color4: { light: '#2e4520', dark: '#d4f2cc' },
+  color5: { light: '#71516e', dark: '#a9838f' },
+  color6: { light: '#778cd6', dark: '#7795f1' },
+  color7: { light: '#97747e', dark: '#99580e' },
+  color8: { light: '#5f1966', dark: '#5f60af' },
   colorOther: { light: '#918b82', dark: '#857d72' },
 }

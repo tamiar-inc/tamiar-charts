@@ -1,4 +1,6 @@
 import { expect, test } from 'vitest'
+import { createFormatter } from '../src/core/format.ts'
+import { createShades } from '../src/core/shades.ts'
 import * as presets from '../src/themes/index.ts'
 
 type Rgb = [number, number, number]
@@ -65,6 +67,8 @@ const cases = Object.entries(presets).flatMap(([name, preset]) =>
   })),
 )
 
+const distance = (a: Rgb, b: Rgb) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
 test.each(cases)(
   '$name has 8 colors that can be told apart in $mode',
   ({ palette, gray, mode }) => {
@@ -77,9 +81,35 @@ test.each(cases)(
       seen.forEach((a, index) => {
         for (const [offset, b] of seen.slice(index + 1).entries()) {
           const names = `${vision}: ${palette[index]} and ${palette[index + 1 + offset]}`
-          expect(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), names).toBeGreaterThan(11)
+          expect(distance(a, b), names).toBeGreaterThan(11)
         }
       })
     }
   },
 )
+
+/** A color as it looks on a ground. */
+const blend = (color: string, ground: string, opacity: number) =>
+  `#${[1, 3, 5]
+    .map((at) => {
+      const [over, under] = [color, ground].map((hex) => Number.parseInt(hex.slice(at, at + 2), 16))
+      const value = Math.round(over! * opacity + under! * (1 - opacity))
+      return value.toString(16).padStart(2, '0')
+    })
+    .join('')}`
+
+test.each(cases)('$name has shades of gain and loss that differ in $mode', ({ palette, mode }) => {
+  const steps = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+  const shades = createShades([-10, 10], createFormatter('number', 'en-US'))
+  const shade = (value: number) =>
+    linear(blend(palette[value < 0 ? 1 : 0]!, grounds[mode], shades.of(value).opacity!))
+  for (const [vision, matrix] of Object.entries(visions)) {
+    const look = (value: number) => oklab(see(shade(value), matrix))
+    for (const gain of steps) {
+      for (const loss of steps) {
+        const names = `${vision}: ${gain} and -${loss}`
+        expect(distance(look(gain), look(-loss)), names).toBeGreaterThan(5)
+      }
+    }
+  }
+})
