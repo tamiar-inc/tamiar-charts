@@ -16,6 +16,8 @@ type Statement = {
   queries: boolean
   /** The end is missing. */
   isOpen: boolean
+  /** Which of its components have no end yet, by the ids that the parser gives them. */
+  openCalls: Set<string>
   /** Nothing of it is certain yet. */
   isEmpty: boolean
   issues: Issue[]
@@ -24,7 +26,7 @@ type Statement = {
 export type Progress = {
   /** Nothing can change anymore. */
   isComplete: boolean
-  /** What is there so far would be drawn wrong. */
+  /** What is there so far would be drawn wrong, or in another way than in the end. */
   mustWait: boolean
   issue: Issue | undefined
 }
@@ -32,8 +34,11 @@ export type Progress = {
 export type Program = {
   /** The text without a number, name or expression that may be cut off. */
   text: string
-  /** Of a statement and all it uses; of the whole program without a name. */
-  progressOf: (name?: string) => Progress
+  /**
+   * Of a component and all that its statement uses, e.g. `sales`, or `root.2` when it is written
+   * inside of another one; of the whole program without an id.
+   */
+  progressOf: (id?: string) => Progress
   /** What is wrong with a program that is complete. */
   issues: Issue[]
   /** Statements that nothing uses, so that they are not shown. */
@@ -68,6 +73,8 @@ type Frame = {
   open: string
   /** What is called with it. */
   callee: string
+  /** The id of the component it is. */
+  id: string | undefined
   /** The value that the bracket ends cannot go on after it. */
   isWhole: boolean
   /** Where the current item starts in the text that is written, and its tokens so far. */
@@ -101,16 +108,31 @@ export function readProgram(source: string, isStreaming: boolean): Program {
       queries: false,
       isOpen: false,
       isEmpty: false,
+      openCalls: new Set(),
       issues: [],
     }
+    let calls = 0
     const report = (message: string, fix: string) => statement.issues.push({ path, message, fix })
     const enter = (open: string, callee: string, isWhole: boolean): Frame => {
       const list: string[] = []
       if (open === '[') statement.lists.push(list)
-      const expectsKey = open === '{'
-      return { open, callee, isWhole, start: text.length, tokens: 0, place: 0, expectsKey, list }
+      const isComponent = /^[A-Za-z_]/.test(callee) && !['Query', 'Mutation'].includes(callee)
+      const isStatement = frames.length === 1 && frames[0]!.tokens === 2
+      const inner = () => `${path}.${calls++}`
+      return {
+        open,
+        callee,
+        id: isComponent ? (isStatement ? path : inner()) : undefined,
+        isWhole,
+        start: text.length,
+        tokens: 0,
+        place: 0,
+        expectsKey: open === '{',
+        list,
+      }
     }
-    const frames = [enter('', '', false)]
+    const frames: Frame[] = []
+    frames.push(enter('', '', false))
     let last = ''
     /** Whether the last token can be the left side of an operation. */
     let isValue = false
@@ -235,6 +257,7 @@ export function readProgram(source: string, isStreaming: boolean): Program {
 
     const frame = frames.at(-1)!
     const isInside = frames.length > 1 || isCutText
+    for (const { id } of frames) if (id) statement.openCalls.add(id)
     if (at < source.length || (!isStreaming && !isInside)) return statement
     if (!isCutText && frame.tokens > 0 && !isDone) {
       text = text.slice(0, frame.start)
@@ -290,17 +313,21 @@ export function readProgram(source: string, isStreaming: boolean): Program {
   const root = statements.has('root') ? new Set(reach('root')) : null
   return {
     text,
-    progressOf(name) {
+    progressOf(id) {
+      const name = id?.split('.')[0]
       const used = reach(name)
       const isComplete =
         !isStreaming ||
         used.every(
           ({ isOpen, queries, names }) => !isOpen && !queries && ![...names].some(isMissing),
         )
-      const isUnsure = used.some(({ computes, queries }) => computes || queries)
+      const isUnsure =
+        used.some(({ computes, queries }) => computes || queries) ||
+        // Options stand at the end of a call.
+        (!!name && statements.get(name)?.openCalls.has(id!))
       return {
         isComplete,
-        mustWait: !isComplete && (isUnsure || used.some(({ lists }) => lists.some(hasGap))),
+        mustWait: !isComplete && (!!isUnsure || used.some(({ lists }) => lists.some(hasGap))),
         issue: used.flatMap(({ issues }) => issues)[0],
       }
     },

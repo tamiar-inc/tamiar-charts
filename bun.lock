@@ -37,8 +37,12 @@
         "world-atlas": "^2.0.2",
       },
       "peerDependencies": {
+        "@openuidev/react-lang": "^1.4.2",
         "react": ">=18",
       },
+      "optionalPeers": [
+        "@openuidev/react-lang",
+      ],
     },
   },
   "packages": {

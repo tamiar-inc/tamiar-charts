@@ -1,4 +1,5 @@
 export type { Issue } from '../core/issue.ts'
+export { chartGuide } from './guide.ts'
 export { jsonSchema } from './json-schema.ts'
 export {
   type AreaSpec,

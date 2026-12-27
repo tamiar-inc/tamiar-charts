@@ -14,6 +14,7 @@
   "license": "MIT",
   "files": [
     "dist",
+    "llms.txt",
     "THIRD-PARTY.md"
   ],
   "type": "module",
@@ -23,6 +24,7 @@
   "exports": {
     ".": "./dist/index.js",
     "./schema": "./dist/schema.js",
+    "./openui": "./dist/openui.js",
     "./styles.css": "./dist/styles.css",
     "./package.json": "./package.json"
   },
@@ -75,6 +77,12 @@
     "world-atlas": "^2.0.2"
   },
   "peerDependencies": {
+    "@openuidev/react-lang": "^1.4.2",
     "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "@openuidev/react-lang": {
+      "optional": true
+    }
   }
 }

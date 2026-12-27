@@ -20,7 +20,9 @@ function specsOf(text: string): Record<string, unknown>[] {
   const children = (root?.props.children ?? []) as { typeName: string; props: object }[]
   return children.flatMap(({ typeName, props }) => {
     const { options, ...rest } = props as Record<string, unknown>
-    return typeOf.has(typeName) ? [{ type: typeOf.get(typeName), ...rest, ...(options ?? {}) }] : []
+    return typeOf.has(typeName)
+      ? [{ type: typeOf.get(typeName), ...rest, ...(options as object) }]
+      : []
   })
 }
 
@@ -84,7 +86,7 @@ test('a value that may be cut off is never there, wherever it stands in the prog
         known = Math.max(known, found.length)
       }
       // It does arrive bit by bit, unless it is one number.
-      if (style !== 'backwards' && type !== 'number') expect(known, `${type} ${style}`).toBeGreaterThan(3)
+      if (style === 'after' && type !== 'number') expect(known, type).toBeGreaterThan(3)
     }
   }
 })
@@ -119,8 +121,17 @@ test('a chart is complete before the rest of the program is', () => {
   const text = 'root = Stack([a, b])\na = NumberChart("T", "number", v)\nv = 12\nb = LineChart("T'
   const { progressOf } = readProgram(text, true)
   expect(progressOf('a')).toMatchObject({ isComplete: true, mustWait: false })
-  expect(progressOf('b')).toMatchObject({ isComplete: false, mustWait: false })
+  // Its options may still say that it looks different.
+  expect(progressOf('b')).toMatchObject({ isComplete: false, mustWait: true })
   expect(progressOf()).toMatchObject({ isComplete: false })
+})
+
+test('charts inside of another component are ready one after the other', () => {
+  const text = 'root = Stack([Text("a"), NumberChart("T", "number", 12), LineChart("T", "number", ['
+  const source = readProgram(text, true)
+  const { root } = parser.parse(source.text)
+  const ids = (root!.props.children as { componentId: string }[]).map((item) => item.componentId)
+  expect(ids.map((id) => source.progressOf(id).mustWait)).toEqual([false, false, true])
 })
 
 test('waits where a part would give another value or place', () => {

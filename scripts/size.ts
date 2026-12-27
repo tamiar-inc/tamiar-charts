@@ -9,6 +9,7 @@ const imports: [string, string][] = [
   ...charts.map((name): [string, string] => [name, `export { ${name} } from './dist/index.js'`]),
   ['everything in .', `export * from './dist/index.js'`],
   ['./schema (with zod)', `export * from './dist/schema.js'`],
+  ['./openui (with zod)', `export * from './dist/openui.js'`],
 ]
 
 const entry = `${process.cwd()}/entry.js`
@@ -31,7 +32,7 @@ for (const [name, code] of imports) {
       write: false,
       minify: true,
       lib: { entry, formats: ['es'] },
-      rolldownOptions: { external: [/^react/] },
+      rolldownOptions: { external: [/^react/, /^@openuidev/] },
     },
   })
   const output = [result].flat().flatMap((bundle) => ('output' in bundle ? bundle.output : []))

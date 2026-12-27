@@ -69,7 +69,7 @@ function ProgramChart({
   const isStreaming = useIsStreaming()
   const isQuerying = useIsQueryLoading()
   // Without a ChartRenderer nobody knows what is cut off.
-  const { isComplete, mustWait, issue } = program?.progressOf(source?.split('.')[0]) ?? {
+  const { isComplete, mustWait, issue } = program?.progressOf(source) ?? {
     isComplete: !isStreaming,
     mustWait: isStreaming,
     issue: undefined,
@@ -118,7 +118,8 @@ const CheckedChart = memo(function CheckedChart({
 
   const frame = { type, title: spec.title } as ChartProps
   if (problem) return <Chart {...frame} error={problem} />
-  if (mustWait) return <Chart {...frame} loading />
+  // Null is the name of options that are still to come.
+  if (mustWait || (isArriving && given.options === null)) return <Chart {...frame} loading />
   const [first] = issues
   if (first?.path === 'options')
     return <Chart {...frame} error={`${first.message}. ${first.fix}`} />
