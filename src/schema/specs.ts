@@ -1,7 +1,7 @@
 import * as z from 'zod'
 import { colorPattern } from '../core/color.ts'
 import { linkKinds, statuses } from '../core/read-graph.ts'
-import { MIN_HEIGHT } from '../core/read.ts'
+import { MAX_HEIGHT, MIN_HEIGHT } from '../core/read.ts'
 import { intervals, lifecycleStages } from '../core/read-presets.ts'
 import { directions } from '../core/direction.ts'
 
@@ -26,7 +26,7 @@ const values = z.array(z.number().nullable())
 const first = {
   title: z.string().optional(),
   format: valueFormat.optional(),
-  height: z.number().min(MIN_HEIGHT).max(4000).optional().describe('Total height in pixels'),
+  height: z.number().min(MIN_HEIGHT).max(MAX_HEIGHT).optional().describe('Total height in pixels'),
 }
 
 const texts = {

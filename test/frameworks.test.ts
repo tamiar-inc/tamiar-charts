@@ -144,6 +144,19 @@ describe.each(Object.entries(frameworks))('%s', (name, framework) => {
     }
   })
 
+  test('4. a height that is not valid gives way to the default', async () => {
+    const { change } = await open(one({ height: 400 }))
+    const height = () => find('figure').style.minHeight
+    expect(height()).toBe('400px')
+    for (const wrong of [10_000_000, 4001, 79, -400, Number.NaN, 'tall']) {
+      await change((scene) => Object.assign(scene.charts[0]!.props, { height: wrong }))
+      expect(height(), String(wrong)).toBe('320px')
+      await change((scene) => (scene.charts[0]!.props.error = 'Offline'))
+      expect(height(), `${wrong} with an error`).toBe('320px')
+      await change((scene) => delete scene.charts[0]!.props.error)
+    }
+  })
+
   test('5. actions work, also in place of an error, and can come and go', async () => {
     const { change } = await open({ providers: [], charts: [{ props: line(), hasCounter: true }] })
     await click('.counter')

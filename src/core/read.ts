@@ -67,6 +67,10 @@ export type NumberOptions = {
 
 export type Read<Options> = { options: Options; issues: Issue[] }
 
+/** The least a chart can be read at. */
+export const MIN_HEIGHT = 80
+export const MAX_HEIGHT = 4000
+
 export const show = (value: unknown): string => {
   if (value === undefined) return 'missing'
   const text = typeof value === 'number' ? String(value) : (JSON.stringify(value) ?? typeof value)
@@ -153,7 +157,8 @@ export function createReader(props: Props, loading = false) {
       title: text('title'),
       description: text('description'),
       footnote: text('footnote'),
-      height: height !== null && height > 0 ? height : undefined,
+      // Any other one was reported here or by `validate`, and the type has a default.
+      height: height !== null && height >= MIN_HEIGHT && height <= MAX_HEIGHT ? height : undefined,
     }
   }
   /** The objects of a list; `shape` says what each should look like. */
@@ -280,9 +285,6 @@ export const readFrame = (props: Props): FrameOptions => createReader(props).fra
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
-
-/** The least a chart can be read at. */
-export const MIN_HEIGHT = 80
 
 export function readSeries(type: SeriesType, props: Props, loading = false): Read<SeriesOptions> {
   const read = createReader(props, loading)

@@ -148,6 +148,14 @@ test('an answer that ends too early is an error, not a chart of what is there', 
   expect(drawn).toEqual([])
 })
 
+test('a height that is not valid is reported, and the chart has its default', async () => {
+  const data = '"number", ["Mon"], [{name: "Web", values: [1]}]'
+  await show(program(`LineChart("Visits", ${data}, {height: 10000000})`))
+  expect(errors).toMatchObject([{ path: 'options.height', message: 'height is 10000000' }])
+  expect(container.querySelector('figure')!.style.minHeight).toBe('320px')
+  expect(drawn).not.toEqual([])
+})
+
 test('gives what is wrong to the host, with the signature, and takes it back', async () => {
   const wrong = program(
     'LineChart("Visits", "visits", ["Mon", "Tue"], [{name: "Web", values: [1, 2]}], {stackd: true})',
