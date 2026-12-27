@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { act, Activity, type ReactNode, StrictMode, Suspense, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { Chart, ChartProvider, type ChartProps, LineChart } from '../src/react/index.ts'
@@ -85,6 +86,35 @@ test('actions keep their state with new props, and stay in place of an error', a
   // Like any falsy action.
   await render(<LineChart {...basic} legend={false} actions={false} title="a" />)
   expect(container.querySelector('.tc-actions')).toBeNull()
+})
+
+test('data under actions in a spec is no element, and what React can show is', async () => {
+  const show = (actions: unknown) =>
+    render(<Chart {...({ ...basic, type: 'line', actions } as unknown as ChartProps)} />)
+  for (const data of [
+    { label: 'Export' },
+    [{ label: 'Export' }],
+    [['a', {}]],
+    { $$typeof: 'react.element', then: true },
+    new Date(0),
+  ]) {
+    await show(data)
+    expect(container.querySelector('canvas')).not.toBeNull()
+    expect(container.querySelector('.tc-actions')).toBeNull()
+  }
+  const elsewhere = document.createElement('div')
+  for (const node of [
+    <b key="a">Menu</b>,
+    ['Me', [<b key="a">nu</b>]],
+    new Set(['Me', 'nu']),
+    'Menu',
+    [<b key="a">Menu</b>, createPortal('…', elsewhere, 'b')],
+  ]) {
+    await show(node)
+    expect(texts('.tc-actions')).toEqual(['Menu'])
+  }
+  await show(Promise.resolve('Menu'))
+  expect(texts('.tc-actions')).toEqual(['Menu'])
 })
 
 test('events of actions reach the parents of the chart in React', async () => {

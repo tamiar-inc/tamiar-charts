@@ -23,7 +23,8 @@ export type WithActions<Props> = Props & {
 
 /** Makes a chart a component of React. */
 export function toReact<Props extends object>(name: string, component: ChartComponent<Props>) {
-  function ReactChart({ actions, ...rest }: WithActions<Props>): ReactElement {
+  function ReactChart({ actions: given, ...rest }: WithActions<Props>): ReactElement {
+    const actions = isNode(given) ? given : null
     const props = rest as unknown as Props
     const config = useContext(ConfigContext)
     const idPrefix = useId()
@@ -58,4 +59,12 @@ export function toReact<Props extends object>(name: string, component: ChartComp
   }
   ReactChart.displayName = name
   return ReactChart
+}
+
+/** A model may write any key into a spec, and data that is no node stops all of React. */
+const isNode = (value: unknown): boolean => {
+  if (typeof value !== 'object' || value === null) return true
+  if (Array.isArray(value)) return value.every(isNode)
+  const { $$typeof, then } = value as { $$typeof?: unknown; then?: unknown }
+  return typeof $$typeof === 'symbol' || typeof then === 'function' || Symbol.iterator in value
 }
