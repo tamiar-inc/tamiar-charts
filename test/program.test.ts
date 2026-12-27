@@ -99,6 +99,13 @@ test('names grow, other texts and half escapes do not', () => {
   expect(specOf(String.raw`${start}"Reve`, true).title).toBe('Reve')
   expect(specOf(String.raw`${start}"A \u26`, true).title).toBe('A ')
   expect(specOf(String.raw`${start}"A \\`, true).title).toBe('A \\')
+  for (const [raw, title] of [
+    ['A \\\\\\', 'A \\'],
+    ['A \\\\\\u0', 'A \\'],
+    ['A \\\\u0', 'A \\u0'],
+  ] as const) {
+    expect(specOf(`${start}"${raw}`, true).title, raw).toBe(title)
+  }
   expect(specOf('a = PieChart("A", f, [])\nf = "curr', true)).not.toHaveProperty('format')
 })
 

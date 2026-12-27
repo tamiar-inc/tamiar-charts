@@ -55,15 +55,13 @@ const constants = new Map<string, unknown>([
 const closers: Record<string, string> = { '[': ']', '{': '}' }
 
 const escapes: Record<string, string> = { b: '\b', f: '\f', n: '\n', r: '\r', t: '\t' }
-const ESCAPE = /\\(?:u([\da-fA-F]{4})|([^]))/g
+/** One at the end of a text that is cut off stands for nothing yet. */
+const ESCAPE = /\\(?:u([\da-fA-F]{4})|(?:u[\da-fA-F]{0,3})?$|([^]))/g
 const WRONG_ESCAPE = /(?<!\\)(?:\\\\)*\\(?!u[\da-fA-F]{4})[^"'\\/bfnrt]/
-/** An escape at the end of a text that is cut off. */
-const HALF_ESCAPE = /(?<=(?:^|[^\\])(?:\\\\)*)\\(?:u[\da-fA-F]{0,3})?$/
 const textOf = (raw: string) =>
   raw
     .slice(1, CLOSED.test(raw) ? -1 : undefined)
-    .replace(HALF_ESCAPE, '')
-    .replace(ESCAPE, (_, code: string | undefined, sign: string) =>
+    .replace(ESCAPE, (_, code: string | undefined, sign = '') =>
       code ? String.fromCharCode(Number.parseInt(code, 16)) : (escapes[sign] ?? sign),
     )
 
