@@ -56,6 +56,8 @@
     "@arethetypeswrong/core": "^0.18.5",
     "@openuidev/react-lang": "^1.4.2",
     "@playwright/test": "^1.66.1",
+    "@tanstack/devtools": "^0.17.2",
+    "@tanstack/devtools-vite": "^0.8.8",
     "@types/d3-array": "^3.2.2",
     "@types/d3-geo": "^3.1.1",
     "@types/node": "^26.6.12",

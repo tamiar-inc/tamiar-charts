@@ -18,7 +18,7 @@ Requires [Bun](https://bun.sh).
 
 ```sh
 bun install
-bun run dev          # gallery on localhost:5199, /vue/ for that of Vue, ?play to stream JSON and OpenUI Lang next to their charts, ?large for 50,000 points, ?scheme, ?theme and ?mode for colors, /openui/ for OpenUI Lang
+bun run dev          # gallery on localhost:5199, /vue/ for that of Vue, ?play to stream JSON and OpenUI Lang next to their charts, ?large for 50,000 points, ?scheme, ?theme and ?mode for colors, /openui/ for OpenUI Lang; all with TanStack Devtools
 bun run check        # tsc, and vue-tsc with TypeScript 6, as it cannot run 7 yet
 bun run lint         # oxlint
 bun run fmt          # oxfmt
