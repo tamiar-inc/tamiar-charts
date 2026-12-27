@@ -70,6 +70,9 @@ const textOf = (raw: string) =>
 /** More levels of values than any chart has, also when each has a name. */
 export const DEEPEST = 20
 
+/** Characters that all charts of a program may read again by names, as a short one can mean millions. */
+const MOST_REPEATED = 1_000_000
+
 /** How to write what is not a finished value. */
 function adviceFor(raw: string): string {
   if (/^\w+\s*:/.test(raw)) return 'Write only the values, in the order of the signature.'
@@ -91,12 +94,14 @@ const START_OF_ONE = /^-?(?:\d+,\d*,?|[1-9]\d{0,2}(?:,\d{3})+(?:,\d{0,3}|\.\d*,?
 export function createReader(
   code: string,
   tokens: Token[],
-  statements: Statement[],
+  statements: ReadonlyMap<string, Statement[]>,
   isStreaming: boolean,
 ): (call: ChartCall, at: number, until: Range, statement: Statement) => ProgramChart {
   /** How often something was left out because it has not ended. */
   let missing = 0
   let depth = 0
+  const known = new Set<Statement>()
+  let repeated = 0
 
   const rawOf = ({ from, to }: Pick<Range, 'from' | 'to'>) =>
     code.slice(tokens[from]!.start, tokens[to - 1]!.end)
@@ -121,6 +126,8 @@ export function createReader(
       `${what} has no end: a quote or bracket is not closed, or the answer was cut off`,
       `Write ${what} again, to its end.`,
     )
+
+  const propOf = (path: string) => path.split(/[.[]/)[0]!
 
   const failMixed = (path: string, what: string) =>
     fail(path, `${what} mixes its brackets`, 'Close every bracket with its own kind.')
@@ -180,7 +187,7 @@ export function createReader(
   /** What has ended of a value; undefined when it is nothing yet. */
   const read = (range: Range, path: string, names: string[], key = ''): unknown => {
     if (depth === DEEPEST) {
-      const [prop = ''] = path.split(/[.[]/)
+      const prop = propOf(path)
       fail(prop, `${prop} is nested too deeply`, 'Use only the brackets that its type has.')
     }
     depth++
@@ -259,7 +266,7 @@ export function createReader(
   }
 
   const readNamed = (name: string, path: string, names: string[], key: string): unknown => {
-    const [statement, other] = statements.filter((own) => own.name === name)
+    const [statement, other] = statements.get(name) ?? []
     if (!statement && isStreaming) {
       missing++
       return undefined
@@ -273,6 +280,15 @@ export function createReader(
     }
     if (other) fail(path, `${name} is defined twice`, 'Give every statement a name of its own.')
     if (names.includes(name)) fail(path, `${name} uses itself`, `Write the values of ${name}.`)
+    if (known.has(statement) && statement.to > statement.from) repeated += rawOf(statement).length
+    known.add(statement)
+    if (repeated > MOST_REPEATED) {
+      fail(
+        propOf(path),
+        `${name} and other names are used so often that they stand for too much data`,
+        'Use the names of long statements fewer times, and no lists of names that stand for lists.',
+      )
+    }
     return read(statement, path, [...names, name], key)
   }
 

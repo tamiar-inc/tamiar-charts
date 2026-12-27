@@ -321,3 +321,36 @@ rows = [['5" pipe', 3]]`
     expect(problemOf(`${program}\n${rest}`), rest).toContain('is not a finished value')
   }
 })
+
+test('a short program cannot mean more data than a chart can read', () => {
+  const nested = Array.from({ length: 9 }, (_, index) => {
+    const next = Array.from({ length: 5 }, () => `v${index + 1}`)
+    return `v${index} = [${next.join(', ')}]`
+  })
+  const often = (name: string) => `[${Array.from({ length: 200 }, () => name).join(', ')}]`
+  for (const [value, rest] of [
+    ['v0', [...nested, 'v9 = 1']],
+    [often('text'), [`text = "${'long '.repeat(2000)}"`]],
+  ] as const) {
+    const source = [`a = LineChart("A", "number", ${value}, [])`, ...rest].join('\n')
+    expect(source.length).toBeLessThan(12_000)
+    expect(problemOf(source)).toMatch(
+      /^\w+ and other names are used so often .* Use the names of long statements fewer times/,
+    )
+    expect(problemOf(`${source}\nb = 1`, true)).toBe(problemOf(source))
+    expect(readCharts(source)[0]!.problem!.path).toBe('x')
+  }
+})
+
+test('charts can share data, and have as much of their own as they need', () => {
+  const days = Array.from({ length: 1000 }, (_, index) => index)
+  const shared = [
+    `days = [${days.join(', ')}]`,
+    ...Array.from({ length: 50 }, (_, index) => `c${index} = LineChart("A", "number", days, [])`),
+  ]
+  const charts = readCharts(shared.join('\n'))
+  expect(charts).toHaveLength(50)
+  for (const { problem, spec } of charts) expect([problem, spec.x]).toEqual([undefined, days])
+  const many = Array.from({ length: 200_000 }, (_, index) => index)
+  expect(specOf(`a = LineChart("A", "number", [${many.join(', ')}], [])`).x).toEqual(many)
+})

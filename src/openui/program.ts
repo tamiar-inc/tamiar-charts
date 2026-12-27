@@ -1,3 +1,4 @@
+import { group } from 'd3-array'
 import {
   type ChartCall,
   createReader,
@@ -44,9 +45,12 @@ function statementsOf(tokens: Token[], isOpen: boolean): Statement[] {
 }
 
 /** Data of charts that OpenUI does not need, as nothing else uses it, or cannot read. */
-function dataOf(calls: Pick<Range, 'from' | 'to'>[], tokens: Token[], statements: Statement[]) {
-  const named = new Map<string, Statement[]>()
-  for (const own of statements) named.set(own.name, [...(named.get(own.name) ?? []), own])
+function dataOf(
+  calls: Pick<Range, 'from' | 'to'>[],
+  tokens: Token[],
+  statements: Statement[],
+  named: ReadonlyMap<string, Statement[]>,
+) {
   const inCalls = new Set(calls.flatMap(({ from, to }) => tokens.slice(from, to)))
 
   const outsideOfCalls = ({ from, end }: Statement) =>
@@ -90,7 +94,8 @@ export function readProgram(
   const tokens = tokensOf(code)
   const isOpen = isStreaming && !isClosed
   const statements = statementsOf(tokens, isOpen)
-  const read = createReader(code, tokens, statements, isStreaming)
+  const named = group(statements, ({ name }) => name)
+  const read = createReader(code, tokens, named, isStreaming)
 
   const charts = new Map<string, ProgramChart>()
   const calls: Pick<Range, 'from' | 'to'>[] = []
@@ -113,7 +118,7 @@ export function readProgram(
       changes.push({ start, end: tokens[at]!.end, text: `${name}(${args.join(', ')})` })
     }
   }
-  for (const { from, to } of dataOf(calls, tokens, statements)) {
+  for (const { from, to } of dataOf(calls, tokens, statements, named)) {
     changes.unshift({ start: tokens[from]!.start, end: tokens[to - 1]!.end, text: 'null' })
   }
 
