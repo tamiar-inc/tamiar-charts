@@ -138,6 +138,24 @@ export function randomProgram(seed: number, kind: 'right' | 'wrong'): RandomProg
       const [x, y] = [several(2, 4, label), several(1, 3, label)]
       return { args: { x, y, values: y.map(() => x.map(share)) }, options: {} }
     },
+    MetricTreeChart: () => {
+      const nodes = several(2, 6, (index) => ({
+        id: `m${index}`,
+        label: label(index),
+        ...(chance(0.5) && { sublabel: pick(['Last 30 days', '每位用戶']) }),
+        value: chance(0.2) ? null : size(),
+        ...(chance(0.3) && { previous: size(), format: format() }),
+      }))
+      const links = nodes.slice(1).flatMap(({ id }, index) => {
+        const targets = new Set(several(1, 2, () => count(index + 1)))
+        const kind = pick(['component', 'driver'])
+        return [...targets].map((target) => ({ source: id, target: `m${target}`, kind }))
+      })
+      return {
+        args: { nodes, links },
+        options: pick([{}, { direction: 'right' }, { compareLabel: 'Before', legend: true }]),
+      }
+    },
     TableChart: () => {
       const columns = [{ label: 'Name' }, { label: 'Size', format: 'number' }, { label: 'New' }]
       const rows = several(1, 4, (index) => [label(index), size(), chance(0.2) ? null : size()])

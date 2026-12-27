@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { execFileSync } from 'node:child_process'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { nameOf } from '../src/openui/arrange.ts'
+import { type ChartType, specSchemas } from '../src/schema/specs.ts'
 import { frameworks } from './frameworks/index.ts'
 import { line, type Page, type Scene, served, strayKeys } from './frameworks/scene.ts'
 import { countListeners, fakeObserver } from './listening.ts'
@@ -279,4 +281,19 @@ describe.each(Object.entries(frameworks))('%s', (name, framework) => {
     expect(withoutIds(container.innerHTML)).toBe(withoutIds(before))
     expect(container.querySelector('canvas')).not.toBeNull()
   })
+})
+
+test('every framework has a component for every type', async () => {
+  const names = ['Chart', ...Object.keys(specSchemas).map((type) => nameOf(type as ChartType))]
+  const entries = {
+    core: await import('../src/index.ts'),
+    react: await import('../src/react/index.ts'),
+    vue: await import('../src/vue/index.ts'),
+    svelte: await import('../src/svelte/index.ts'),
+    solid: await import('../src/solid/index.ts'),
+  }
+  for (const [framework, entry] of Object.entries(entries)) {
+    const charts = Object.keys(entry).filter((name) => /^[A-Z].*Chart$|^Chart$/.test(name))
+    expect(charts.toSorted(), framework).toEqual(names.toSorted())
+  }
 })

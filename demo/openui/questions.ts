@@ -58,10 +58,11 @@ stick = StickinessChart("Active days per week", "number", [1, 2, 3, 4, 5, 6, 7],
   },
   {
     question: 'What drives our revenue?',
-    answer: `root = Stack([drivers])
-drivers = TreeChart("Weekly revenue", "number", nodes, links, {compareLabel: "Last week"})
-nodes = [{id: "revenue", label: "Revenue", value: 48200, previous: 45100, format: "currency:USD", status: "good"}, {id: "orders", label: "Orders", value: 1205, previous: 1180}, {id: "basket", label: "Order value", value: 40, previous: 38.2, format: "currency:USD"}, {id: "speed", label: "Page load", value: 2.4, previous: 1.9, format: "duration", status: "bad", description: "At the 75th percentile"}, {id: "conversion", label: "Conversion", value: 0.031, previous: 0.033, format: "percent", status: "warning"}]
-links = [{source: "orders", target: "revenue", kind: "component", label: "×"}, {source: "basket", target: "revenue", kind: "component", label: "×"}, {source: "conversion", target: "orders", kind: "component"}, {source: "speed", target: "conversion", kind: "driver", label: "−0.4"}]`,
+    answer: `root = Stack([drivers, teams])
+drivers = MetricTreeChart("Weekly revenue", "number", nodes, links, {compareLabel: "Last week"})
+nodes = [{id: "revenue", label: "Revenue", sublabel: "Last 7 days", value: 48200, previous: 45100, format: "currency:USD"}, {id: "orders", label: "Orders", value: 1205, previous: 1180}, {id: "basket", label: "Order value", value: 40, previous: 38.2, format: "currency:USD"}, {id: "speed", label: "Page load", sublabel: "75th percentile", value: 2.4, previous: 1.9, format: "duration"}, {id: "visits", label: "Visits", value: 38900, previous: 35800}, {id: "conversion", label: "Conversion", value: 0.031, previous: 0.033, format: "percent"}]
+links = [{source: "orders", target: "revenue", kind: "component", label: "×"}, {source: "basket", target: "revenue", kind: "component", label: "×"}, {source: "visits", target: "orders", kind: "component"}, {source: "conversion", target: "orders", kind: "component"}, {source: "speed", target: "conversion", kind: "driver", label: "−0.4"}, {source: "speed", target: "visits", kind: "driver"}]
+teams = TreeChart("Revenue by team", "currency:USD", [{id: "all", label: "All teams", value: 48200, status: "good"}, {id: "shop", label: "Shop", value: 31400, status: "good"}, {id: "partners", label: "Partners", value: 16800, status: "warning"}], [{source: "shop", target: "all", kind: "component"}, {source: "partners", target: "all", kind: "component"}])`,
   },
   {
     question: 'What do people do between pricing and sign-up?',

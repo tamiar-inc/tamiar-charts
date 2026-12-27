@@ -5,6 +5,7 @@ import { type Change, changeText } from './texts.ts'
 
 export type Card = Rect & {
   label: string
+  sublabel?: string | undefined
   /** Before the label, e.g. the number of a step. */
   badge?: string
   /** The number it is about. */
@@ -12,7 +13,7 @@ export type Card = Rect & {
   /** After the value. */
   note?: string
   change?: Change
-  status?: Status
+  status?: Status | undefined
   /** Stands back behind the others. */
   quiet?: boolean
 }

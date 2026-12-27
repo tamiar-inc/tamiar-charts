@@ -1,40 +1,53 @@
 import { group } from 'd3-array'
 import { createFormatter, formatChange } from '../core/format.ts'
 import { elbows } from '../core/elbow.ts'
-import type { Rect } from '../core/layout.ts'
 import { assignLayers, type Edge, withoutCycles } from '../core/layers.ts'
 import { colors, CUT_OUT, type Mark } from '../core/marks.ts'
 import { listValues } from '../core/parts.ts'
-import { linkedOnly, linkKinds, type MetricNode, readMetrics } from '../core/read-graph.ts'
-import { type Card, drawCards } from '../view/cards.ts'
-import { arrangeGraph, graphHeight } from './arrange-graph.ts'
-import { arrangeTree, treeHeight } from './arrange-tree.ts'
+import type { Props, Read } from '../core/read.ts'
+import { linkedOnly, linkKinds, type MetricNode, type MetricsOptions } from '../core/read-graph.ts'
 import { type GraphSelection, NODES, readGraphDrawing, selectFrom } from './graph.ts'
-import type { Metrics } from './metric-links.ts'
-import { type ChartModel, GROWING_HEIGHT, type Kind } from './plotted-chart.ts'
+import type { Arrange, MetricCard, Metrics } from './metric-links.ts'
+import { type ChartModel, type Context, GROWING_HEIGHT, type Kind } from './plotted-chart.ts'
 
-type MetricModel = ChartModel<GraphSelection> & Metrics
+export type MetricModel = ChartModel<GraphSelection> & Metrics
 
 export type MetricKind = Kind<MetricModel, GraphSelection>
 
 /** Height of a title and a legend. */
 const HEADER = 90
 
-/** Metrics as cards: a tree from its root, any other graph from cause to effect. */
-export const metricKind = (type: 'tree' | 'graph'): MetricKind => ({
+type MetricDesign = Pick<MetricKind, 'type' | 'drawCards'> & {
+  readProps: (props: Props, loading: boolean) => Read<MetricsOptions>
+  /** Reading starts at the whole instead of the causes, against the links. */
+  isFromRoot: boolean
+  /** The least height that the cards need. */
+  heightOf: (metrics: Metrics) => number
+  arrange: Arrange
+}
+
+/** Metrics as cards with links between them. */
+export const metricKind = ({
+  type,
+  drawCards,
+  readProps,
+  isFromRoot,
+  heightOf,
+  arrange,
+}: MetricDesign): MetricKind => ({
   type,
   height: GROWING_HEIGHT,
   drawCards,
-  read(spec, { locale, text, loading }) {
-    const { options: given, issues } = readMetrics(type, spec, loading)
+  read(spec, context) {
+    const { locale, text, loading } = context
+    const { options: given, issues } = readProps(spec, loading)
     const options = loading ? { ...given, ...linkedOnly(given.nodes, given.links) } : given
     const { nodes, links } = options
     const edges = links.map(({ source, target }): Edge =>
-      type === 'tree' ? [target, source] : [source, target],
+      isFromRoot ? [target, source] : [source, target],
     )
     const drawn = issues.length > 0 ? [] : withoutCycles(nodes.length, edges)
     const layers = issues.length > 0 ? [] : assignLayers(nodes.length, drawn)
-    const heightOf = type === 'tree' ? treeHeight : graphHeight
     const kinds = linkKinds.filter((kind) => links.some((link) => link.kind === kind))
     const print = ({ value, format }: MetricNode): string =>
       value === undefined
@@ -52,13 +65,17 @@ export const metricKind = (type: 'tree' | 'graph'): MetricKind => ({
     const isDescribed = nodes.some(({ description }) => description)
     const compareLabel = options.compareLabel ?? text.previous
 
-    const model: MetricModel = {
+    const metrics: Metrics = {
       options,
       layers,
       edges: drawn,
+      cards: nodes.map((node) => cardOf(node, context)),
+    }
+    const model: MetricModel = {
+      ...metrics,
       frame: options.frame,
       empty: nodes.length === 0,
-      height: heightOf({ options, layers, edges: drawn }) + HEADER,
+      height: heightOf(metrics) + HEADER,
       legend: kinds.map((kind) => ({
         name: text.linkKinds[kind],
         swatch: { kind, color: colors.muted, slot: 1 },
@@ -140,17 +157,9 @@ export const metricKind = (type: 'tree' | 'graph'): MetricKind => ({
     return { model, issues }
   },
 
-  layout({ options, layers, edges }, size, measure, { locale, text }) {
-    const { nodes, direction } = options
-    const arrange = type === 'tree' ? arrangeTree : arrangeGraph
-    const { boxes, wires, marks, labels, width, height } = arrange(
-      { options, layers, edges },
-      size,
-      measure,
-    )
+  layout(model, size, measure) {
+    const { boxes, wires, marks, labels, ...rest } = arrange(model, size, measure)
     return {
-      width,
-      height,
       marks: [
         ...marks,
         // No line runs through a label, or its sign would look like one.
@@ -159,31 +168,26 @@ export const metricKind = (type: 'tree' | 'graph'): MetricKind => ({
           return { kind: 'box', x: x - size / 2, y: y - 12, width: size, height: 16, fill: CUT_OUT }
         }),
       ],
-      cards: nodes.map((node, index) =>
-        cardOf(node, boxes[index]!, locale, text.noData, text.points),
-      ),
+      cards: model.cards.map((card, index) => ({ ...card, ...boxes[index]! })),
       labels,
-      ...readGraphDrawing(boxes, layers, wires, elbows, direction),
+      ...readGraphDrawing(boxes, model.layers, wires, elbows, model.options.direction),
+      ...rest,
     }
   },
 })
 
 function cardOf(
-  { label, value, previous, format, status }: MetricNode,
-  box: Rect,
-  locale: string,
-  noData: string,
-  points: string,
-): Card {
-  if (value === undefined) return { ...box, label, status }
-  if (value === null) return { ...box, label, status, value: noData, quiet: true }
+  { label, sublabel, value, previous, format, status }: MetricNode,
+  { locale, text }: Context,
+): MetricCard {
+  const named = { label, sublabel, status }
+  if (value === undefined) return named
+  if (value === null) return { ...named, value: text.noData, quiet: true }
   return {
-    ...box,
-    label,
-    status,
+    ...named,
     value: createFormatter(format, locale).short(value),
     ...(previous !== null && {
-      change: { value, previous, text: formatChange(value, previous, format, locale, points) },
+      change: { value, previous, text: formatChange(value, previous, format, locale, text.points) },
     }),
   }
 }

@@ -281,7 +281,7 @@ test('the guide has every type and how to give years', () => {
     chartGuide()
       .split('\n')
       .filter((line) => /^- [a-z-]+: /.test(line)),
-  ).toHaveLength(23)
+  ).toHaveLength(24)
 })
 
 test('llms.txt has the current guide', () => {

@@ -17,6 +17,7 @@ export {
   type LifecycleSpec,
   type LineSpec,
   type MapSpec,
+  type MetricTreeSpec,
   type NumberSpec,
   type PathSpec,
   type PieSpec,

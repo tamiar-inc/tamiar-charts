@@ -470,6 +470,57 @@ button.tc-key[aria-pressed='true'] {
   font-weight: 600;
 }
 
+/* The heights are in view/metric-cards.ts. */
+.tc-metric {
+  align-items: center;
+  padding: 0;
+}
+
+.tc-metric > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  padding: 0 10px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* In view while a card that is wider or higher than the chart scrolls, but not with the page. */
+.tc-scroll .tc-metric > div {
+  position: sticky;
+  inset: 0;
+}
+
+.tc-metric :is(b, small) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tc-metric b {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.tc-metric small {
+  color: var(--tc-dim);
+  font-size: inherit;
+  line-height: 14px;
+}
+
+.tc-metric strong {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 34px;
+}
+
+.tc-metric.tc-card-quiet strong {
+  font-size: 14px;
+  font-weight: 400;
+}
+
 .tc-good {
   color: var(--tc-good);
 }

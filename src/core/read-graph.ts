@@ -298,8 +298,13 @@ export type LinkKind = (typeof linkKinds)[number]
 export type MetricNode = GraphNode & {
   previous: Value
   format: ValueFormat
-  status?: Status
   description?: string
+} & OwnProps
+/** What only some types have. */
+type OwnProps = {
+  status?: Status | undefined
+  /** What exactly it counts, below its name. */
+  sublabel?: string | undefined
 }
 export type MetricLink = GraphLink & { kind: LinkKind; label?: string }
 
@@ -312,15 +317,33 @@ export type MetricsOptions = {
   legend?: boolean
 }
 
-export function readMetrics(
-  type: 'tree' | 'graph',
+type ReadText = (value: unknown, path: string) => string | undefined
+
+type ReadOwn = (
+  item: Record<string, unknown>,
+  path: string,
+  report: Report,
+  text: ReadText,
+) => OwnProps
+
+type CheckRoot = (
+  nodes: GraphNode[],
+  links: GraphLink[],
+  report: Report,
+  reportMissing: Report,
+) => void
+
+function readMetrics(
   props: Props,
   loading = false,
+  readOwn: ReadOwn,
+  /** For types with one node on top, from which they lead down or to the right. */
+  checkRoot?: CheckRoot,
 ): Read<MetricsOptions> {
   const read = createReader(props, loading)
   const { report, reportMissing } = read
   const format = read.format('format') ?? 'number'
-  const text = (value: unknown, path: string): string | undefined => {
+  const text: ReadText = (value, path) => {
     if (typeof value === 'string') return value || undefined
     if (value != null) report(path, `${path} is ${show(value)}`, 'Use a string.')
     return undefined
@@ -329,22 +352,12 @@ export function readMetrics(
     read,
     props,
     '{source, target, kind}',
-    (item, path) => {
-      const status = statuses.find((name) => name === item.status)
-      if (item.status != null && !status) {
-        report(
-          `${path}.status`,
-          `${path}.status is ${show(item.status)}`,
-          'Use good, warning or bad.',
-        )
-      }
-      return {
-        previous: read.number(item.previous, `${path}.previous`, 'Use a finite number.'),
-        format: read.formatOf(item.format, `${path}.format`) ?? format,
-        ...(status && { status }),
-        description: text(item.description, `${path}.description`),
-      }
-    },
+    (item, path) => ({
+      previous: read.number(item.previous, `${path}.previous`, 'Use a finite number.'),
+      format: read.formatOf(item.format, `${path}.format`) ?? format,
+      ...readOwn(item, path, report, text),
+      description: text(item.description, `${path}.description`),
+    }),
     (item, path) => {
       const kind = linkKinds.find((name) => name === item.kind)
       if (!kind) {
@@ -359,11 +372,11 @@ export function readMetrics(
       return { kind, label: text(item.label, `${path}.label`) }
     },
   )
-  if (type === 'tree') checkTree(nodes, links, report, reportMissing)
+  checkRoot?.(nodes, links, report, reportMissing)
   return {
     options: {
       frame: read.frame(),
-      direction: type === 'tree' ? readDirection(read, 'down') : 'right',
+      direction: checkRoot ? readDirection(read, 'down') : 'right',
       nodes,
       links,
       compareLabel: read.text('compareLabel'),
@@ -373,12 +386,29 @@ export function readMetrics(
   }
 }
 
-function checkTree(
-  nodes: GraphNode[],
-  links: GraphLink[],
-  report: Report,
-  reportMissing: Report,
-): void {
+const readStatus: ReadOwn = (item, path, report) => {
+  const status = statuses.find((name) => name === item.status)
+  if (item.status != null && !status) {
+    report(`${path}.status`, `${path}.status is ${show(item.status)}`, 'Use good, warning or bad.')
+  }
+  return { status }
+}
+
+export const readRelations = (props: Props, loading?: boolean): Read<MetricsOptions> =>
+  readMetrics(props, loading, readStatus)
+
+export const readTree = (props: Props, loading?: boolean): Read<MetricsOptions> =>
+  readMetrics(props, loading, readStatus, checkTree)
+
+export const readMetricTree = (props: Props, loading?: boolean): Read<MetricsOptions> =>
+  readMetrics(
+    props,
+    loading,
+    (item, path, _, text) => ({ sublabel: text(item.sublabel, `${path}.sublabel`) }),
+    checkMetricTree,
+  )
+
+const checkTree: CheckRoot = (nodes, links, report, reportMissing) => {
   const parents = group(links, ({ source }) => source)
   for (const [source, own] of parents) {
     if (own.length < 2) continue
@@ -386,7 +416,7 @@ function checkTree(
     report(
       'links',
       `${show(nodes[source]!.id)} is the source of links to ${targets}`,
-      'In a tree every link goes from a child (source) to its one parent (target). Swap them if they are the wrong way around, or use a graph.',
+      'In a tree every link goes from a child (source) to its one parent (target). Swap them if they are the wrong way around, or use a metric-tree or graph.',
     )
   }
   checkCycle(nodes, links, report, 'Remove one of these links, or use a graph.')
@@ -396,6 +426,24 @@ function checkTree(
       'links',
       `${roots.map(({ id }) => show(id)).join(' and ')} have no parent`,
       'Link all nodes but one to a parent, or use a graph.',
+    )
+  }
+}
+
+const checkMetricTree: CheckRoot = (nodes, links, report, reportMissing) => {
+  checkCycle(
+    nodes,
+    links,
+    report,
+    'Remove one of these links, or use a graph for metrics that act on each other.',
+  )
+  const sources = new Set(links.map(({ source }) => source))
+  const tops = nodes.filter((_, index) => !sources.has(index))
+  if (tops.length > 1) {
+    reportMissing(
+      'links',
+      `${tops.map(({ id }) => show(id)).join(' and ')} have no target`,
+      'Link every metric (source) but the top one to what it is a part of or drives (target), and swap the two in links that are the wrong way around. With several on top, use a graph.',
     )
   }
 }

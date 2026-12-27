@@ -2,7 +2,8 @@ import { expect, test } from 'vitest'
 import { stories } from '../demo/stories.ts'
 import { flowKind } from '../src/charts/flow-kind.ts'
 import { LINKS, NODES } from '../src/charts/graph.ts'
-import { metricKind } from '../src/charts/metric-kind.ts'
+import { graphKind } from '../src/charts/graph-chart.ts'
+import { treeKind } from '../src/charts/tree-chart.ts'
 import { speak } from '../src/core/describe.ts'
 import {
   assignLayers,
@@ -135,7 +136,7 @@ test('nodes and links are found by pointer and keys, and selected by their ids',
 
 test('many nodes are no error', () => {
   const nodes = Array.from({ length: 150_000 }, (_, index) => ({ id: `${index}`, value: 1 }))
-  expect(draw(metricKind('graph'), { nodes }).drawing.cards).toHaveLength(150_000)
+  expect(draw(graphKind, { nodes }).drawing.cards).toHaveLength(150_000)
   expect(draw(flowKind('journey'), { nodes }).drawing.cards).toHaveLength(150_000)
   expect(draw(flowKind('path'), { nodes }).drawing.labels).toHaveLength(150_000)
 })
@@ -210,7 +211,7 @@ const tree = {
 }
 
 test('a tree grows from its root, and says value, change, status and kind of link', () => {
-  const { model, drawing } = draw(metricKind('tree'), tree)
+  const { model, drawing } = draw(treeKind, tree)
   const { cards = [], marks } = drawing
   expect(cards[0]!.y).toBeLessThan(cards[1]!.y)
   expect(cards[1]!.y).toBeLessThan(cards[2]!.y)
@@ -230,7 +231,7 @@ test('a tree grows from its root, and says value, change, status and kind of lin
     'speed. Value 20%. Previous period 25% −5 pp. At the 95th percentile',
   )
   // From the root, the keys go the same way as the tree.
-  const toRight = draw(metricKind('tree'), { ...tree, direction: 'right' }).drawing
+  const toRight = draw(treeKind, { ...tree, direction: 'right' }).drawing
   expect(toRight.cards![0]!.x).toBeLessThan(toRight.cards![1]!.x)
   for (const [{ move }, key] of [
     [drawing, 'ArrowDown'],
@@ -272,7 +273,7 @@ test('links of trees and graphs go straight and turn in arcs, found where they a
     ['graph', undefined],
   ] as const) {
     const { chart } = stories[type][0]!
-    const { drawing } = draw(metricKind(type), { ...chart, direction })
+    const { drawing } = draw(type === 'tree' ? treeKind : graphKind, { ...chart, direction })
     const paths = only(drawing.marks, 'path').filter(({ stroke }) => stroke)
     expect(paths.map(({ path }) => path).join('')).toMatch(/^[MLA\d\s.e-]+$/)
     ;(chart as TreeSpec).links.forEach((_, index) => {
@@ -302,7 +303,7 @@ test('links turn in lanes of their own, so that parallel ones do not cross', () 
 })
 
 test('a graph shows a circle, with every arrow at its target', () => {
-  const { drawing } = draw(metricKind('graph'), {
+  const { drawing } = draw(graphKind, {
     nodes: [{ id: 'a' }, { id: 'b' }],
     links: [
       { source: 'a', target: 'b', kind: 'driver' },
@@ -316,7 +317,7 @@ test('a graph shows a circle, with every arrow at its target', () => {
 
 test('cards never lie on each other, and links end at them, at any size', () => {
   for (const type of ['journey', 'tree', 'graph'] as const) {
-    const kind = type === 'journey' ? flowKind(type) : metricKind(type)
+    const kind = type === 'journey' ? flowKind(type) : type === 'tree' ? treeKind : graphKind
     for (const { name, chart } of stories[type]) {
       if (['empty', 'loading', 'error', 'invalid'].includes(name)) continue
       for (const [width, height] of [
@@ -366,7 +367,7 @@ test('links that run back or cross all have their label, and none lies on anothe
   ]
   for (const pairs of [back, crossing]) {
     const { labels = [] } = draw(
-      metricKind('graph'),
+      graphKind,
       {
         nodes: [...new Set(pairs.flat())].toSorted().map((id) => ({ id })),
         links: pairs.map(([source, target]) => ({ source, target, kind: 'driver', label: '+0.5' })),

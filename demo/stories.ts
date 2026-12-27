@@ -1,6 +1,7 @@
 import type { ChartProps, ChartSpec, ChartType } from '../src/index.ts'
 import { journey, path } from './stories/flows.ts'
 import { table } from './stories/tables.ts'
+import { metricTree } from './stories/metric-trees.ts'
 import { graph, tree } from './stories/metrics.ts'
 import { heatmap, retention, retentionCurve } from './stories/matrix.ts'
 import { donut, funnel, map, pie, proportion } from './stories/parts.ts'
@@ -589,6 +590,7 @@ export const stories: Record<ChartType, Story[]> = {
   'retention-curve': retentionCurve,
   path,
   journey,
+  'metric-tree': metricTree,
   tree,
   graph,
   table,

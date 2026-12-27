@@ -1,7 +1,7 @@
 import type { ChartType } from '../schema/specs.ts'
 import { type FrameOptions, type Props, type Read, readNumber, readSeries } from './read.ts'
 import { readBins, readBoxes } from './read-distribution.ts'
-import { readFlow, readMetrics } from './read-graph.ts'
+import { readFlow, readMetricTree, readRelations, readTree } from './read-graph.ts'
 import { readMatrix } from './read-matrix.ts'
 import { readTable } from './read-table.ts'
 import { readRetention } from './read-retention.ts'
@@ -34,7 +34,8 @@ export const readers: Record<
   'retention-curve': readRetention,
   path: readFlow,
   journey: readFlow,
-  tree: (...given) => readMetrics('tree', ...given),
+  tree: readTree,
+  'metric-tree': readMetricTree,
+  graph: readRelations,
   table: readTable,
-  graph: (...given) => readMetrics('graph', ...given),
 }

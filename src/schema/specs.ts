@@ -167,18 +167,17 @@ const flowLinks = z
   .array(z.strictObject({ source: z.string(), target: z.string(), value: z.number().min(0) }))
   .describe('How many people went from the node source to the node target')
 
+const treeDirection = direction.describe('Default: down; right for many children or little width')
+
+const metric = {
+  value: z.number().nullable().optional().describe('null: there is no value'),
+  previous: z.number().optional().describe('Value to compare with; shows the change'),
+  format: valueFormat.optional().describe('Default: format of the chart'),
+}
+
+const nodeText = z.string().optional()
+
 const metrics = {
-  nodes: z.array(
-    z.strictObject({
-      id,
-      label,
-      value: z.number().nullable().optional().describe('null: there is no value'),
-      previous: z.number().optional().describe('Value to compare with; shows the change'),
-      format: valueFormat.optional().describe('Default: format of the chart'),
-      status: z.enum(statuses).optional(),
-      description: z.string().optional(),
-    }),
-  ),
   links: z
     .array(
       z.strictObject({
@@ -196,6 +195,19 @@ const metrics = {
   ...texts,
   legend,
   compareLabel,
+}
+
+const relations = {
+  nodes: z.array(
+    z.strictObject({
+      id,
+      label,
+      ...metric,
+      status: z.enum(statuses).optional(),
+      description: nodeText,
+    }),
+  ),
+  ...metrics,
 }
 
 /** Schemas that several types use, by the names they have in a prompt. */
@@ -439,17 +451,40 @@ export const specSchemas = {
       ...texts,
     })
     .describe('A funnel with the paths that people take before, between and after its steps'),
+  'metric-tree': z
+    .strictObject({
+      type: z.literal('metric-tree'),
+      ...first,
+      direction: treeDirection,
+      nodes: z
+        .array(
+          z.strictObject({
+            id,
+            label,
+            sublabel: nodeText.describe(
+              'What exactly it counts, right below the label, e.g. Last 30 days',
+            ),
+            ...metric,
+            description: nodeText,
+          }),
+        )
+        .describe('Exactly one, the top metric, has no target; a metric can have several'),
+      ...metrics,
+    })
+    .describe(
+      'What makes and drives the top metric of a product; a metric can have several targets',
+    ),
   tree: z
     .strictObject({
       type: z.literal('tree'),
       ...first,
-      direction: direction.describe('Default: down; right for many children or little width'),
-      ...metrics,
+      direction: treeDirection,
+      ...relations,
     })
-    .describe('What a metric is made of and driven by; every node but the root has one target'),
+    .describe('Another hierarchy, where every node but the root has one target'),
   graph: z
-    .strictObject({ type: z.literal('graph'), ...first, ...metrics })
-    .describe('Metrics that act on each other in any way'),
+    .strictObject({ type: z.literal('graph'), ...first, ...relations })
+    .describe('Metrics that act on each other in any way, or without one on top'),
   table: z
     .strictObject({
       type: z.literal('table'),
@@ -489,6 +524,7 @@ export const chartSchema = z.discriminatedUnion('type', [
   specSchemas['retention-curve'],
   specSchemas.path,
   specSchemas.journey,
+  specSchemas['metric-tree'],
   specSchemas.tree,
   specSchemas.graph,
   specSchemas.table,
@@ -514,6 +550,7 @@ export type RetentionSpec = z.infer<typeof specSchemas.retention>
 export type RetentionCurveSpec = z.infer<(typeof specSchemas)['retention-curve']>
 export type PathSpec = z.infer<typeof specSchemas.path>
 export type JourneySpec = z.infer<typeof specSchemas.journey>
+export type MetricTreeSpec = z.infer<(typeof specSchemas)['metric-tree']>
 export type TreeSpec = z.infer<typeof specSchemas.tree>
 export type GraphSpec = z.infer<typeof specSchemas.graph>
 export type TableSpec = z.infer<typeof specSchemas.table>

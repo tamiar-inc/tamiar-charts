@@ -76,8 +76,9 @@ In Solid 2, everything is as in React, but from `@tamiar/charts/solid`.
 - retention-curve: Retention as lines, to compare a few cohorts or groups
 - path: Where people go from page to page or event to event (sankey)
 - journey: A funnel with the paths that people take before, between and after its steps
-- tree: What a metric is made of and driven by; every node but the root has one target
-- graph: Metrics that act on each other in any way
+- metric-tree: What makes and drives the top metric of a product; a metric can have several targets
+- tree: Another hierarchy, where every node but the root has one target
+- graph: Metrics that act on each other in any way, or without one on top
 - table: Exact values, or more of them than a chart can show
 
 - One chart has one unit. Use two charts for revenue and orders.

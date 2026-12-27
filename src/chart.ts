@@ -21,6 +21,7 @@ import { MapChart } from './charts/map-chart.ts'
 import type { GraphSelection } from './charts/graph.ts'
 import { GraphChart } from './charts/graph-chart.ts'
 import { TableChart } from './charts/table-chart.ts'
+import { MetricTreeChart } from './charts/metric-tree-chart.ts'
 import { TreeChart } from './charts/tree-chart.ts'
 import { JourneyChart } from './charts/journey-chart.ts'
 import { PathChart } from './charts/path-chart.ts'
@@ -37,7 +38,7 @@ type Extras = Record<
   'line' | 'area' | 'bar' | 'slope' | 'lifecycle' | 'stickiness' | 'retention' | 'retention-curve',
   SeriesExtras
 > &
-  Record<'path' | 'journey' | 'tree' | 'graph', SelectExtras<GraphSelection>> &
+  Record<'path' | 'journey' | 'metric-tree' | 'tree' | 'graph', SelectExtras<GraphSelection>> &
   Record<'pie' | 'donut' | 'proportion' | 'map' | 'funnel', PartExtras> & {
     number: HostProps
     table: HostProps
@@ -72,6 +73,7 @@ const charts: { [Type in ChartType]: ChartComponent<Extract<ChartProps, { type: 
   'retention-curve': RetentionCurveChart,
   path: PathChart,
   journey: JourneyChart,
+  'metric-tree': MetricTreeChart,
   tree: TreeChart,
   graph: GraphChart,
   table: TableChart,

@@ -28,7 +28,8 @@ export function* prefixes(spec: object): Generator<Props> {
   }
 }
 
-const texts = /^(title|description|footnote|name|label|xLabel|yLabel|sizeLabel|compareLabel)$/
+const texts =
+  /^(title|description|footnote|name|label|sublabel|xLabel|yLabel|sizeLabel|compareLabel)$/
 
 /** Whether every value is in the final spec, at the same place. */
 function isPartOf(part: unknown, whole: unknown, key = ''): boolean {

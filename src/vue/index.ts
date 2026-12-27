@@ -22,6 +22,7 @@ export type {
   LifecycleChartProps,
   LineChartProps,
   MapChartProps,
+  MetricTreeChartProps,
   NumberChartProps,
   PartSelection,
   PathChartProps,
@@ -55,6 +56,7 @@ export const JourneyChart = /* @__PURE__ */ toVue('JourneyChart', core.JourneyCh
 export const LifecycleChart = /* @__PURE__ */ toVue('LifecycleChart', core.LifecycleChart)
 export const LineChart = /* @__PURE__ */ toVue('LineChart', core.LineChart)
 export const MapChart = /* @__PURE__ */ toVue('MapChart', core.MapChart)
+export const MetricTreeChart = /* @__PURE__ */ toVue('MetricTreeChart', core.MetricTreeChart)
 export const NumberChart = /* @__PURE__ */ toVue('NumberChart', core.NumberChart)
 export const PathChart = /* @__PURE__ */ toVue('PathChart', core.PathChart)
 export const PieChart = /* @__PURE__ */ toVue('PieChart', core.PieChart)

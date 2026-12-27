@@ -225,6 +225,7 @@ test('garbage shows a reason instead of throwing, also while loading', async () 
     { type: 'retention-curve', x: 1, series: [{ name: 'a', size: -4 }] },
     { type: 'path', nodes: [null, { id: 3 }], links: [{ source: 1 }, 'a'] },
     { type: 'journey', nodes: { a: 1 }, links: 4 },
+    { type: 'metric-tree', nodes: [{ id: 'a', sublabel: 3 }, { id: 'a' }], links: [{ source: 1 }] },
     { type: 'tree', nodes: [{ id: 'a', format: 'usd', status: 2 }], links: [[]] },
     { type: 'graph', nodes: [{ id: 'a', value: 'x', label: [] }], links: [{ kind: 'x' }] },
     { type: 'table', columns: ['a', { label: 1 }], rows: [1, [{}]] },

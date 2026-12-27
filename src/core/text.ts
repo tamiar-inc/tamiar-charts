@@ -46,6 +46,8 @@ export type ChartText = {
   lost: string
   change: string
   description: string
+  /** Of a column with more about what each metric counts. */
+  sublabel: string
   status: string
   statuses: Record<Status, string>
   linkKinds: Record<LinkKind, string>
@@ -122,7 +124,8 @@ export const defaultText: ChartText = {
     'retention-curve': 'Retention curve',
     path: 'Paths',
     journey: 'Journey',
-    tree: 'Metric tree',
+    'metric-tree': 'Metric tree',
+    tree: 'Tree',
     graph: 'Relation graph',
     table: 'Table',
   },
@@ -156,6 +159,7 @@ export const defaultText: ChartText = {
   lost: 'Lost since the step before',
   change: 'Change',
   description: 'Description',
+  sublabel: 'Detail',
   status: 'Status',
   statuses: { good: 'On track', warning: 'At risk', bad: 'Off track' },
   linkKinds: { component: 'Component', driver: 'Driver' },

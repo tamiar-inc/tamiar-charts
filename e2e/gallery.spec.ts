@@ -14,6 +14,15 @@ const findLayoutProblems = (page: Page) =>
       const card = section.querySelector('.card')!
       const bounds = card.getBoundingClientRect()
       if (card.scrollWidth > card.clientWidth) problems.push(`${story}: wider than its card`)
+      for (const metric of section.querySelectorAll('.tc-metric')) {
+        const { left, right } = metric.getBoundingClientRect()
+        for (const node of metric.querySelectorAll('strong, .tc-delta')) {
+          const box = node.getBoundingClientRect()
+          if (box.left < left + 8 || box.right > right - 8 || node.scrollWidth > box.width + 1) {
+            problems.push(`${story}: "${node.textContent}" does not fit into its card`)
+          }
+        }
+      }
       const texts = [...section.querySelectorAll('.tc-surface text')].map((node) => ({
         name: node.textContent,
         box: node.getBoundingClientRect(),
@@ -172,7 +181,7 @@ test('charts have the same pixels as those of React, in every type', async ({ pa
   test.setTimeout(180_000)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   // As high as the longest page, because charts far off the screen are not painted.
-  await page.setViewportSize({ width: 1200, height: 7000 })
+  await page.setViewportSize({ width: 1200, height: 8600 })
   const shoot = async (address: string) => {
     await page.goto(address)
     await page.addStyleTag({

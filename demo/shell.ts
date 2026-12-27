@@ -29,6 +29,7 @@ const topics: Record<ChartType, string> = {
   path: 'Users',
   journey: 'Users',
   number: 'Metrics',
+  'metric-tree': 'Metrics',
   tree: 'Metrics',
   graph: 'Metrics',
   table: 'Metrics',

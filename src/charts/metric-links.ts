@@ -5,7 +5,9 @@ import type { Measure } from '../core/measure.ts'
 import type { LinkKind, MetricsOptions } from '../core/read-graph.ts'
 import type { Direction } from '../core/direction.ts'
 import type { Elbow } from '../core/elbow.ts'
+import type { Card } from '../view/cards.ts'
 import type { Wire } from './graph.ts'
+import type { Drawing } from './plotted-chart.ts'
 
 /** Metrics with their places in a graph. */
 export type Metrics = {
@@ -13,7 +15,10 @@ export type Metrics = {
   layers: number[]
   /** The links as they are drawn, from one layer to a later one. */
   edges: Edge[]
+  cards: MetricCard[]
 }
+
+export type MetricCard = Omit<Card, keyof Rect>
 
 /** Metrics at one size, in pixels. */
 export type Arrangement = {
@@ -23,7 +28,7 @@ export type Arrangement = {
   wires: Wire<Elbow>[]
   marks: Mark[]
   labels: DataLabelMark[]
-}
+} & Partial<Pick<Drawing, 'anchor' | 'highlight'>>
 
 export type Arrange = (
   metrics: Metrics,

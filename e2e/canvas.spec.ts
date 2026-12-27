@@ -102,6 +102,8 @@ const paints = (page: Page) =>
   page.evaluate(() => (window as unknown as { paints: number[] }).paints.length)
 
 test('hover and keyboard do not paint, in any type', async ({ page }) => {
+  // As high as every first chart: when the page scrolls, those below it come near and paint.
+  await page.setViewportSize({ width: 1280, height: 1300 })
   await countPaints(page)
   for (const type of Object.keys(stories)) {
     if (type === 'table') continue

@@ -5,6 +5,7 @@ export const growing: ReadonlySet<string> = new Set([
   'footnote',
   'name',
   'label',
+  'sublabel',
   'xLabel',
   'yLabel',
   'sizeLabel',

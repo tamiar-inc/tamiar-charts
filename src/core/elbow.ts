@@ -55,7 +55,7 @@ export function elbowPath(elbow: Elbow): string {
     .join('')
 }
 
-function piecesOf(elbow: Elbow): Rect[] {
+export function piecesOf(elbow: Elbow): Rect[] {
   const corners = cornersOf(elbow)
   return corners.slice(1).map(({ x, y }, index) => {
     const from = corners[index]!
