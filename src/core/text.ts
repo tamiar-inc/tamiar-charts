@@ -118,6 +118,7 @@ export const defaultText: ChartText = {
     journey: 'Journey',
     tree: 'Metric tree',
     graph: 'Relation graph',
+    table: 'Table',
   },
   stages: {
     new: 'New',

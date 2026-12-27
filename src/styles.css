@@ -527,6 +527,13 @@ button.tc-key[aria-pressed='true'] {
   overflow: auto;
 }
 
+/* About twelve rows. */
+.tc-table-fits {
+  flex: none;
+  height: auto;
+  max-height: 340px;
+}
+
 noscript > .tc-table {
   position: absolute;
   inset: 0;
@@ -545,6 +552,13 @@ noscript > .tc-table {
   font-weight: 400;
   text-align: end;
   white-space: nowrap;
+}
+
+.tc-table :where(.tc-text) {
+  max-width: 280px;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
 }
 
 .tc-table :where(td, th):first-child {

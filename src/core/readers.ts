@@ -3,6 +3,7 @@ import { type FrameOptions, type Props, type Read, readNumber, readSeries } from
 import { readBins, readBoxes } from './read-distribution.ts'
 import { readFlow, readMetrics } from './read-graph.ts'
 import { readMatrix } from './read-matrix.ts'
+import { readTable } from './read-table.ts'
 import { readRetention } from './read-retention.ts'
 import { readPoints } from './read-points.ts'
 import { readFunnel, readParts, readRegions } from './read-parts.ts'
@@ -34,5 +35,6 @@ export const readers: Record<
   path: readFlow,
   journey: readFlow,
   tree: (...given) => readMetrics('tree', ...given),
+  table: readTable,
   graph: (...given) => readMetrics('graph', ...given),
 }

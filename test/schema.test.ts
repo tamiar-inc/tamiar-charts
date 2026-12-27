@@ -136,6 +136,19 @@ test.each<[string, unknown, string, RegExp]>([
   expect(found[0]!.message.length).toBeGreaterThan(8)
 })
 
+test('a table has a cell per column, in the format of the column', () => {
+  const table = {
+    type: 'table',
+    columns: [{ label: 'Day' }, { label: 'Share', format: 'percent' }],
+  }
+  expect(validate({ ...table, rows: [['2026-01-01', null]] })).toMatchObject({ ok: true })
+  expect(errors({ ...table, rows: [['2026-01-01']] })).toMatchObject([
+    { path: 'rows[0]', message: 'rows[0] has 1 cells but columns has 2' },
+  ])
+  expect(errors({ ...table, rows: [['a', 1, 2]] })).toMatchObject([{ path: 'rows[0]' }])
+  expect(errors({ ...table, rows: [['a', true]] })).toMatchObject([{ path: 'rows[0][1]' }])
+})
+
 test('reports every error at once', () => {
   const found = errors({ type: 'line', x: 'a', series: [{ name: 1, values: [true] }] })
   expect(found.map((error) => error.path)).toEqual(['x', 'series[0].name', 'series[0].values[0]'])

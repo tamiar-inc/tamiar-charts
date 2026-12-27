@@ -21,6 +21,7 @@ import { RetentionCurveChart } from './charts/retention-curve-chart.tsx'
 import { MapChart } from './charts/map-chart.tsx'
 import type { GraphSelection } from './charts/graph.tsx'
 import { GraphChart } from './charts/graph-chart.tsx'
+import { TableChart } from './charts/table-chart.tsx'
 import { TreeChart } from './charts/tree-chart.tsx'
 import { JourneyChart } from './charts/journey-chart.tsx'
 import { PathChart } from './charts/path-chart.tsx'
@@ -40,6 +41,7 @@ type Extras = Record<
   Record<'path' | 'journey' | 'tree' | 'graph', SelectExtras<GraphSelection>> &
   Record<'pie' | 'donut' | 'proportion' | 'map' | 'funnel', PartExtras> & {
     number: ChartExtras
+    table: ChartExtras
     scatter: PointExtras
     box: BoxExtras
     histogram: BinExtras
@@ -73,6 +75,7 @@ const charts: { [Type in ChartType]: ComponentType<Extract<ChartProps, { type: T
   journey: JourneyChart,
   tree: TreeChart,
   graph: GraphChart,
+  table: TableChart,
 }
 
 /** Draws any spec; each type is also a component of its own with the same props. */

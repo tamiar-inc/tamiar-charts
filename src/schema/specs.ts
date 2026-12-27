@@ -425,6 +425,22 @@ export const specSchemas = {
   graph: z
     .strictObject({ type: z.literal('graph'), ...first, ...metrics })
     .describe('Metrics that act on each other in any way'),
+  table: z
+    .strictObject({
+      type: z.literal('table'),
+      ...first,
+      columns: z.array(
+        z.strictObject({
+          label: z.string(),
+          format: xFormat.optional().describe('Default: format of the chart'),
+        }),
+      ),
+      rows: z
+        .array(z.array(z.union([z.string(), z.number(), z.null()])))
+        .describe('One cell per column; numbers as numbers, dates as ISO dates, null for no data'),
+      ...texts,
+    })
+    .describe('Exact values, or more of them than a chart can show'),
 }
 
 export const chartSchema = z.discriminatedUnion('type', [
@@ -450,6 +466,7 @@ export const chartSchema = z.discriminatedUnion('type', [
   specSchemas.journey,
   specSchemas.tree,
   specSchemas.graph,
+  specSchemas.table,
 ])
 
 export type LineSpec = z.infer<typeof specSchemas.line>
@@ -474,5 +491,6 @@ export type PathSpec = z.infer<typeof specSchemas.path>
 export type JourneySpec = z.infer<typeof specSchemas.journey>
 export type TreeSpec = z.infer<typeof specSchemas.tree>
 export type GraphSpec = z.infer<typeof specSchemas.graph>
+export type TableSpec = z.infer<typeof specSchemas.table>
 export type ChartSpec = z.infer<typeof chartSchema>
 export type ChartType = ChartSpec['type']

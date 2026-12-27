@@ -13,6 +13,7 @@ import {
   ChartProvider,
   LineChart,
   NumberChart,
+  TableChart,
   trimPartialSpec,
 } from '../src/index.ts'
 import { type Drawn, recordedContext } from './recorded-canvas.ts'
@@ -209,6 +210,7 @@ test('garbage shows a reason instead of throwing, also while loading', async () 
     { type: 'journey', nodes: { a: 1 }, links: 4 },
     { type: 'tree', nodes: [{ id: 'a', format: 'usd', status: 2 }], links: [[]] },
     { type: 'graph', nodes: [{ id: 'a', value: 'x', label: [] }], links: [{ kind: 'x' }] },
+    { type: 'table', columns: ['a', { label: 1 }], rows: [1, [{}]] },
     { type: 'histogram', bins: { from: 1 } },
     { type: 'lifecycle', x: ['a'], series: [{ name: 'gone', values: [1] }] },
     { type: 'stickiness', x: [0], series: [], interval: 3 },
@@ -321,6 +323,24 @@ test('the provider sets language and words', async () => {
   expect(texts('.tc-state')).toEqual(['Keine Daten'])
 })
 
+test('a table prints numbers, dates and gaps, and aligns by what a column has', async () => {
+  await render(
+    <TableChart
+      columns={[{ label: 'Page' }, { label: 'Changed' }, { label: 'Share', format: 'percent' }]}
+      rows={[
+        ['/', '2026-01-02', 0.5],
+        ['/docs', null, null],
+      ]}
+    />,
+  )
+  expect(texts('th, td').join(' | ')).toBe(
+    'Page | Changed | Share | / | Jan 2, 2026 | 50% | /docs | – | –',
+  )
+  expect(texts('.tc-text')).toEqual(['Changed', 'Jan 2, 2026', '–'])
+  // It is the table already.
+  expect(texts('button')).toEqual([])
+})
+
 test('paints once per change of the data, and not for the pointer', async () => {
   const spec = () => structuredClone(basic)
   const App = ({ data = spec() }) => <LineChart {...data} onSelect={() => {}} />
@@ -385,11 +405,11 @@ test('a server sends the title, summary, legend and data', () => {
   expect(read('.tc-title')).toEqual(['Visits'])
   expect(read('.tc-legend li')).toEqual(['Web', 'App'])
   expect(read('.tc-hidden')[0]).toMatch(/^Line chart\. Mon – Wed\. Web: from 1 to 3/)
-  expect(html).toMatch(/<noscript>.*<th scope="row">Tue<\/th><td>–<\/td><td>5<\/td>/)
+  expect(html).toMatch(/<noscript>.*<th scope="row" title="Tue">Tue<\/th><td>–<\/td><td>5<\/td>/)
 
   const number = renderToString(<NumberChart value={3} trend={[1, 3]} x={['a', 'b']} />)
   expect(number).toMatch(/Low 1 · High 3/)
-  expect(number).toMatch(/<noscript>.*<th scope="row">b<\/th><td>3<\/td>/)
+  expect(number).toMatch(/<noscript>.*<th scope="row" title="b">b<\/th><td>3<\/td>/)
 })
 
 test('the page from a server is taken over without a mismatch', async () => {

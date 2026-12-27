@@ -128,19 +128,21 @@ export function createReader(props: Props, loading = false) {
       report(path, `${path} is ${show(item)}`, 'Use a string or a finite number.')
       return ''
     })
-  const formatOf = (value: unknown, path: string): ValueFormat | undefined => {
+  const formatOf = (value: unknown, path: string, more = ''): ValueFormat | undefined => {
     if (isValueFormat(value)) return value
     if (value != null) {
       report(
         path,
         `${path} is ${show(value)}`,
-        `Use number, compact, percent, duration, ${path === 'xFormat' ? 'date ' : ''}or currency:USD (any ISO 4217 code).`,
+        `Use number, compact, percent, duration, ${more}or currency:USD (any ISO 4217 code).`,
       )
     }
     return undefined
   }
+  const xFormatOf = (value: unknown, path: string): XFormat | undefined =>
+    value === 'date' ? value : formatOf(value, path, 'date ')
   const format = (key: string) => formatOf(props[key], key)
-  const xFormat = (): XFormat | undefined => (props.xFormat === 'date' ? 'date' : format('xFormat'))
+  const xFormat = () => xFormatOf(props.xFormat, 'xFormat')
   const frame = (): FrameOptions => {
     const heightFix = 'Use a number of pixels, e.g. 320, or leave it out.'
     const height = number(props.height, 'height', heightFix)
@@ -257,6 +259,7 @@ export function createReader(props: Props, loading = false) {
     format,
     formatOf,
     xFormat,
+    xFormatOf,
     frame,
     items,
     name,

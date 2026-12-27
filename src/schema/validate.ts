@@ -16,14 +16,18 @@ export function validate(input: unknown): Validation {
     const known = typeof type === 'string' && type in specSchemas ? (type as ChartType) : null
     const found = known ? readers[known](given as Props).issues : []
     const errors = result.error.issues.flatMap((issue) => explain(issue, given, known, found))
-    // Several parts of one item can lead to the same advice.
-    const paths = errors.map((error) => error.path)
-    return { ok: false, errors: errors.filter((error, at) => paths.indexOf(error.path) === at) }
+    return { ok: false, errors: onePerPath(errors) }
   }
   const spec = result.data
   const { options, issues } = readers[spec.type](spec)
-  const errors = [...issues, ...checkExact(spec, options)]
+  const errors = onePerPath([...issues, ...checkExact(spec, options)])
   return errors.length > 0 ? { ok: false, errors } : { ok: true, spec }
+}
+
+/** Several rules can lead to advice about the same place. */
+function onePerPath(errors: Issue[]): Issue[] {
+  const paths = errors.map((error) => error.path)
+  return errors.filter((error, index) => paths.indexOf(error.path) === index)
 }
 
 /** Models write null for props they leave out; it only says something as a value of these. */
@@ -41,14 +45,15 @@ function sameLength(
   path: string,
   values: unknown[] | undefined,
   expected: number | undefined,
-  axis = 'x',
+  along: 'x' | 'y' | 'columns' = 'x',
 ): Issue[] {
   if (!values || expected === undefined || values.length === expected) return []
+  const [items, one] = { x: ['values', 'x'], y: ['rows', 'y'], columns: ['cells', 'column'] }[along]
   return [
     {
       path,
-      message: `${path} has ${values.length} ${axis === 'x' ? 'values' : 'rows'} but ${axis} has ${expected}`,
-      fix: `Give one per ${axis}, and null where there is no data.`,
+      message: `${path} has ${values.length} ${items} but ${along} has ${expected}`,
+      fix: `Give one per ${one}, and null where there is no data.`,
     },
   ]
 }
@@ -70,6 +75,10 @@ function checkExact(spec: ChartSpec, options: object): Issue[] {
         ...sameLength('values', spec.values, spec.y.length, 'y'),
         ...spec.values.flatMap((row, index) => sameLength(`values[${index}]`, row, spec.x.length)),
       ]
+    case 'table':
+      return spec.rows.flatMap((row, index) =>
+        sameLength(`rows[${index}]`, row, spec.columns.length, 'columns'),
+      )
     default:
       return []
   }
@@ -138,6 +147,8 @@ const needed: Record<string, string> = {
   boxes: 'Give an array of {label, min, q1, median, q3, max}.',
   y: 'Give an array of strings or numbers.',
   nodes: 'Give an array of {id, label}.',
+  columns: 'Give an array of {label}.',
+  rows: 'Give an array of rows, each with one cell per column.',
   links: 'Give an array of {source, target}.',
   size: 'Give how many people the cohort has.',
   bins: 'Give an array of {from, to, count}.',

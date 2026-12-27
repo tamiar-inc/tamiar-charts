@@ -8,7 +8,7 @@ const page = await browser.newPage({ viewport: { width: 1200, height: 6000 } })
 for (const type of Object.keys(stories)) {
   for (const theme of ['light', 'dark']) {
     await page.goto(`http://localhost:5199/?type=${type}&theme=${theme}`)
-    await page.locator('canvas').first().waitFor()
+    await page.locator('.tc-surface, .tc-table').first().waitFor()
     await page.locator('#root').screenshot({ path: `screenshots/${type}-${theme}.png` })
   }
 }

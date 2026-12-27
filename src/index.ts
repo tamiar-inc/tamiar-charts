@@ -31,6 +31,7 @@ export {
 } from './charts/scatter-chart.tsx'
 export { SlopeChart, type SlopeChartProps } from './charts/slope-chart.tsx'
 export { StickinessChart, type StickinessChartProps } from './charts/stickiness-chart.tsx'
+export { TableChart, type TableChartProps } from './charts/table-chart.tsx'
 export { TreeChart, type TreeChartProps } from './charts/tree-chart.tsx'
 export type { GraphSelection } from './charts/graph.tsx'
 export type { PartSelection } from './charts/parts-kind.tsx'

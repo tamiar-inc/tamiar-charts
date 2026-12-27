@@ -18,7 +18,12 @@ export type TooltipRow = {
 
 export type TooltipContent = { title: string; note?: string; rows: TooltipRow[]; more?: string }
 
-export type TableData = { columns: string[]; rows: string[][] }
+export type TableData = {
+  columns: string[]
+  rows: string[][]
+  /** Which columns are text instead of numbers; without it, only the first. */
+  texts?: boolean[]
+}
 
 export const seriesSwatch = (model: SeriesModel, series: SeriesData): Swatch => ({
   kind: model.options.type === 'line' || model.options.type === 'slope' ? 'line' : 'fill',

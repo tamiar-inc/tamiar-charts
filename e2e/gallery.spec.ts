@@ -42,7 +42,8 @@ for (const type of types) {
         await page.setViewportSize({ width, height: 900 })
         await page.goto(`/?type=${type}&locale=${locale}`)
         await expect(page.locator('.tc').first()).toBeVisible()
-        await expect(page.locator('.tc-surface').first()).toBeVisible()
+        const content = type === 'table' ? '.tc-table' : '.tc-surface'
+        await expect(page.locator(content).first()).toBeVisible()
         expect(await findLayoutProblems(page)).toEqual([])
       }
       expect(errors).toEqual([])
