@@ -14,7 +14,7 @@ export type PaintOptions = {
   emphasis: string | null
   /**
    * Painted in place of cutting out, for paper: in a PDF of Chrome, every cut nests all that was
-   * drawn before once more, until no reader can open it.
+   * drawn before once more, until no reader can open it. Lines that cross are darker there.
    */
   ground?: string | undefined
   /** The canvas does not know variables. */
@@ -36,15 +36,14 @@ export function paint(
     context.globalAlpha = dimmed ? opacity * DIMMED : opacity
     if (stroke) context.setLineDash(mark.dash ?? [])
     const put = (color: string, by: 'fill' | 'stroke') => {
-      if (color === CUT_OUT || tints.has(color)) {
-        context.globalCompositeOperation = ground ? 'source-over' : 'destination-out'
-        context[`${by}Style`] = ground ? resolve(ground) : '#000'
+      const draw = (style: string, mode: GlobalCompositeOperation) => {
+        context.globalCompositeOperation = mode
+        context[`${by}Style`] = style
         context[by](path)
       }
-      if (color === CUT_OUT) return
-      context.globalCompositeOperation = 'source-over'
-      context[`${by}Style`] = resolve(color)
-      context[by](path)
+      if (!ground && (color === CUT_OUT || tints.has(color))) draw('#000', 'destination-out')
+      if (color !== CUT_OUT) draw(resolve(color), 'source-over')
+      else if (ground) draw(resolve(ground), 'source-over')
     }
     const drawAt = (x: number, y: number, scale: number) => {
       const size = ratio * scale

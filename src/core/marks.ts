@@ -44,8 +44,8 @@ export type Highlight = { class: string } & (
 export const CUT_OUT = 'cut-out'
 
 export const colors = {
-  /** Of what lies over the page, and the nearest there is to its ground. */
-  surface: 'var(--tc-surface)',
+  /** What is most likely behind a chart. */
+  ground: 'var(--tc-ground)',
   text: 'var(--tc-fg)',
   muted: 'var(--tc-dim)',
   rule: 'var(--tc-rule)',

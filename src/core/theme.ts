@@ -40,7 +40,7 @@ const schemes: Record<ThemeMode, string> = { light: 'light', dark: 'dark', syste
 
 /** Not an interface for hosts. What a theme does not set has its default in styles.css. */
 const variables: Record<ThemeToken, string[]> = {
-  background: ['--tc-bg'],
+  background: ['--tc-bg', '--tc-ground'],
   foreground: ['--tc-fg', '--tc-ink'],
   muted: ['--tc-dim'],
   border: ['--tc-rule'],

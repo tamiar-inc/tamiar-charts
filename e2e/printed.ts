@@ -5,8 +5,8 @@ type Matrix = [number, number, number, number, number, number]
 export type Printed = {
   /** The place and the red, green and blue, 0 to 1, of every plain rectangle. */
   boxes: { x: number; y: number; width: number; height: number; color: string }[]
-  /** Where every text starts, on its baseline. */
-  texts: { x: number; y: number }[]
+  /** Where every text starts, on its baseline, and its color. */
+  texts: { x: number; y: number; color: string }[]
 }
 
 /** Reads a PDF of Chrome, in pixels of the page. Chrome prints a canvas as shapes, not as an image. */
@@ -44,7 +44,7 @@ function readPage(content: string, { boxes, texts }: Printed): void {
       const { x, y } = place(values[4]!, values[5]!)
       matrix = [matrix[0] * values[0]!, 0, 0, matrix[3] * values[3]!, x, y]
     } else if (operator === 'rg') color = parts.slice(-4, -1).join(' ')
-    else if (operator === 'Tm') texts.push(place(values[4]!, values[5]!))
+    else if (operator === 'Tm') texts.push({ ...place(values[4]!, values[5]!), color })
     else if (operator === 're') {
       const [x, y, width, height] = values as [number, number, number, number]
       boxes.push({

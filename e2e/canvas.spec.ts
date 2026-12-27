@@ -265,9 +265,9 @@ test('paper has its own colors, and every mark at its label', async ({ page }) =
   const { boxes, texts } = readPrinted(await page.pdf({ printBackground: true, width: '1300px' }))
   const lines = (color: string) =>
     boxes.filter((box) => box.color === color && box.width > 300 && box.height < 2)
-  // Each line of the grid has a white one under it. The text is nearly black, as on a light page.
-  const grid = lines('1 1 1')
-  const goal = lines('.0941 .0941 .1059').at(-1)
+  const grid = lines('.4667 .4667 .4667')
+  // The text is nearly black, as on a light page.
+  const [goal] = lines('.0941 .0941 .1059')
   expect(grid.length).toBeGreaterThan(3)
   // The name of the goal stands 8 pixels beside its line, up to the edge.
   const name = texts.find(
@@ -279,6 +279,26 @@ test('paper has its own colors, and every mark at its label', async ({ page }) =
     const label = texts.find((text) => text.x < x && Math.abs(text.y - 4 - y - height / 2) < 0.6)
     expect(label, `a label at ${y}`).toBeDefined()
     expect(x + width).toBeCloseTo(name!.x - 8, 0)
+  }
+})
+
+test('a dark page can be read on white paper', async ({ page }) => {
+  await open(page, bars)
+  await page.addStyleTag({
+    content: ':root { color-scheme: dark !important } section { width: 100% }',
+  })
+  // As browsers print by default.
+  const { boxes, texts } = readPrinted(await page.pdf({ printBackground: false }))
+  const grays = boxes.filter(({ width, height }) => width > 300 && height < 2)
+  expect(grays.length).toBeGreaterThan(3)
+  expect(new Set(grays.map(({ color }) => color))).toEqual(new Set(['.4667 .4667 .4667']))
+  // A tick label stands 4 pixels under the line it belongs to, at its left.
+  const labels = texts.filter((text) =>
+    grays.some(({ x, y, height }) => text.x < x && Math.abs(text.y - 4 - y - height / 2) < 0.6),
+  )
+  for (const { color } of labels) {
+    // Neither white nor black, so that it can be read on both.
+    expect(Math.abs(Number(color.split(' ')[0]) - 0.5), color).toBeLessThan(0.1)
   }
 })
 
@@ -302,6 +322,8 @@ test('the shapes of a chart on paper are not nested, so that every reader opens 
   ]
   for (const chart of charts) {
     await open(page, chart)
+    // As in most pages, so that it has another width on paper and is laid out again while printing.
+    await page.addStyleTag({ content: 'section { width: 100% }' })
     const pdf = (await page.pdf({ printBackground: true })).toString('latin1')
     // Chrome makes a form of every group; those of the page itself are always there.
     expect(pdf.match(/\/Subtype \/Form/g)?.length ?? 0, chart.type).toBeLessThan(10)

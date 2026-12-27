@@ -13,6 +13,16 @@
   /* The system has them for the color scheme, so they can be read whatever the page is like. */
   --tc-surface: Canvas;
   --tc-ink: CanvasText;
+  --tc-ground: var(--tc-surface);
+}
+
+/* The paper of a dark page can be white, and browsers only darken the texts of HTML then. */
+@media print {
+  .tc {
+    --tc-dim: color-mix(in oklab, currentColor 20%, #777);
+    --tc-rule: color-mix(in oklab, #777 35%, transparent);
+    --tc-axis: color-mix(in oklab, #777 80%, transparent);
+  }
 }
 
 .tc {
@@ -660,6 +670,7 @@ noscript > .tc-table {
     --tc-fg: CanvasText !important;
     --tc-ink: CanvasText !important;
     --tc-surface: Canvas !important;
+    --tc-ground: Canvas !important;
     --tc-dim: CanvasText !important;
     --tc-rule: color-mix(in oklab, CanvasText 30%, Canvas) !important;
     --tc-axis: color-mix(in oklab, CanvasText 70%, Canvas) !important;

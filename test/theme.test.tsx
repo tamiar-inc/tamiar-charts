@@ -61,11 +61,13 @@ test('colors for both modes are light-dark(), and only what is set replaces a de
     'color-scheme': 'dark',
     '--tc-bg': '#222',
     '--tc-surface': '#222',
+    '--tc-ground': '#222',
     '--tc-fg': '#ddd',
     '--tc-ink': '#ddd',
   })
   expect(themeStyle({ ...own, surface: '#333' }, 'system')).toMatchObject({
     'color-scheme': 'light dark',
+    '--tc-ground': '#222',
     '--tc-surface': '#333',
   })
   expect(mergeThemes({ color1: '#111', color2: '#222' }, { color2: '#333' })).toEqual({

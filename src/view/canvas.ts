@@ -95,7 +95,7 @@ export function createCanvas(refresh: () => void) {
 const bottomOf = (top: number, height: number) => Math.min(height, top + TILE_HEIGHT)
 
 const colorsOf = (marks: Mark[]) =>
-  [...new Set([colors.surface, ...marks.flatMap(({ fill, stroke }) => [fill, stroke])])].filter(
+  [...new Set([colors.ground, ...marks.flatMap(({ fill, stroke }) => [fill, stroke])])].filter(
     (color) => !!color && color !== CUT_OUT,
   ) as string[]
 
@@ -140,19 +140,22 @@ function keepPainted(
   draw: (scale: number, ground?: string) => void,
 ): () => void {
   const drawForScreen = () => draw(ratio)
-  const drawForPrint = () => draw(PRINT_RATIO, colors.surface)
+  const drawForPrint = () => draw(PRINT_RATIO, colors.ground)
   // Chrome has the colors of the paper only when this changes, after beforeprint.
   const print = matchMedia('print')
-  const followPrint = () => (print.matches ? drawForPrint() : drawForScreen())
-  const stopWaiting = whenNear(canvas, drawForScreen)
-  canvas.addEventListener('contextrestored', drawForScreen)
-  print.addEventListener('change', followPrint)
+  const drawForMedium = () => (print.matches ? drawForPrint() : drawForScreen())
+  // Paper has another width, so a chart can start here while it is printed, and all of it is near.
+  let stopWaiting = () => {}
+  if (print.matches) drawForPrint()
+  else stopWaiting = whenNear(canvas, drawForMedium)
+  canvas.addEventListener('contextrestored', drawForMedium)
+  print.addEventListener('change', drawForMedium)
   window.addEventListener('beforeprint', drawForPrint)
   window.addEventListener('afterprint', drawForScreen)
   return () => {
     stopWaiting()
-    canvas.removeEventListener('contextrestored', drawForScreen)
-    print.removeEventListener('change', followPrint)
+    canvas.removeEventListener('contextrestored', drawForMedium)
+    print.removeEventListener('change', drawForMedium)
     window.removeEventListener('beforeprint', drawForPrint)
     window.removeEventListener('afterprint', drawForScreen)
   }

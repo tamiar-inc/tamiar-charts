@@ -110,7 +110,6 @@ test('nothing is cut out on paper', () => {
   const drawn = draw(marks, { ground: 'paper' })
   expect(drawn.map(({ mode, color }) => `${mode} ${color}`)).toEqual([
     'source-over resolved paper',
-    'source-over resolved paper',
     'source-over resolved var(--tc-rule)',
   ])
 })
