@@ -61,10 +61,10 @@ test('the home page writes a chart in OpenUI Lang and as JSON', async ({ page })
   await page.getByRole('tab', { name: 'JSON' }).click()
   await expect(text).toHaveText(/^\{\s+"type": "line",.+\]\s+\}$/s, { timeout: 20_000 })
   await expect(canvas).toBeVisible()
-  expect(await text.evaluate((node) => node.scrollTop + node.clientHeight)).toBeCloseTo(
-    await text.evaluate((node) => node.scrollHeight),
-    -1,
-  )
+  // It follows the text a moment later.
+  const hidden = () =>
+    text.evaluate((node) => node.scrollHeight - node.scrollTop - node.clientHeight)
+  await expect.poll(hidden).toBeLessThan(5)
   expect(errors).toEqual([])
 })
 
