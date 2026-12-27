@@ -4,7 +4,7 @@ import { box } from '../src/charts/box-chart.ts'
 import { histogram } from '../src/charts/histogram-chart.ts'
 import { scatter } from '../src/charts/scatter-chart.ts'
 import { validate } from '../src/schema/index.ts'
-import { draw, only } from './draw.ts'
+import { context, draw, only } from './draw.ts'
 
 const points = [
   { x: 30, y: 1, size: 100, label: 'late' },
@@ -126,6 +126,22 @@ test('the area of a bin is true to its count, whatever its width', () => {
   expect(model.notes).toEqual(['The bins differ in width, so the height is the count per 10.'])
   expect(model.table().rows[1]).toEqual(['10 – 40', '30', '50%'])
   expect(draw(histogram, { bins: bins.slice(0, 1) }).model.notes).toEqual([])
+})
+
+test('while data arrives, a reference outside of it waits and is not drawn beside the plot', () => {
+  const series = [{ name: 's', points: [10, 20].map((x) => ({ x, y: 1 })) }]
+  const bins = [{ from: 10, to: 20, count: 1 }]
+  const places = [9, 10, 15, 20, 1000]
+  const references = places.map((x) => ({ label: String(x), x }))
+  const loading = { ...context, loading: true }
+  const drawings = [
+    draw(scatter, { series, references }, 400, 300, loading).drawing,
+    draw(histogram, { bins, references }, 400, 300, loading).drawing,
+  ]
+  for (const { references } of drawings) {
+    expect(references!.map(({ label }) => label)).toEqual(['10', '15', '20'])
+    expect(references!.every(({ at }) => at >= 0 && at <= 400)).toBe(true)
+  }
 })
 
 test('months differ in width, which is a time and not a date', () => {

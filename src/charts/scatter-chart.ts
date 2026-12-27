@@ -4,7 +4,7 @@ import { assignColors, type Paletted } from '../core/color.ts'
 import { createFormatter, createXFormatter, type Formatter } from '../core/format.ts'
 import { type Active, moveMark } from '../core/geometry.ts'
 import { colors, type Mark, type Style, symbolPath } from '../core/marks.ts'
-import { type Point, type PointsOptions, readPoints } from '../core/read-points.ts'
+import { inRange, type Point, type PointsOptions, readPoints } from '../core/read-points.ts'
 import { createValueScale } from '../core/scale.ts'
 import { thinCloud } from '../core/thin.ts'
 import { roundTicks, xTicks } from '../core/ticks.ts'
@@ -171,6 +171,7 @@ export const scatter: Kind<PointsModel, PointSelection> = {
 
     const x = points.map((point) => point.x).sort((a, b) => a - b)
     const [first, last] = [x[0]!, x.at(-1)!]
+    const { locate } = inRange([first, last])
     const inset = Math.min(edge, plot.width / 4)
     const along = (value: number) =>
       first === last
@@ -241,7 +242,7 @@ export const scatter: Kind<PointsModel, PointSelection> = {
         names,
         measure,
         text: context.text,
-        placeX: (value) => (typeof value === 'number' ? plot.x + along(value) : null),
+        placeX: (value) => (locate(value) === null ? null : plot.x + along(Number(value))),
       }),
       find(left, top) {
         let found: Active | null = null

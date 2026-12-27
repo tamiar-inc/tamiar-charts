@@ -13,10 +13,11 @@ export function draw<Model extends ChartModel<Selection>, Selection>(
   spec: object,
   width = 600,
   height = 300,
+  given = context,
 ): { model: Model; drawing: Drawing } {
-  const { model, issues } = kind.read(spec as Props, context)
+  const { model, issues } = kind.read(spec as Props, given)
   if (issues.length > 0) throw new Error(JSON.stringify(issues))
-  return { model, drawing: kind.layout(model, { width, height }, measure, context) }
+  return { model, drawing: kind.layout(model, { width, height }, measure, given) }
 }
 
 export const only = <Type extends Mark['kind']>(marks: Mark[], kind: Type) =>

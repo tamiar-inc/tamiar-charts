@@ -6,6 +6,7 @@ import type { Rect } from '../core/layout.ts'
 import type { Mark } from '../core/marks.ts'
 import { listValues } from '../core/parts.ts'
 import { type Bin, type BinsOptions, readBins } from '../core/read-distribution.ts'
+import { inRange } from '../core/read-points.ts'
 import { createValueScale } from '../core/scale.ts'
 import { numberTicks, roundTicks } from '../core/ticks.ts'
 import type { HistogramSpec } from '../schema/specs.ts'
@@ -115,6 +116,7 @@ export const histogram: Kind<BinsModel, Bin> = {
     const { plot, value } = axes
     const [first, last] = [bins[0]!.from, bins.at(-1)!.to]
     const along = (x: number) => ((x - first) / (last - first)) * plot.width
+    const { locate } = inRange([first, last])
     const boxes = bins.map(({ from, to }, index): Rect => {
       const top = value(heights[index]!)
       return {
@@ -158,7 +160,7 @@ export const histogram: Kind<BinsModel, Bin> = {
         names,
         measure,
         text,
-        placeX: (x) => (typeof x === 'number' ? plot.x + along(x) : null),
+        placeX: (x) => (locate(x) === null ? null : plot.x + along(Number(x))),
       }),
       find(x) {
         const index = boxes.findIndex((box) => x < box.x + box.width)
