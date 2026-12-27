@@ -6,7 +6,7 @@
     "dev": "bun --bun vite dev",
     "build": "bun --bun vite build",
     "preview": "wrangler dev",
-    "check": "tsc",
+    "check": "bun --bun scripts/types.ts && tsc",
     "test": "bun test src worker.test.ts",
     "e2e": "playwright test",
     "og": "bun scripts/og.ts",
