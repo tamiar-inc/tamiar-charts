@@ -1,6 +1,6 @@
 import { max } from 'd3-array'
 import { pointIn } from '../core/direction.ts'
-import { type Elbow, elbowPath, elbows } from '../core/elbow.ts'
+import { type Elbow, elbowPath, elbows, piecesOf } from '../core/elbow.ts'
 import { ceilPixels } from '../core/geometry.ts'
 import type { Rect } from '../core/layout.ts'
 import { countLayers } from '../core/layers.ts'
@@ -98,7 +98,7 @@ export const arrangeMetricTree: Arrange = (metrics, size, measure) => {
     blocks,
     column,
     shift,
-    widest > 0 ? (isDown ? widest + 6 : 16) : LANE,
+    widest > 0 ? (isDown ? widest + 10 : 18) : LANE,
   )
 
   // Along it.
@@ -139,7 +139,7 @@ export const arrangeMetricTree: Arrange = (metrics, size, measure) => {
     }
   })
 
-  const names = placeLabels(wires, labels, isDown, labelRoom, measure)
+  const names = placeLabels(wires, labels, labelRoom, breadth, measure)
   return {
     width: isDown ? breadth : length,
     height: isDown ? length : breadth,
@@ -190,31 +190,39 @@ function waysOf(node: number, { layers, edges }: Metrics): number[] {
 /** Where a label takes the place of its link. */
 type Name = { x: number; y: number; label: string; start: number; end: number }
 
-/** On the last piece of each link, unless another one is there; the tooltip has them all. */
+/**
+ * On the last piece of each link and inside the chart, unless another label or link is there; the
+ * tooltip has them all.
+ */
 function placeLabels(
   wires: Wire<Elbow>[],
   labels: string[],
-  isDown: boolean,
   room: number,
+  breadth: number,
   measure: Measure,
 ): (Name | null)[] {
-  const taken: { end: number; across: number; size: number }[] = []
-  return wires.map(({ route: { direction, end, across: places } }, index) => {
+  const pieces = wires.map(({ route }) => piecesOf(route))
+  const taken: Rect[] = []
+  return wires.map(({ route: { direction, end, across } }, index) => {
     if (!labels[index]) return null
+    const isDown = direction === 'down'
     const label = truncate(labels[index], MOST_LABEL, measure)
-    const [width, across] = [measure(label) + 8, places.at(-1)!]
-    const [length, size] = isDown ? [LABEL - 2, width] : [width, LABEL - 2]
-    const isFree = taken.every(
-      (other) => other.end !== end || Math.abs(other.across - across) >= (other.size + size) / 2,
-    )
-    if (!isFree) return null
-    taken.push({ end, across, size })
+    const [width, height] = [measure(label) + 8, LABEL - 2]
     const along = end - room / 2 - 1
-    return {
-      ...pointIn(direction, along, across),
-      label,
-      start: along - length / 2,
-      end: along + length / 2,
-    }
+    const { x, y } = pointIn(direction, along, across.at(-1)!)
+    const left = isDown ? Math.max(0, Math.min(breadth - width, x - width / 2)) : x - width / 2
+    const box = { x: left, y: y - height / 2, width, height }
+    const others = pieces.filter((_, link) => link !== index).flat()
+    if ([...taken, ...others].some((other) => isOver(box, other))) return null
+    taken.push(box)
+    const half = (isDown ? height : width) / 2
+    return { x: left + width / 2, y, label, start: along - half, end: along + half }
   })
 }
+
+/** Whether two boxes are closer than half the width of a line, which is a box without a width. */
+const isOver = (a: Rect, b: Rect) =>
+  a.x < b.x + b.width + 1 &&
+  b.x < a.x + a.width + 1 &&
+  a.y < b.y + b.height + 1 &&
+  b.y < a.y + a.height + 1

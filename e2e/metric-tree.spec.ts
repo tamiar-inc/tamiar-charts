@@ -34,6 +34,25 @@ test('texts are in the middle of their cards, also below the end of the window',
   }
 })
 
+test('the sublabel is right below the label, lighter, and above the number', async ({ page }) => {
+  await page.goto('?type=metric-tree')
+  const card = story(page, 'subscription app')
+    .locator('.tc-metric')
+    .filter({ hasText: 'Recurring revenue' })
+  await expect(card.getByText('This month', { exact: true })).toBeVisible()
+  const texts = await card.locator('b, small, strong').evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const { top, bottom } = node.getBoundingClientRect()
+      return { text: node.textContent, top, bottom, color: getComputedStyle(node).color }
+    }),
+  )
+  expect(texts.map(({ text }) => text)).toEqual(['Recurring revenue', 'This month', '$128K'])
+  const [label, sublabel, value] = texts
+  expect(sublabel!.top).toBeCloseTo(label!.bottom, 0)
+  expect(value!.top).toBeCloseTo(sublabel!.bottom, 0)
+  expect(sublabel!.color).not.toBe(label!.color)
+})
+
 test('the texts of a wide card stay in view while the chart scrolls', async ({ page }) => {
   await page.goto('?type=metric-tree')
   const scroller = story(page, 'lower than it needs').locator('.tc-scroll')

@@ -1,3 +1,4 @@
+import { listValues } from '../core/parts.ts'
 import { readMetricTree } from '../core/read-graph.ts'
 import type { ChartText } from '../core/text.ts'
 import type { MetricTreeSpec } from '../schema/specs.ts'
@@ -31,14 +32,22 @@ function createKind(): MetricKind {
 export const metricTreeKind = /* @__PURE__ */ createKind()
 
 function withSublabels(model: MetricModel, text: ChartText): MetricModel {
-  const sublabels = model.options.nodes.map(({ sublabel }) => sublabel)
+  const { nodes } = model.options
+  const sublabels = nodes.map(({ sublabel }) => sublabel)
   if (!sublabels.some(Boolean)) return model
+  const { rows } = model.table()
   return {
     ...model,
+    summary: listValues(
+      nodes.map(({ label, sublabel, value }, index) => ({
+        label: sublabel ? `${label} (${sublabel})` : label,
+        value: value === undefined ? '' : rows[index]![1]!,
+      })),
+      text,
+    ),
     table() {
-      const { columns, rows } = model.table()
       return {
-        columns: columns.toSpliced(1, 0, text.sublabel),
+        columns: model.table().columns.toSpliced(1, 0, text.sublabel),
         rows: rows.map((row, index) => row.toSpliced(1, 0, sublabels[index] ?? '–')),
       }
     },

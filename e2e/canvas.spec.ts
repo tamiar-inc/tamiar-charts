@@ -101,19 +101,19 @@ const countPaints = (page: Page) =>
 const paints = (page: Page) =>
   page.evaluate(() => (window as unknown as { paints: number[] }).paints.length)
 
-test('hover and keyboard do not paint, in any type', async ({ page }) => {
-  // As high as every first chart: when the page scrolls, those below it come near and paint.
-  await page.setViewportSize({ width: 1280, height: 1300 })
-  await countPaints(page)
-  for (const type of Object.keys(stories)) {
-    if (type === 'table') continue
+for (const type of Object.keys(stories)) {
+  if (type === 'table') continue
+  test(`hover and keyboard do not paint a ${type}`, async ({ page }) => {
+    // As high as every first chart: when the page scrolls, those below it come near and paint.
+    await page.setViewportSize({ width: 1280, height: 1300 })
+    await countPaints(page)
     await page.goto(`?type=${type}`)
     const card = page.locator('section').first()
     await expect(card.locator('canvas').first()).toBeAttached()
     // The borders of the map come later.
     await page.waitForLoadState('networkidle')
     const before = await paints(page)
-    expect(before, type).toBeGreaterThan(0)
+    expect(before).toBeGreaterThan(0)
     const plot = card.locator('.tc-surface')
     const box = (await plot.boundingBox())!
     for (let step = 1; step < 20; step++) {
@@ -121,11 +121,11 @@ test('hover and keyboard do not paint, in any type', async ({ page }) => {
     }
     await plot.focus()
     await page.keyboard.press('ArrowRight')
-    await expect(page.locator('.tc-tooltip'), type).toBeVisible()
+    await expect(page.locator('.tc-tooltip')).toBeVisible()
     await page.keyboard.press('End')
-    expect(await paints(page), type).toBe(before)
-  }
-})
+    expect(await paints(page)).toBe(before)
+  })
+}
 
 test('a graph wider than its chart scrolls to what the keyboard is at', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 })

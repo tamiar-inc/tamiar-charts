@@ -251,7 +251,7 @@ Only in code, not part of the spec: `loading`, `error`, `locale`, `className`, `
 - Nothing gets lost: a node of a `sankey` or `funnel-flow` cannot have fewer than its links bring or take. A step counts who did all steps before, as in a funnel.
 - Points without a `size` among others that have one are hollow.
 - Countries that are too small to see are points. What is not on the map is listed under it.
-- In a metric tree, a card is as wide as all below it, so most links go straight down; one over several layers passes beside the cards. A metric at the pointer shows all its ways to the top, and its parts. Numbers are short but never cut off; the tooltip and table have them in full, and long names.
+- In a metric tree, a card is as wide as all below it, so most links go straight down; one over several layers passes beside the cards. A metric at the pointer shows all its ways to the top, and its parts. Numbers are short but never cut off; the tooltip and table have them in full, and long names. They also have the label of a link that finds no room.
 - Links between metrics go straight and turn in arcs; those of a `sankey` or `funnel-flow` are curves as wide as their value.
 - Graphs and funnels that are wider than the chart scroll. With many children, long labels or little width, turn trees to the `right` and a funnel `down`.
 

@@ -4,6 +4,8 @@ import { random } from '../demo/story.ts'
 import { arrangeMetricTree } from '../src/charts/arrange-metric-tree.ts'
 import { LINKS, NODES } from '../src/charts/graph.ts'
 import { metricTreeKind } from '../src/charts/metric-tree-chart.ts'
+import { toHtml } from '../src/view/element.ts'
+import { drawMetricCards } from '../src/view/metric-cards.ts'
 import { speak } from '../src/core/describe.ts'
 import { piecesOf } from '../src/core/elbow.ts'
 import type { Rect } from '../src/core/layout.ts'
@@ -31,7 +33,7 @@ function randomTree(seed: number): MetricTreeSpec {
       source: `${index + 1}`,
       target: `${target}`,
       kind: next() < 0.5 ? ('component' as const) : ('driver' as const),
-      ...(next() < 0.2 && { label: '+0.4' }),
+      ...(next() < 0.3 && { label: next() < 0.5 ? '+0.4' : 'much stronger than thought' }),
     }))
   })
   return { type: 'metric-tree', nodes, links, direction: next() < 0.5 ? 'down' : 'right' }
@@ -52,7 +54,8 @@ test('in random trees no card or link is in the way of another one', () => {
     expect(validate(spec), `${seed}`).toMatchObject({ ok: true })
     const [width, height] = [200 + next() * 1200, 150 + next() * 900]
     const { model, drawing } = draw(metricTreeKind, spec, width, height)
-    const { boxes, wires } = arrangeMetricTree(model, { width, height }, measure)
+    const arrangement = arrangeMetricTree(model, { width, height }, measure)
+    const { boxes, wires } = arrangement
     // As high as the chart is without a height, besides its title and legend.
     const own = { width, height: model.height! - 90 }
     expect(arrangeMetricTree(model, own, measure).height, `${seed}`).toBe(own.height)
@@ -95,6 +98,22 @@ test('in random trees no card or link is in the way of another one', () => {
           expect(overlap(piece, other), `${seed}: ${link}`).toBeLessThan(-3)
         }
       }
+    })
+
+    // A label takes the place of its own link only, and it can be read.
+    const names = arrangement.labels.map((label): Rect => {
+      const size = measure(label.label) + 8
+      return { x: label.x - size / 2, y: label.y - 12, width: size, height: 16 }
+    })
+    names.forEach((name, index) => {
+      const hidden = pieces.filter((own) => own.some((piece) => overlap(piece, name) >= 0))
+      expect(hidden, `${seed}: ${index}`).toHaveLength(1)
+      for (const other of names.slice(index + 1)) {
+        expect(overlap(name, other), `${seed}: ${index}`).toBeLessThan(0.01)
+      }
+      for (const box of boxes) expect(overlap(name, box), `${seed}: ${index}`).toBeLessThan(0)
+      expect(name.x, `${seed}: ${index}`).toBeGreaterThanOrEqual(0)
+      expect(name.x + name.width, `${seed}: ${index}`).toBeLessThanOrEqual(drawing.width)
     })
 
     // Pointer and keys find every link, and from it both of its metrics.
@@ -158,6 +177,53 @@ test('says sublabels, all targets, and numbers in full', () => {
   expect(speak(model.describe({ index: 1, series: NODES })!)).toContain('Last 30 days')
   const plain = { ...product, nodes: product.nodes.map(({ id }) => ({ id })) }
   expect(draw(metricTreeKind, plain).model.table().columns).toEqual(['', 'Value', 'Next'])
+})
+
+test('a card has its sublabel right below its label', () => {
+  const { drawing } = draw(metricTreeKind, product)
+  const html = toHtml(drawMetricCards(drawing.cards!))
+  expect(html).toContain('<b>Orders</b><small>Last 30 days</small><strong>1.23M</strong>')
+  expect(html.match(/<small>/g)).toHaveLength(1)
+})
+
+test('the name of the chart tells metrics apart that differ by their sublabel only', () => {
+  const nodes = [
+    { id: 'a', label: 'Revenue', sublabel: 'This month', value: 1_284_000.5 },
+    { id: 'b', label: 'Revenue', sublabel: 'Last month', value: 1200 },
+    { id: 'c', label: 'Orders', value: null },
+  ]
+  const links = [component('b', 'a'), component('c', 'a')]
+  expect(draw(metricTreeKind, { nodes, links }).model.summary).toBe(
+    'Revenue (This month) 1,284,000.5, Revenue (Last month) 1,200, Orders No data',
+  )
+})
+
+test('metrics are wide enough for the parts of one that they share', () => {
+  const parts = ['c', 'd', 'e', 'f', 'g']
+  const { drawing } = draw(
+    metricTreeKind,
+    {
+      nodes: ['top', 'a', 'b', 'shared', ...parts].map((id) => ({ id })),
+      links: [
+        component('a', 'top'),
+        component('b', 'top'),
+        driver('shared', 'a'),
+        driver('shared', 'b'),
+        ...parts.map((id) => component(id, 'shared')),
+      ],
+    },
+    1200,
+  )
+  const [top, a, b, shared, first, , , , last] = drawing.cards!
+  const endOf = ({ x, width }: Rect) => x + width
+  for (const [start, end] of [
+    [a!, b!],
+    [shared!, shared!],
+    [first!, last!],
+  ]) {
+    expect(start!.x).toBeCloseTo(top!.x)
+    expect(endOf(end!)).toBeCloseTo(endOf(top!))
+  }
 })
 
 test('all cards are as high as the fullest one, and low if none has a number', () => {
