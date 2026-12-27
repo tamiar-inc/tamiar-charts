@@ -118,11 +118,12 @@ const middleOf = ({ start, end }: Span) => (start + end) / 2
 /** The nearest place within a reach that keeps its distance from others, or the best there is. */
 function findFree(wanted: number, { start, end }: Span, taken: number[], distance: number) {
   const nearest = Math.max(start, Math.min(end, wanted))
+  const near = taken.filter((other) => start - other < distance && other - end < distance)
   let best = { place: nearest, room: 0 }
   for (let step = 0; step <= end - start; step += 2) {
     for (const place of [nearest + step, nearest - step]) {
       if (place < start || place > end) continue
-      const room = min(taken, (other) => Math.abs(other - place)) ?? distance
+      const room = min(near, (other) => Math.abs(other - place)) ?? distance
       if (room >= distance) return place
       if (room > best.room) best = { place, room }
     }
