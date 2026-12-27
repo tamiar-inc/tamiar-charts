@@ -35,8 +35,9 @@ function isPartOf(part: unknown, whole: unknown, key = ''): boolean {
   if (typeof part === 'string' && texts.test(key)) return String(whole).startsWith(part)
   if (typeof part !== 'object' || part === null) return part === whole
   if (Array.isArray(part) !== Array.isArray(whole)) return false
+  // The keys of colors are names of series, which can also be `title`.
   return Object.entries(part).every(([name, value]) =>
-    isPartOf(value, (whole as Record<string, unknown>)[name], name),
+    isPartOf(value, (whole as Record<string, unknown>)[name], key === 'colors' ? '' : name),
   )
 }
 

@@ -3,6 +3,7 @@ import { questions } from '../demo/openui/questions.ts'
 import { writeProgram } from '../demo/openui/write-program.ts'
 import { stories } from '../demo/stories.ts'
 import { type ChartSpec, validate } from '../src/schema/index.ts'
+import { randomProgram } from './random-program.ts'
 import { leaves, read, readCharts } from './read-charts.ts'
 
 /** A chart with one value, and what else the program has. */
@@ -353,4 +354,9 @@ test('charts can share data, and have as much of their own as they need', () => 
   for (const { problem, spec } of charts) expect([problem, spec.x]).toEqual([undefined, days])
   const many = Array.from({ length: 200_000 }, (_, index) => index)
   expect(specOf(`a = LineChart("A", "number", [${many.join(', ')}], [])`).x).toEqual(many)
+})
+
+test('a random program has its mistake also where it has no number', () => {
+  const { source } = randomProgram(7328, 'wrong')
+  expect(readCharts(source).filter(({ problem }) => problem)).toHaveLength(1)
 })

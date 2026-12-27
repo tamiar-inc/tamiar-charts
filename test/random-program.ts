@@ -145,13 +145,13 @@ export function randomProgram(seed: number, kind: 'right' | 'wrong'): RandomProg
     },
   }
 
-  /** All places with a number. */
+  /** All places for a number: where one is, or null. */
   const numbersIn = (value: object): typeof marked =>
     Object.entries(value).flatMap(([key, item]) => {
       const parent = value as Record<string, unknown>
       if (typeof item === 'object' && item !== null) return numbersIn(item as object)
       const own = Array.isArray(value) ? Number(key) : key
-      return typeof item === 'number' && key !== 'incomplete' && value !== null
+      return (typeof item === 'number' || item === null) && key !== 'incomplete'
         ? [{ parent, key: own }]
         : []
     })
