@@ -13,6 +13,8 @@ const imports: [string, string][] = [
   ['everything in ./vue', `export * from './dist/vue.js'`],
   ['one type in ./svelte', `export { LineChart } from './dist/svelte.js'`],
   ['everything in ./svelte', `export * from './dist/svelte.js'`],
+  ['one type in ./solid', `export { LineChart } from './dist/solid.js'`],
+  ['everything in ./solid', `export * from './dist/solid.js'`],
   ['one type in .', `export { createChart, LineChart } from './dist/index.js'`],
   ['everything in .', `export * from './dist/index.js'`],
   ['./themes', `export * from './dist/themes.js'`],
@@ -41,7 +43,9 @@ for (const [name, code] of imports) {
       write: false,
       minify: true,
       lib: { entry, formats: ['es'] },
-      rolldownOptions: { external: [/^react/, /^vue$/, /^svelte/, /^@openuidev/] },
+      rolldownOptions: {
+        external: [/^react/, /^vue$/, /^svelte/, /^solid-js$/, /^@solidjs/, /^@openuidev/],
+      },
     },
   })
   const output = [result].flat().flatMap((bundle) => ('output' in bundle ? bundle.output : []))

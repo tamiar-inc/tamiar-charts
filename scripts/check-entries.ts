@@ -6,6 +6,7 @@ const core = ['d3-array']
 const react = [...core, 'react', 'react-dom']
 const vue = [...core, 'vue']
 const svelte = [...core, 'svelte']
+const solid = [...core, 'solid-js', '@solidjs/web']
 const allowed: Record<string, string[]> = {
   index: core,
   themes: [],
@@ -13,11 +14,17 @@ const allowed: Record<string, string[]> = {
   react,
   vue,
   svelte,
+  solid,
   openui: [...react, 'zod', '@openuidev/react-lang'],
 }
 
 /** Words that only code of a framework has. */
-const traces = { react: /\b(p?react|jsxs?)\b/i, vue: /\bvue\b/i, svelte: /\bsvelte\b/i }
+const traces = {
+  react: /\b([Pp]react|[Rr]eact|jsxs?)\b/,
+  vue: /\bvue\b/i,
+  svelte: /\bsvelte\b/i,
+  'solid-js': /\bsolid-?js\b/i,
+}
 
 /** `import … from "x"`, `export … from "x"`, `import "x"` and `import("x")`. */
 const imports = /(?:^(?:import|export)\b[^"'\n]*\bfrom|^import|\bimport\()\s*["']([^"'\n]+)["']/gm

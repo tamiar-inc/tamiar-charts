@@ -8,6 +8,7 @@ export default defineConfig({
     vue: 'src/vue/index.ts',
     svelte: 'src/svelte/index.ts',
     'svelte/core': 'src/svelte/core.ts',
+    solid: 'src/solid/index.ts',
     schema: 'src/schema/index.ts',
     openui: 'src/openui/index.ts',
     themes: 'src/themes/index.ts',

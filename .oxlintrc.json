@@ -34,9 +34,11 @@
                   "svelte/*",
                   "solid-js",
                   "solid-js/*",
+                  "@solidjs/*",
                   "**/react/*",
                   "**/vue/*",
-                  "**/svelte/*"
+                  "**/svelte/*",
+                  "**/solid/*"
                 ],
                 "message": "The core knows no framework."
               }
@@ -46,8 +48,8 @@
       }
     },
     {
-      "files": ["**/vue/**", "test/**/vue*"],
-      "rules": { "react/rules-of-hooks": "off" }
+      "files": ["**/vue/**", "test/**/vue*", "**/solid/**", "test/**/solid*"],
+      "rules": { "react/rules-of-hooks": "off", "react/jsx-key": "off" }
     }
   ],
   "ignorePatterns": ["**/dist", "website/src/components/ui"]

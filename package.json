@@ -1,7 +1,7 @@
 {
   "name": "@tamiar/charts",
   "version": "0.1.0",
-  "description": "Charts for React, Vue and Svelte from one plain JSON spec, for dashboards and generative UI",
+  "description": "Charts for React, Vue, Svelte and Solid from one plain JSON spec, for dashboards and generative UI",
   "keywords": [
     "ai",
     "canvas",
@@ -10,6 +10,7 @@
     "generative-ui",
     "openui",
     "react",
+    "solid",
     "svelte",
     "vue"
   ],
@@ -31,6 +32,11 @@
       "types": "./dist/svelte.d.ts",
       "svelte": "./dist/svelte.js",
       "default": "./dist/svelte.js"
+    },
+    "./solid": {
+      "types": "./dist/solid.d.ts",
+      "solid": "./dist/solid.js",
+      "default": "./dist/solid.js"
     },
     "./schema": "./dist/schema.js",
     "./openui": "./dist/openui.js",
@@ -62,6 +68,8 @@
     "@arethetypeswrong/core": "^0.18.5",
     "@openuidev/react-lang": "^1.4.2",
     "@playwright/test": "^1.66.1",
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@solidjs/web": "^2.0.6",
     "@sveltejs/ts-content-mapper": "^0.2.2",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@tanstack/devtools": "^0.17.2",
@@ -82,6 +90,7 @@
     "publint": "^0.3.25",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "solid-js": "^2.0.6",
     "svelte": "^5.63.0",
     "svelte-check": "^4.8.2",
     "topojson-client": "^3.1.0",
@@ -96,8 +105,10 @@
   },
   "peerDependencies": {
     "@openuidev/react-lang": "^1.4.2",
+    "@solidjs/web": ">=2",
     "react": ">=18",
     "react-dom": ">=18",
+    "solid-js": ">=2",
     "svelte": ">=5.29",
     "vue": ">=3.5"
   },
@@ -105,10 +116,16 @@
     "@openuidev/react-lang": {
       "optional": true
     },
+    "@solidjs/web": {
+      "optional": true
+    },
     "react": {
       "optional": true
     },
     "react-dom": {
+      "optional": true
+    },
+    "solid-js": {
       "optional": true
     },
     "svelte": {
