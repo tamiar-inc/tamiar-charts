@@ -1,7 +1,7 @@
-import { group, sum } from 'd3-array'
+import { group, max, min, sum } from 'd3-array'
 import { createFormatter, type Formatter, formatShare } from '../core/format.ts'
 import type { DataLabelMark, Rect } from '../core/layout.ts'
-import { assignLayers, type Edge, layerLength, placeLayers } from '../core/layers.ts'
+import { assignLayers, countLayers, type Edge, layerLength, placeLayers } from '../core/layers.ts'
 import type { Mark } from '../core/marks.ts'
 import { type Measure, truncate } from '../core/measure.ts'
 import { listValues } from '../core/parts.ts'
@@ -201,14 +201,14 @@ export const flowKind = (type: 'path' | 'journey'): FlowKind => ({
     const { links } = options
     const values = nodes.map(({ value }) => value ?? 0)
     const { gap, card } = looks[type]
-    const count = Math.max(...layers) + 1
+    const count = countLayers(layers)
     const labels = nodes.map(({ label, value, isFinal }) => ({
       label,
       value: value === null ? '–' : isFinal ? format.short(value) : '',
     }))
     const columns = card
       ? placeCards(count, size.width, card)
-      : placeBars(count, size.width, Math.max(...labels.map((own) => measure(nameOf(own)))))
+      : placeBars(count, size.width, max(labels, (own) => measure(nameOf(own))) ?? 0)
 
     const request = { layers, edges: edgesOf(options), gap }
     const thin = { sizes: nodes.map(() => 2), edgeSizes: links.map(() => 1) }
@@ -291,7 +291,7 @@ const edgesOf = ({ links }: FlowOptions): Edge[] =>
 
 /** Cards are equally high, whatever their value; the links between them are not. */
 function cardSizes(height: number, nodes: Stop[], links: FlowOptions['links']) {
-  const most = Math.max(0, ...nodes.map(({ value }) => value ?? 0))
+  const most = max(nodes, ({ value }) => value) ?? 0
   const scale = most > 0 ? (height - 8) / most : 0
   return {
     scale,
@@ -348,7 +348,7 @@ function scaleFor(
   links: FlowOptions['links'],
   length: number,
 ): number {
-  const values = Array.from({ length: Math.max(...layers) + 1 }, () => 0)
+  const values = Array.from({ length: countLayers(layers) }, () => 0)
   const counts = [...values]
   const add = (layer: number, value: number) => {
     values[layer]! += value
@@ -362,7 +362,7 @@ function scaleFor(
   const scales = values.flatMap((value, layer) =>
     value > 0 ? [(length - (counts[layer]! - 1) * gap) / value] : [],
   )
-  return scales.length > 0 ? Math.max(0, Math.min(...scales)) : 0
+  return Math.max(0, min(scales) ?? 0)
 }
 
 /** Where links leave and reach their nodes, in the order of what is at their other end. */

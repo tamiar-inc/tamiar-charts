@@ -97,7 +97,7 @@ export const histogram: Kind<BinsModel, Bin> = {
   ) {
     const { bins, references } = options
     const names = { references, horizontal: false, format, formatX }
-    const highest = Math.max(...heights, ...references.flatMap(({ value }) => value ?? []))
+    const highest = max([...heights, ...references.flatMap(({ value }) => value ?? [])]) ?? 0
     const axes = layoutAxes({
       width,
       height,

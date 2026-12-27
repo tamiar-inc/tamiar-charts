@@ -1,7 +1,14 @@
-import { group } from 'd3-array'
+import { group, max } from 'd3-array'
 import { createFormatter, formatChange } from '../core/format.ts'
 import type { DataLabelMark, Rect } from '../core/layout.ts'
-import { assignLayers, type Edge, layerLength, placeLayers, withoutCycles } from '../core/layers.ts'
+import {
+  assignLayers,
+  countLayers,
+  type Edge,
+  layerLength,
+  placeLayers,
+  withoutCycles,
+} from '../core/layers.ts'
 import { colors, lineStyles, type Mark } from '../core/marks.ts'
 import { type Measure, truncate } from '../core/measure.ts'
 import { listValues } from '../core/parts.ts'
@@ -157,9 +164,9 @@ export const metricKind = (type: 'tree' | 'graph'): MetricKind => ({
 
   layout({ options, layers, edges }, size, measure, { locale, text }) {
     const { nodes, links } = options
-    const count = Math.max(...layers) + 1
+    const count = countLayers(layers)
     const labels = links.map(({ label = '' }) => label)
-    const widest = Math.max(0, ...labels.map(measure))
+    const widest = max(labels, measure) ?? 0
     const least = Math.min(MOST_BETWEEN, Math.max(BETWEEN, widest && widest + 2 * ARROW + 12))
     const wide = Math.max(
       CARD.width,

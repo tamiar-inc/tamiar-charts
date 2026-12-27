@@ -131,6 +131,11 @@ test('nodes and links are found by pointer and keys, and selected by their ids',
   }
 })
 
+test('many nodes are no error', () => {
+  const nodes = Array.from({ length: 150_000 }, (_, index) => ({ id: `${index}` }))
+  expect(draw(metricKind('graph'), { nodes }).drawing.cards).toHaveLength(150_000)
+})
+
 test('steps of a journey say how many of the first are left', () => {
   const { model, drawing } = draw(flowKind('journey'), {
     nodes: [

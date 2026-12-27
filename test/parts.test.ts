@@ -56,6 +56,13 @@ test('parts that overlap are bars of their own, in every type', () => {
   expect(alone.model.table().columns).toEqual(['', 'Value'])
 })
 
+test('many parts are no error, whole or beside each other', () => {
+  const many = Array.from({ length: 150_000 }, (_, index) => ({ label: `${index}`, value: 1 }))
+  expect(only(draw(pie, { parts: many }).drawing.marks, 'path')).toHaveLength(150_000)
+  const beside = draw(pie, { parts: many, additive: false }).drawing
+  expect(only(beside.marks, 'box')).toHaveLength(150_000)
+})
+
 test('other is gray and does not take a color', () => {
   const { model } = draw(pie, {
     parts: [{ label: 'Other', value: 1, other: true }, ...parts],

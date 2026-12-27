@@ -1,3 +1,4 @@
+import { max } from 'd3-array'
 import { distanceTo, moveMark } from '../core/geometry.ts'
 import type { DataLabelMark, Rect } from '../core/layout.ts'
 import { colors, type Mark } from '../core/marks.ts'
@@ -33,7 +34,7 @@ export function drawRows(
 ): Drawing {
   const row = Math.min(MAX_ROW, Math.max(MIN_ROW, height / rows.length))
   const bar = Math.min(MAX_BAR, row - TEXT - 6)
-  const longest = whole ?? Math.max(...rows.map(({ value }) => value))
+  const longest = whole ?? max(rows, ({ value }) => value) ?? 0
   const boxes = rows.map(({ value }, index): Rect => ({
     x: 0,
     y: index * row + TEXT,

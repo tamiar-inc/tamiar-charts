@@ -1,3 +1,4 @@
+import { max, min } from 'd3-array'
 import { spread } from './spread.ts'
 
 /** From a node to another, by their places in a list. */
@@ -171,14 +172,16 @@ export function placeLayers({ layers, sizes, edges, edgeSizes, gap, length }: La
     ),
   )
   // In the middle of the space, wherever the rounds have moved it all.
-  const top = Math.min(...places.map(({ size }, place) => centers[place]! - size / 2))
-  const bottom = Math.max(...places.map(({ size }, place) => centers[place]! + size / 2))
+  const top = min(places, ({ size }, place) => centers[place]! - size / 2) ?? 0
+  const bottom = max(places, ({ size }, place) => centers[place]! + size / 2) ?? 0
   const shifted = centers.map((center) => center + (length - top - bottom) / 2)
   return {
     centers: shifted.slice(0, sizes.length),
     ways: between.map((passed) => passed.map((place) => shifted[place]!)),
   }
 }
+
+export const countLayers = (layers: number[]): number => (max(layers) ?? 0) + 1
 
 /** The space the fullest layer needs. */
 export function layerLength({
@@ -188,12 +191,12 @@ export function layerLength({
   edgeSizes,
   gap,
 }: Omit<LayerRequest, 'length'>) {
-  const lengths = Array.from({ length: Math.max(0, ...layers) + 1 }, () => -gap)
+  const lengths = Array.from({ length: countLayers(layers) }, () => -gap)
   layers.forEach((layer, node) => (lengths[layer]! += sizes[node]! + gap))
   edges.forEach(([from, to], edge) => {
     for (let layer = layers[from]! + 1; layer < layers[to]!; layer++) {
       lengths[layer]! += edgeSizes[edge]! + gap
     }
   })
-  return Math.max(0, ...lengths)
+  return Math.max(0, max(lengths) ?? 0)
 }

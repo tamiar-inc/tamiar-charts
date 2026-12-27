@@ -1,3 +1,4 @@
+import { max } from 'd3-array'
 import { arc, pie, type PieArcDatum } from 'd3-shape'
 import { moveMark } from '../core/geometry.ts'
 import type { DataLabelMark } from '../core/layout.ts'
@@ -26,7 +27,7 @@ function labelSlices(
   { width, height }: Size,
   measure: Measure,
 ): { labels: DataLabelMark[]; radius: number; moved: number } {
-  const widest = Math.max(0, ...slices.map(({ data }) => measure(nameOf(data))))
+  const widest = max(slices, ({ data }) => measure(nameOf(data))) ?? 0
   const beside = Math.min(widest, width * 0.3) + REACH + 4
   const radius = Math.max(24, Math.min(height / 2 - LINE_HEIGHT, width / 2 - beside))
   const edge = radius + REACH

@@ -1,4 +1,4 @@
-import { extent } from 'd3-array'
+import { extent, minIndex } from 'd3-array'
 import { layoutAxes } from '../core/axes.ts'
 import { createFormatter, createXFormatter, type Formatter } from '../core/format.ts'
 import { moveMark } from '../core/geometry.ts'
@@ -156,8 +156,7 @@ export const box: Kind<BoxModel, BoxSelection> = {
         },
       }),
       find(x) {
-        const distances = at.map((place) => Math.abs(place - x))
-        return { index: distances.indexOf(Math.min(...distances)), series: 0 }
+        return { index: minIndex(at, (place) => Math.abs(place - x)), series: 0 }
       },
       move: (active, key) => moveMark([boxes.length], active, key),
       anchor: ({ index }) => ({ x: at[index]! + size / 2, y: value(boxes[index]!.median) }),

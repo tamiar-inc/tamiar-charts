@@ -1,4 +1,4 @@
-import { sum } from 'd3-array'
+import { max, sum } from 'd3-array'
 import type { ValueFormat } from './format.ts'
 import {
   createReader,
@@ -58,7 +58,7 @@ export function readParts(props: Props, loading = false): Read<PartsOptions> {
   const additive = read.flag(props.additive, 'additive') !== false
   const listed = additive
     ? sum(parts, ({ value }) => value)
-    : Math.max(0, ...parts.map(({ value }) => value))
+    : (max(parts, ({ value }) => value) ?? 0)
   if (total !== null && listed > total * EXACT) {
     report(
       'total',

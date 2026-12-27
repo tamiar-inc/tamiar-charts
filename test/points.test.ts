@@ -128,6 +128,14 @@ test('the area of a bin is true to its count, whatever its width', () => {
   expect(draw(histogram, { bins: bins.slice(0, 1) }).model.notes).toEqual([])
 })
 
+test('many bins are no error', () => {
+  const bins = Array.from({ length: 150_000 }, (_, from) => ({ from, to: from + 1, count: from }))
+  const { marks } = draw(histogram, { bins }).drawing
+  const bars = only(marks, 'box').filter(({ fill }) => fill === 'var(--tc-c1)')
+  expect(bars).toHaveLength(150_000)
+  expect(bars.at(-1)!.height).toBeGreaterThan(200)
+})
+
 test('while data arrives, a reference outside of it waits and is not drawn beside the plot', () => {
   const series = [{ name: 's', points: [10, 20].map((x) => ({ x, y: 1 })) }]
   const bins = [{ from: 10, to: 20, count: 1 }]
