@@ -12,7 +12,7 @@ import {
   linkedOnly,
   readFlow,
 } from '../core/read-graph.ts'
-import { ribbonPath } from '../core/route.ts'
+import { curves, ribbonPath, type Route } from '../core/route.ts'
 import { type Card, drawCards } from '../view/cards.ts'
 import { type GraphSelection, NODES, readGraphDrawing, selectFrom, type Wire } from './graph.ts'
 import {
@@ -238,12 +238,12 @@ export const flowKind = (type: 'path' | 'journey'): FlowKind => ({
 
     const isOther = (index: number) => nodes[index]!.other
     const marks: Mark[] = [
-      ...wires.map(({ left, right, route }): Mark => ({
+      ...wires.map(({ from, to, route }): Mark => ({
         kind: 'path',
         path: ribbonPath({ ...route, width: Math.max(0.75, route.width) }),
         x: 0,
         y: 0,
-        fill: isOther(left) || isOther(right) ? OTHER : COLOR,
+        fill: isOther(from) || isOther(to) ? OTHER : COLOR,
         opacity: 0.3,
       })),
       ...stubs.map((box): Mark => ({ kind: 'box', ...box, fill: OTHER, opacity: 0.6 })),
@@ -258,7 +258,7 @@ export const flowKind = (type: 'path' | 'journey'): FlowKind => ({
           }))),
     ]
     const shared = { width: columns.width, height, marks }
-    const reading = readGraphDrawing(boxes, layers, wires)
+    const reading = readGraphDrawing(boxes, layers, wires, curves)
     if (!card) {
       return {
         ...shared,
@@ -386,7 +386,7 @@ function connect({
   scale: number
   columns: Columns
   isCard: boolean
-}): { wires: Wire[]; stubs: Rect[] } {
+}): { wires: Wire<Route>[]; stubs: Rect[] } {
   const middle = (node: number) => boxes[node]!.y + boxes[node]!.height / 2
   const starts: number[] = []
   const ends: number[] = []
@@ -424,14 +424,14 @@ function connect({
     if (stop > 0)
       stubs.push({ x: box.x + box.width, y: end, width: STUB, height: Math.max(1, stop) })
   })
-  const wires = links.map(({ source, target }, link): Wire => {
+  const wires = links.map(({ source, target }, link): Wire<Route> => {
     const passed = ways[link]!.map((y, index) => ({
       y,
       x: columns.at[layers[source]! + 1 + index]!,
     }))
     return {
-      left: source,
-      right: target,
+      from: source,
+      to: target,
       route: {
         x: [
           boxes[source]!.x + columns.size,

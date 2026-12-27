@@ -7,14 +7,16 @@ import type { Drawing } from './plotted-chart.ts'
 
 export type Row = {
   label: string
-  /** Stands at the end of the row. */
-  text: string
+  /** The value, and what else is said of it. */
+  text: string[]
   value: number
   color: string
   /** A paler part of the bar, up to this value. */
   until?: number
 }
 
+/** Between the texts of one bar. */
+export const SEPARATOR = ' · '
 const ROW = 44
 const MIN_ROW = 34
 const MAX_ROW = 84
@@ -24,6 +26,24 @@ const TEXT = 18
 
 /** Total height with a title, for that many rows. */
 export const rowsHeight = (count: number): number => count * ROW + 64
+
+/** A bar on its track, given the box for a share of the whole. */
+export function barMarks(
+  { label, value, color, until = 0 }: Row,
+  longest: number,
+  hasTrack: boolean,
+  boxOf: (share: number) => Rect,
+): Mark[] {
+  const part = (share: number) => ({ kind: 'box' as const, ...boxOf(share), radii: [2, 2, 2, 2] })
+  return [
+    ...(hasTrack ? [{ ...part(1), fill: colors.rule, opacity: 0.6 }] : []),
+    ...(until > 0 ? [{ ...part(until / longest), fill: color, opacity: 0.3, series: label }] : []),
+    { ...part(shareOf(value, longest)), fill: color, series: label },
+  ]
+}
+
+export const shareOf = (value: number, longest: number): number =>
+  longest > 0 ? value / longest : 0
 
 /** A bar per row, each on a track as long as the whole. */
 export function drawRows(
@@ -35,25 +55,18 @@ export function drawRows(
   const row = Math.min(MAX_ROW, Math.max(MIN_ROW, height / rows.length))
   const bar = Math.min(MAX_BAR, row - TEXT - 6)
   const longest = whole ?? max(rows, ({ value }) => value) ?? 0
-  const boxes = rows.map(({ value }, index): Rect => ({
+  const boxOf = (index: number, share: number): Rect => ({
     x: 0,
     y: index * row + TEXT,
-    width: longest > 0 ? (value / longest) * width : 0,
+    width: share * width,
     height: bar,
-  }))
-
-  const marks = rows.flatMap(({ color, label, until = 0 }, index): Mark[] => {
-    const box = boxes[index]!
-    const shape = { kind: 'box' as const, ...box, radii: [2, 2, 2, 2] }
-    return [
-      ...(whole === null ? [] : [{ ...shape, width, fill: colors.rule, opacity: 0.6 }]),
-      ...(until > 0
-        ? [{ ...shape, width: (until / longest) * width, fill: color, opacity: 0.3, series: label }]
-        : []),
-      { ...shape, fill: color, series: label },
-    ]
   })
-  const labels = rows.flatMap(({ label, text }, index): DataLabelMark[] => {
+  const marks = rows.flatMap((own, index) =>
+    barMarks(own, longest, whole !== null, (share) => boxOf(index, share)),
+  )
+  const labels = rows.flatMap((own, index): DataLabelMark[] => {
+    const { label } = own
+    const text = own.text.join(SEPARATOR)
     const y = index * row + TEXT - 6
     return [
       { x: 0, y, anchor: 'start', label: truncate(label, width - measure(text) - 12, measure) },
@@ -73,7 +86,7 @@ export function drawRows(
     },
     move: (active, key) => moveMark([rows.length], active, key, true),
     anchor: ({ index }) => {
-      const { width, y, height } = boxes[index]!
+      const { width, y, height } = boxOf(index, shareOf(rows[index]!.value, longest))
       return { x: width, y: y + height / 2 }
     },
     highlight: ({ index }) => [

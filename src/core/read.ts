@@ -1,6 +1,7 @@
 import { colorPattern } from './color.ts'
 import type { ValueFormat, XFormat } from './format.ts'
 import { type Issue, type Report, reporter } from './issue.ts'
+import { type Direction, directions } from './direction.ts'
 import type { XValue } from './x.ts'
 import { type ResolvedX, resolveX } from './x.ts'
 
@@ -399,6 +400,15 @@ export function checkReferences(
       isOrdered ? 'Use an x between the first and the last x.' : 'Use one of the values of x.',
     )
   })
+}
+
+export function readDirection({ props, report }: Reader, usual: Direction): Direction {
+  const { direction = null } = props
+  const known = directions.find((name) => name === direction)
+  if (direction !== null && !known) {
+    report('direction', `direction is ${show(direction)}`, 'Use right or down.')
+  }
+  return known ?? usual
 }
 
 export function readNumber(props: Props, loading = false): Read<NumberOptions> {

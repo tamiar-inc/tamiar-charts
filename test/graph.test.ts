@@ -11,9 +11,11 @@ import {
   placeLayers,
   withoutCycles,
 } from '../src/core/layers.ts'
+import { elbowPath, placeLanes } from '../src/core/elbow.ts'
+import { placeTree } from '../src/core/place-tree.ts'
 import { routeAt } from '../src/core/route.ts'
 import { spread } from '../src/core/spread.ts'
-import { validate } from '../src/schema/index.ts'
+import { type TreeSpec, validate } from '../src/schema/index.ts'
 import { context, draw, measure, only } from './draw.ts'
 
 test('a node comes after everything that leads to it', () => {
@@ -210,8 +212,8 @@ const tree = {
 test('a tree grows from its root, and says value, change, status and kind of link', () => {
   const { model, drawing } = draw(metricKind('tree'), tree)
   const { cards = [], marks } = drawing
-  expect(cards[0]!.x).toBeLessThan(cards[1]!.x)
-  expect(cards[1]!.x).toBeLessThan(cards[2]!.x)
+  expect(cards[0]!.y).toBeLessThan(cards[1]!.y)
+  expect(cards[1]!.y).toBeLessThan(cards[2]!.y)
   expect(cards[0]).toMatchObject({ value: '$110', status: 'good', change: { text: '+10%' } })
   expect(cards[1]).toMatchObject({ value: 'No data', quiet: true })
   expect(only(marks, 'path').filter(({ dash }) => dash)).toHaveLength(1)
@@ -227,9 +229,76 @@ test('a tree grows from its root, and says value, change, status and kind of lin
   expect(speak(model.describe({ index: 2, series: NODES })!)).toBe(
     'speed. Value 20%. Previous period 25% −5 pp. At the 95th percentile',
   )
-  // From the root, right goes to what it is made of.
-  const link = drawing.move({ index: 0, series: NODES }, 'ArrowRight')!
-  expect(drawing.move(link, 'ArrowRight')).toEqual({ index: 1, series: NODES })
+  // From the root, the keys go the same way as the tree.
+  const toRight = draw(metricKind('tree'), { ...tree, direction: 'right' }).drawing
+  expect(toRight.cards![0]!.x).toBeLessThan(toRight.cards![1]!.x)
+  for (const [{ move }, key] of [
+    [drawing, 'ArrowDown'],
+    [toRight, 'ArrowRight'],
+  ] as const) {
+    const link = move({ index: 0, series: NODES }, key)!
+    expect(link).toEqual({ index: 0, series: LINKS })
+    expect(move(link, key)).toEqual({ index: 1, series: NODES })
+  }
+})
+
+test('every parent is over the middle of its children, and no two families share their space', () => {
+  // 0 has 1 and 2 with three children each, and 3 to 7 without any.
+  const edges: Edge[] = [
+    ...[1, 2, 3, 4, 5, 6, 7].map((child): Edge => [0, child]),
+    ...[8, 9, 10].map((child): Edge => [1, child]),
+    ...[11, 12, 13].map((child): Edge => [2, child]),
+  ]
+  const layers = assignLayers(14, edges)
+  const places = placeTree(layers, edges)
+  expect(Math.min(...places)).toBe(0)
+  expect(places[0]).toBe((places[1]! + places[7]!) / 2)
+  expect(places[1]).toBe(places[9])
+  expect(places[2]).toBe(places[12])
+  for (const layer of [1, 2]) {
+    const own = places.filter((_, node) => layers[node] === layer)
+    own.slice(1).forEach((place, index) => {
+      expect(place - own[index]!).toBeGreaterThanOrEqual(1)
+    })
+  }
+  // While a tree arrives, there can be several.
+  expect(placeTree([0, 0, 1], [[1, 2]])).toEqual([0, 1, 1])
+})
+
+test('links of trees and graphs go straight and turn in arcs, found where they are drawn', () => {
+  for (const [type, direction] of [
+    ['tree', 'down'],
+    ['tree', 'right'],
+    ['graph', undefined],
+  ] as const) {
+    const { chart } = stories[type][0]!
+    const { drawing } = draw(metricKind(type), { ...chart, direction })
+    const paths = only(drawing.marks, 'path').filter(({ stroke }) => stroke)
+    expect(paths.map(({ path }) => path).join('')).toMatch(/^[MLA\d\s.e-]+$/)
+    ;(chart as TreeSpec).links.forEach((_, index) => {
+      const link = { index, series: LINKS }
+      const { x, y } = drawing.anchor(link)
+      expect(drawing.find(x, y), `${type} ${direction}`).toEqual(link)
+    })
+  }
+})
+
+test('links turn in lanes of their own, so that parallel ones do not cross', () => {
+  const lanes = placeLanes(
+    [
+      { from: 0, to: 100 },
+      { from: 20, to: 120 },
+      { from: 300, to: 200 },
+      { from: 50, to: 50 },
+    ],
+    0,
+    30,
+  )
+  expect(lanes).toEqual([20, 10, 10, 15])
+  const elbow = { direction: 'right', start: 0, end: 30, across: [0, 4], lanes: [10] } as const
+  expect(elbowPath({ ...elbow, across: [0, 4], lanes: [10] })).toBe(
+    'M0 0L8 0A2 2 0 0 1 10 2L10 2A2 2 0 0 0 12 4L30 4',
+  )
 })
 
 test('a graph shows a circle, with every arrow at its target', () => {

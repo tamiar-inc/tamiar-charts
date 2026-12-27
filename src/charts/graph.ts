@@ -1,8 +1,8 @@
-import type { Active } from '../core/geometry.ts'
-import { distanceTo } from '../core/geometry.ts'
+import type { Direction } from '../core/direction.ts'
+import { type Active, arrowKeys, distanceTo } from '../core/geometry.ts'
 import type { Rect } from '../core/layout.ts'
 import type { Highlight } from '../core/marks.ts'
-import { ribbonPath, type Route, routeAt } from '../core/route.ts'
+import type { RouteShape } from '../core/route.ts'
 import type { Drawing } from './plotted-chart.ts'
 
 /** What the reader can be at: a node, or a link. */
@@ -11,8 +11,8 @@ export const LINKS = 1
 
 export type GraphSelection = { id: string } | { source: string; target: string }
 
-/** A link on the screen, from the node at its left to the one at its right. */
-export type Wire = { left: number; right: number; route: Route }
+/** A link on the screen, from the node where reading starts to the next one. */
+export type Wire<Route> = { from: number; to: number; route: Route }
 
 /** How far beside a thin link the pointer still finds it. */
 const REACH = 6
@@ -28,28 +28,33 @@ export function selectFrom(
 }
 
 /** Pointer and keyboard in a graph: nodes first, then the links between them. */
-export function readGraphDrawing(
+export function readGraphDrawing<Route>(
   boxes: Rect[],
   layers: number[],
-  wires: Wire[],
+  wires: Wire<Route>[],
+  shape: RouteShape<Route>,
+  direction: Direction = 'right',
 ): Pick<Drawing, 'find' | 'move' | 'anchor' | 'highlight'> {
-  const middle = ({ y, height }: Rect) => y + height / 2
+  const isDown = direction === 'down'
+  const [back, on, previous, next] = arrowKeys(isDown)
+  const middleOf = ({ x, y, width, height }: Rect) => (isDown ? x + width / 2 : y + height / 2)
   const nodeOrder = boxes
     .map((_, index) => index)
-    .sort((a, b) => layers[a]! - layers[b]! || middle(boxes[a]!) - middle(boxes[b]!))
-  const startOf = ({ route }: Wire) => route.y[0]!
+    .sort((a, b) => layers[a]! - layers[b]! || middleOf(boxes[a]!) - middleOf(boxes[b]!))
   const linkOrder = wires
     .map((_, index) => index)
     .sort((a, b) => {
       const [first, second] = [wires[a]!, wires[b]!]
+      const [ends, others] = [shape.ends(first.route), shape.ends(second.route)]
       return (
-        nodeOrder.indexOf(first.left) - nodeOrder.indexOf(second.left) ||
-        startOf(first) - startOf(second)
+        nodeOrder.indexOf(first.from) - nodeOrder.indexOf(second.from) ||
+        ends[0] - others[0] ||
+        ends[1] - others[1]
       )
     })
 
-  const linkBeside = (node: number, side: 'left' | 'right') => {
-    const index = linkOrder.find((link) => wires[link]![side] === node)
+  const linkAt = (node: number, end: 'from' | 'to') => {
+    const index = linkOrder.find((link) => wires[link]![end] === node)
     return index === undefined ? null : { index, series: LINKS }
   }
   const step = (
@@ -69,16 +74,14 @@ export function readGraphDrawing(
       let nearest = REACH
       let found: Active | null = null
       wires.forEach(({ route }, index) => {
-        const at = routeAt(route, x)
-        if (at === null) return
-        const distance = Math.abs(y - at) - route.width / 2
+        const distance = shape.distance(route, x, y)
         if (distance >= nearest) return
         nearest = distance
         found = { index, series: LINKS }
       })
       return found
     },
-    /** Sideways along the links, up and down between the nodes of a layer or the links. */
+    /** Along the links, and across them between the nodes of a layer or the links. */
     move(active, key) {
       if (nodeOrder.length === 0) return null
       if (key === 'Home' || (key.startsWith('Arrow') && !active)) {
@@ -89,34 +92,30 @@ export function readGraphDrawing(
       const { index, series } = active
       if (series === NODES) {
         const isInLayer = (other: number) => layers[other] === layers[index]
-        if (key === 'ArrowRight') return linkBeside(index, 'left') ?? active
-        if (key === 'ArrowLeft') return linkBeside(index, 'right') ?? active
-        if (key === 'ArrowUp') return step(nodeOrder, active, -1, isInLayer)
-        return key === 'ArrowDown' ? step(nodeOrder, active, 1, isInLayer) : null
+        if (key === on) return linkAt(index, 'from') ?? active
+        if (key === back) return linkAt(index, 'to') ?? active
+        if (key === previous) return step(nodeOrder, active, -1, isInLayer)
+        return key === next ? step(nodeOrder, active, 1, isInLayer) : null
       }
-      const { left, right } = wires[index]!
-      if (key === 'ArrowRight') return { index: right, series: NODES }
-      if (key === 'ArrowLeft') return { index: left, series: NODES }
-      if (key === 'ArrowUp') return step(linkOrder, active, -1)
-      return key === 'ArrowDown' ? step(linkOrder, active, 1) : null
+      const { from, to } = wires[index]!
+      if (key === on) return { index: to, series: NODES }
+      if (key === back) return { index: from, series: NODES }
+      if (key === previous) return step(linkOrder, active, -1)
+      return key === next ? step(linkOrder, active, 1) : null
     },
     anchor({ index, series }) {
-      if (series === NODES) {
-        const box = boxes[index]!
-        return { x: box.x + box.width, y: middle(box) }
-      }
-      const { route } = wires[index]!
-      const x = (route.x[0]! + route.x.at(-1)!) / 2
-      return { x, y: routeAt(route, x) ?? route.y[0]! }
+      if (series === LINKS) return shape.anchor(wires[index]!.route)
+      const { x, y, width, height } = boxes[index]!
+      return isDown ? { x: x + width / 2, y: y + height } : { x: x + width, y: y + height / 2 }
     },
     highlight({ index, series }) {
-      const shown = wires.filter((wire, link) =>
-        series === NODES ? wire.left === index || wire.right === index : link === index,
+      const shown = wires.filter(({ from, to }, link) =>
+        series === NODES ? from === index || to === index : link === index,
       )
       const lines = shown.map(({ route }): Highlight => ({
         kind: 'path',
-        class: 'tc-wire',
-        d: ribbonPath({ ...route, width: Math.max(2, route.width) }),
+        class: shape.class,
+        d: shape.path(route),
       }))
       if (series !== NODES) return lines
       return [...lines, { kind: 'rect', class: 'tc-outline', ...boxes[index]!, rx: 2 }]

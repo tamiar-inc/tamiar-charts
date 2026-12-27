@@ -5,9 +5,11 @@ import {
   type FrameOptions,
   type Props,
   type Read,
+  readDirection,
   type Reader,
   show,
 } from './read.ts'
+import type { Direction } from './direction.ts'
 import type { XValue } from './x.ts'
 
 export type Part = {
@@ -84,7 +86,12 @@ export function readParts(props: Props, loading = false): Read<PartsOptions> {
   }
 }
 
-export type FunnelOptions = { frame: FrameOptions; format: ValueFormat; steps: Part[] }
+export type FunnelOptions = {
+  frame: FrameOptions
+  format: ValueFormat
+  direction: Direction
+  steps: Part[]
+}
 
 export function readFunnel(props: Props, loading = false): Read<FunnelOptions> {
   const read = createReader(props, loading)
@@ -99,7 +106,12 @@ export function readFunnel(props: Props, loading = false): Read<FunnelOptions> {
     )
   })
   return {
-    options: { frame: read.frame(), format: read.format('format') ?? 'number', steps },
+    options: {
+      frame: read.frame(),
+      format: read.format('format') ?? 'number',
+      direction: readDirection(read, 'right'),
+      steps,
+    },
     issues: read.issues,
   }
 }

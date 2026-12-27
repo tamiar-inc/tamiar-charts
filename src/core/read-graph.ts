@@ -7,10 +7,12 @@ import {
   type FrameOptions,
   type Props,
   type Read,
+  readDirection,
   type Reader,
   show,
   type Value,
 } from './read.ts'
+import type { Direction } from './direction.ts'
 
 export type GraphNode = {
   id: string
@@ -303,6 +305,7 @@ export type MetricLink = GraphLink & { kind: LinkKind; label?: string }
 
 export type MetricsOptions = {
   frame: FrameOptions
+  direction: Direction
   nodes: MetricNode[]
   links: MetricLink[]
   compareLabel?: string
@@ -360,6 +363,7 @@ export function readMetrics(
   return {
     options: {
       frame: read.frame(),
+      direction: type === 'tree' ? readDirection(read, 'down') : 'right',
       nodes,
       links,
       compareLabel: read.text('compareLabel'),

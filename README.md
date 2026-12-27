@@ -110,13 +110,14 @@ The component of a type has its name: `retention-curve` is `RetentionCurveChart`
 | `number`                       | `value`, `previous?`, `trend?` with its `x?`                                                                          |                           |
 | `pie`, `donut`, `proportion`   | `parts: {label, value, other?}[]`                                                                                     | `total`, `additive`       |
 | `map`                          | same; `label` is an ISO 3166-1 alpha-2 code                                                                           |                           |
-| `funnel`                       | `steps: {label, value}[]`                                                                                             |                           |
+| `funnel`                       | `steps: {label, value}[]`                                                                                             | `direction`               |
 | `heatmap`                      | `x`, `y`, `values` with a row per `y`                                                                                 |                           |
 | `box`                          | `boxes: {label, min, q1, median, q3, max, mean?, count?, outliers?}[]`                                                |                           |
 | `histogram`                    | `bins: {from, to, count}[]`                                                                                           |                           |
 | `path`                         | `nodes: {id, label?, value?, stopped?, other?}[]`, `links: {source, target, value}[]`                                 |                           |
 | `journey`                      | same, with `step?` on nodes                                                                                           |                           |
-| `tree`, `graph`                | `nodes: {id, label?, value?, previous?, format?, status?, description?}[]`, `links: {source, target, kind, label?}[]` |                           |
+| `tree`                         | `nodes: {id, label?, value?, previous?, format?, status?, description?}[]`, `links: {source, target, kind, label?}[]` | `direction`               |
+| `graph`                        | same                                                                                                                  |                           |
 | `table`                        | `columns: {label, format?}[]`, `rows` of cells                                                                        |                           |
 
 `x` holds categories, numbers or ISO dates (`2026-01`, `2026-01-31`, `2026-01-31T10:00Z`). Line and area charts place dates and numbers at their true distance. Dates are shown as written, without converting time zones. Years are numbers; in a column of a table they need the format `year`, or 1998 reads 1,998.
@@ -141,6 +142,7 @@ Only the data is required. A prop means the same in every type that has it.
 | `legend`                           | Shown by default when there is more than one key, or no title                      |
 | `colors`                           | By name of a series or part: a color of the theme, 1 to 8, or a hex color          |
 | `references`                       | Lines: `{label, value}` or `{label, x}`                                            |
+| `direction`                        | Where a chart leads: `right` (default of a funnel) or `down` (default of a tree)   |
 | `previous`, `compareLabel`         | Values of the period to compare with, and its name                                 |
 | `incomplete`                       | How many of the last `x` have not ended yet; drawn dashed                          |
 | `interval`                         | Length of a period: `day`, `week` or `month`                                       |
@@ -160,11 +162,12 @@ Only in code, not part of the spec: `loading`, `error`, `locale`, `className`, `
 - People do not get lost: a node of a path or journey cannot have fewer than its links bring or take. A step of a journey counts who did all steps before, as in a funnel.
 - Points without a `size` among others that have one are hollow.
 - Countries that are too small to see are points. What is not on the map is listed under it.
-- Graphs that are wider than the chart scroll.
+- Links between metrics go straight and turn in arcs; those of paths and journeys are curves as wide as their people.
+- Graphs and funnels that are wider than the chart scroll. With many children, long labels or little width, turn a tree to the `right` and a funnel `down`.
 
 ## Loading and streaming
 
-With `loading`, a chart without data is a placeholder as high as its type is at least, and missing parts are not errors yet; what is wrong already is. Funnels, heatmaps, retention, journeys, trees, graphs and tables grow with their data unless they have a `height`. What is given is drawn as it is, so a dashboard can keep its data on the page while it loads new data. A number is as high as its content: give it a `height` to keep room for a trend. `error` shows a message in place of the chart.
+With `loading`, a chart without data is a placeholder as high as its type is at least, and missing parts are not errors yet; what is wrong already is. Funnels that go down, heatmaps, retention, journeys, trees, graphs and tables grow with their data unless they have a `height`. What is given is drawn as it is, so a dashboard can keep its data on the page while it loads new data. A number is as high as its content: give it a `height` to keep room for a trend. `error` shows a message in place of the chart.
 
 A server sends the title, legend and a summary, and a table for pages without scripts. The browser adds the plot and the `actions`.
 

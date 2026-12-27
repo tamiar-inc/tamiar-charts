@@ -378,6 +378,12 @@ button.tc-key[aria-pressed='true'] {
   opacity: 0.4;
 }
 
+.tc-wire-line {
+  fill: none;
+  stroke: var(--tc-c1);
+  stroke-width: 2;
+}
+
 /* Around the active mark, readable on any color. */
 .tc-outline {
   fill: none;

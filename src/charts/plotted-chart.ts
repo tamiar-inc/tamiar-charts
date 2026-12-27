@@ -237,14 +237,15 @@ export function createPlotted<Model extends ChartModel<Selection>, Selection>(
 /** A drawing that needs more space than there is scrolls inside its chart. */
 function createScroller() {
   let node: HTMLElement | null = null
-  let top = 0
-  let last = 0
+  let start = { left: 0, top: 0 }
+  let last = { left: 0, top: 0 }
   const opening = createEffect()
   return {
     render({ width, height, move, anchor }: Drawing, size: Size, content: Element): Element {
       if (width <= size.width && height <= size.height) return content
       const first = move(null, 'Home')
-      top = first ? anchor(first).y - size.height / 2 : 0
+      const { x, y } = first ? anchor(first) : { x: 0, y: 0 }
+      start = { left: x - size.width / 2, top: y - size.height / 2 }
       return h(
         'div',
         {
@@ -252,7 +253,7 @@ function createScroller() {
           class: 'tc-scroll',
           ref(next: HTMLElement | null) {
             node = next
-            last = 0
+            last = { left: 0, top: 0 }
             opening.stop()
           },
         },
@@ -263,10 +264,11 @@ function createScroller() {
     settle(): void {
       const scroller = node
       if (!scroller) return
-      opening.run([top], () => {
-        if (scroller.scrollTop !== last) return
-        scroller.scrollTop = top
-        last = scroller.scrollTop
+      opening.run([start.left, start.top], () => {
+        if (scroller.scrollLeft !== last.left || scroller.scrollTop !== last.top) return
+        scroller.scrollLeft = start.left
+        scroller.scrollTop = start.top
+        last = { left: scroller.scrollLeft, top: scroller.scrollTop }
       })
     },
   }

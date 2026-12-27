@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { funnel } from '../src/charts/funnel-chart.ts'
 import { pieKind } from '../src/charts/pie-kind.ts'
 import { proportion } from '../src/charts/proportion-chart.ts'
+import type { Mark } from '../src/core/marks.ts'
 import { validate } from '../src/schema/index.ts'
 import { draw, only } from './draw.ts'
 
@@ -118,8 +119,21 @@ test('a funnel shows who is left and who was lost at each step', () => {
     ['Payment', '100', '50%', '50%', '100'],
     ['Order', '80', '40%', '80%', '20'],
   ])
-  const last = only(drawing.marks, 'box').slice(-3)
-  expect(last.map(({ width }) => width)).toEqual([600, 300, 240])
+  const barsOf = (marks: Mark[]) =>
+    only(marks, 'box').filter(({ fill, opacity }) => fill === 'var(--tc-c1)' && !opacity)
+  const bars = barsOf(drawing.marks)
+  const whole = bars[0]!.height
+  expect(bars.map(({ height }) => height / whole)).toEqual([1, 0.5, 0.4])
+  expect(new Set(bars.map(({ y, height }) => y + height))).toEqual(new Set([300]))
+  expect(bars[0]!.x).toBeLessThan(bars[1]!.x)
+  bars.forEach(({ x }, index) => {
+    expect(drawing.find(x + 1, 150)).toEqual({ index, series: 0 })
+  })
+  expect(drawing.move({ index: 0, series: 0 }, 'ArrowRight')).toEqual({ index: 1, series: 0 })
+
+  const down = draw(funnel, { steps, direction: 'down' }).drawing
+  expect(barsOf(down.marks).map(({ width }) => width)).toEqual([600, 300, 240])
+  expect(down.move({ index: 0, series: 0 }, 'ArrowDown')).toEqual({ index: 1, series: 0 })
   expect(draw(funnel, { steps: [steps[0], { label: 'x', value: 0 }] }).model.summary).toBe(
     'Cart 200 (100%), x 0 (0%)',
   )
@@ -154,6 +168,7 @@ test.each<[string, object, string, RegExp]>([
     'steps[1].value',
     /bar chart/,
   ],
+  ['an unknown direction', { type: 'funnel', direction: 'up', steps: parts }, 'direction', /down/],
 ])('explains %s', (_, spec, path, fix) => {
   const result = validate(spec)
   const errors = result.ok ? [] : result.errors

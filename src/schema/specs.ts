@@ -3,6 +3,7 @@ import { colorPattern } from '../core/color.ts'
 import { linkKinds, statuses } from '../core/read-graph.ts'
 import { MIN_HEIGHT } from '../core/read.ts'
 import { intervals, lifecycleStages } from '../core/read-presets.ts'
+import { directions } from '../core/direction.ts'
 
 const valueFormat = z
   .union([
@@ -34,6 +35,8 @@ const texts = {
 }
 
 const stacked = z.boolean().optional()
+
+const direction = z.enum(directions).optional()
 
 const x = z
   .array(z.union([z.string(), z.number()]))
@@ -314,6 +317,7 @@ export const specSchemas = {
     .strictObject({
       type: z.literal('funnel'),
       ...first,
+      direction: direction.describe('Default: right; down for long labels or little width'),
       steps: z
         .array(z.strictObject({ label: z.string(), value: z.number().min(0) }))
         .describe('In order. value: who did this step and all before; the conversion is computed'),
@@ -436,7 +440,12 @@ export const specSchemas = {
     })
     .describe('A funnel with the paths that people take before, between and after its steps'),
   tree: z
-    .strictObject({ type: z.literal('tree'), ...first, ...metrics })
+    .strictObject({
+      type: z.literal('tree'),
+      ...first,
+      direction: direction.describe('Default: down; right for many children or little width'),
+      ...metrics,
+    })
     .describe('What a metric is made of and driven by; every node but the root has one target'),
   graph: z
     .strictObject({ type: z.literal('graph'), ...first, ...metrics })

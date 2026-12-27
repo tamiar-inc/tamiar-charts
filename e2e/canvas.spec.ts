@@ -449,23 +449,33 @@ test('a resize never shows a stretched or empty chart', async ({ page }) => {
   expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([])
 })
 
-test('a tree with less height than it needs opens at its root, until the reader scrolls', async ({
-  page,
-}) => {
-  await open(page, {
-    type: 'tree',
-    height: 200,
-    nodes: [{ id: 'root' }, ...Array.from({ length: 12 }, (_, index) => ({ id: `part ${index}` }))],
-    links: Array.from({ length: 12 }, (_, index) => ({
-      source: `part ${index}`,
-      target: 'root',
-      kind: 'component' as const,
-    })),
+for (const [direction, side] of [
+  ['down', 'scrollLeft'],
+  ['right', 'scrollTop'],
+] as const) {
+  test(`a tree to the ${direction} with less space than it needs opens at its root, until the reader scrolls`, async ({
+    page,
+  }) => {
+    await open(page, {
+      type: 'tree',
+      height: 200,
+      direction,
+      nodes: [
+        { id: 'root' },
+        ...Array.from({ length: 12 }, (_, index) => ({ id: `part ${index}` })),
+      ],
+      links: Array.from({ length: 12 }, (_, index) => ({
+        source: `part ${index}`,
+        target: 'root',
+        kind: 'component' as const,
+      })),
+    })
+    await expect(page.getByText('root', { exact: true })).toBeInViewport({ ratio: 1 })
+    const scroller = page.locator('.tc-scroll')
+    expect(await scroller.evaluate((node, side) => node[side], side)).toBeGreaterThan(0)
+    await scroller.evaluate((node, side) => (node[side] = 0), side)
+    await page.setViewportSize({ width: 500, height: 700 })
+    await page.waitForTimeout(100)
+    expect(await scroller.evaluate((node, side) => node[side], side)).toBe(0)
   })
-  await expect(page.getByText('root', { exact: true })).toBeInViewport({ ratio: 1 })
-  const scroller = page.locator('.tc-scroll')
-  await scroller.evaluate((node) => (node.scrollTop = 0))
-  await page.setViewportSize({ width: 500, height: 700 })
-  await page.waitForTimeout(100)
-  expect(await scroller.evaluate((node) => node.scrollTop)).toBe(0)
-})
+}

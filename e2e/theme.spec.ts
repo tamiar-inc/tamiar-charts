@@ -173,6 +173,7 @@ test('another theme or mode paints once, and keeps the drawing and what the read
 }) => {
   const tree: ChartProps = {
     type: 'tree',
+    direction: 'right',
     height: 200,
     nodes: [{ id: 'root' }, ...Array.from({ length: 12 }, (_, index) => ({ id: `part ${index}` }))],
     links: Array.from({ length: 12 }, (_, index) => ({

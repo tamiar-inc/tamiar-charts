@@ -4,6 +4,9 @@ import type { SeriesModel } from './series.ts'
 
 const MAX_BAR = 56
 
+/** Whole pixels that a length needs, however it was rounded. */
+export const ceilPixels = (length: number): number => Math.ceil(length - 0.01)
+
 /** Width of one bar, and where it starts relative to the middle of its slot. */
 export function barWidth(model: SeriesModel, slot: number): number {
   const beside = model.options.stacked ? 1 : Math.max(1, model.series.length)
@@ -69,6 +72,12 @@ export function findMark(
   return { index, series }
 }
 
+/** The arrow keys along what is read, back and on, and across it. */
+export const arrowKeys = (isDown: boolean) =>
+  isDown
+    ? (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'] as const)
+    : (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'] as const)
+
 /** Arrow keys move along the marks and between the series, given how many marks each has. */
 export function moveMark(
   counts: number[],
@@ -79,10 +88,8 @@ export function moveMark(
   const series = counts.length
   const last = (counts[active?.series ?? 0] ?? 0) - 1
   if (last < 0) return null
-  const [back, next, up, down] = horizontal
-    ? ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']
-    : ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
-  if (![back, next, up, down, 'Home', 'End'].includes(key)) return null
+  const [back, next, up, down] = arrowKeys(horizontal)
+  if (!key.startsWith('Arrow') && key !== 'Home' && key !== 'End') return null
   if (!active) return { index: key === 'End' ? last : 0, series: 0 }
   const { index } = active
   const inSeries = (order: number) => {

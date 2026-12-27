@@ -16,6 +16,7 @@ export const chartProps: Record<OfAnyType<ChartProps>, typeof flag | null> = {
   compareLabel: null,
   cumulative: flag,
   description: null,
+  direction: null,
   error: null,
   footnote: null,
   format: null,

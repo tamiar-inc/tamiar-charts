@@ -126,6 +126,7 @@ const checkout: FunnelSpec = {
 
 export const funnel: Story[] = [
   { name: 'four steps', chart: checkout },
+  { name: 'down', chart: { ...checkout, direction: 'down' } },
   {
     name: 'ten steps',
     chart: {

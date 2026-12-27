@@ -6,12 +6,6 @@ const curve = (x1: number, y1: number, x2: number, y2: number): string => {
   return `C${middle} ${y1} ${middle} ${y2} ${x2} ${y2}`
 }
 
-/** The middle of a route as an SVG path. */
-export function linePath({ x, y }: Route): string {
-  const steps = x.slice(1).map((next, at) => curve(x[at]!, y[at]!, next, y[at + 1]!))
-  return `M${x[0]} ${y[0]}${steps.join('')}`
-}
-
 /** A route in its whole width. */
 export function ribbonPath({ x, y, width }: Route): string {
   const half = width / 2
@@ -37,4 +31,31 @@ export function routeAt({ x, y }: Route, place: number): number | null {
     else high = t
   }
   return y[at]! + (y[at + 1]! - y[at]!) * (3 * low ** 2 - 2 * low ** 3)
+}
+
+/** What pointer, keyboard and highlight need to know of a kind of route. */
+export type RouteShape<Route> = {
+  /** Of the highlight. */
+  class: string
+  path: (route: Route) => string
+  /** Its places across the direction where it starts and ends. */
+  ends: (route: Route) => [number, number]
+  /** How far a place is from a route; negative inside it. */
+  distance: (route: Route, x: number, y: number) => number
+  /** Where a tooltip points to. */
+  anchor: (route: Route) => { x: number; y: number }
+}
+
+export const curves: RouteShape<Route> = {
+  class: 'tc-wire',
+  path: (route) => ribbonPath({ ...route, width: Math.max(2, route.width) }),
+  ends: ({ y }) => [y[0]!, y.at(-1)!],
+  distance(route, x, y) {
+    const at = routeAt(route, x)
+    return at === null ? Infinity : Math.abs(y - at) - route.width / 2
+  },
+  anchor(route) {
+    const x = (route.x[0]! + route.x.at(-1)!) / 2
+    return { x, y: routeAt(route, x) ?? route.y[0]! }
+  },
 }

@@ -62,7 +62,7 @@ export function partsKind({ type, height, hasLegend, layout }: Whole): PartsKind
         label,
         value,
         color,
-        text: share ? `${format.short(value)} · ${share}` : format.short(value),
+        text: [format.short(value), ...(share ? [share] : [])],
       }))
       return drawRows(rows, whole, size, measure)
     },
