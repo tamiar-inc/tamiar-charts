@@ -16,10 +16,10 @@ import '@tamiar/charts/styles.css'
 
 - The component of the type `retention-curve` is `RetentionCurveChart`, and so on. `<Chart type="line" … />` takes any spec.
 - Only the data is required. README.md lists the data and options of each type; the types in dist/react.d.ts are exact.
-- `loading`, `error`, `onSelect`, `actions`, `locale` and `className` are for code only and not part of a spec.
+- `loading`, `error`, `onSelect`, `actions`, `locale`, `className`, `theme` and `mode` are for code only and not part of a spec.
 - Without a framework: `createChart(LineChart, props).mount(element)`, both from `@tamiar/charts`.
 - Give data as it is. Do not fill gaps with 0, format numbers, or compute shares, stacks or running totals.
-- Colors follow the shadcn tokens and `--tc-*` variables. Do not style the parts of a chart.
+- Charts take text color and `color-scheme` from the page. For other colors, give a `theme` of hex colors, e.g. `{ color1: '#1971ad', border: { light: '#e4e4e7', dark: '#27272a' } }`, or a preset from `@tamiar/charts/themes` (`classic`, `ocean`, `earth`, `vivid`) to a chart or the `ChartProvider`; `mode` is `light`, `dark` or `system`. There are no CSS variables to set. Do not style the parts of a chart.
 
 ## Types
 

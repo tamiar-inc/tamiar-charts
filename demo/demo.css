@@ -3,33 +3,6 @@
   font-family: system-ui, sans-serif;
 }
 
-:root[data-theme='dark'] {
-  color-scheme: dark;
-}
-
-/* The tokens of a host with a gray chart palette, to check that charts do not depend on it. */
-:root.shadcn {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --border: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-}
-
-:root.shadcn[data-theme='dark'] {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --ring: oklch(0.556 0 0);
-}
-
 body {
   margin: 0;
   padding: 16px;
@@ -41,6 +14,7 @@ nav {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+  margin-bottom: 8px;
   font-size: 13px;
 }
 
@@ -114,5 +88,5 @@ h2 {
   padding: 16px;
   border: 1px solid light-dark(#e4e4e7, #27272a);
   border-radius: 10px;
-  background: var(--card, light-dark(#fff, #18181b));
+  background: light-dark(#fff, #18181b);
 }

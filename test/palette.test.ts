@@ -61,21 +61,25 @@ const cases = Object.entries(presets).flatMap(([name, preset]) =>
     palette: Object.entries(preset).flatMap(([token, color]) =>
       token === 'colorOther' ? [] : color[mode],
     ),
+    gray: preset.colorOther[mode],
   })),
 )
 
-test.each(cases)('$name has 8 colors that can be told apart in $mode', ({ palette, mode }) => {
-  expect(palette).toHaveLength(8)
-  for (const color of palette) {
-    expect(contrast(color, grounds[mode]), color).toBeGreaterThanOrEqual(3)
-  }
-  for (const [vision, matrix] of Object.entries(visions)) {
-    const seen = palette.map((color) => oklab(see(linear(color), matrix)))
-    seen.forEach((a, index) => {
-      for (const [offset, b] of seen.slice(index + 1).entries()) {
-        const names = `${vision}: ${palette[index]} and ${palette[index + 1 + offset]}`
-        expect(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), names).toBeGreaterThan(11)
-      }
-    })
-  }
-})
+test.each(cases)(
+  '$name has 8 colors that can be told apart in $mode',
+  ({ palette, gray, mode }) => {
+    expect(palette).toHaveLength(8)
+    for (const color of [...palette, gray]) {
+      expect(contrast(color, grounds[mode]), color).toBeGreaterThanOrEqual(3)
+    }
+    for (const [vision, matrix] of Object.entries(visions)) {
+      const seen = palette.map((color) => oklab(see(linear(color), matrix)))
+      seen.forEach((a, index) => {
+        for (const [offset, b] of seen.slice(index + 1).entries()) {
+          const names = `${vision}: ${palette[index]} and ${palette[index + 1 + offset]}`
+          expect(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), names).toBeGreaterThan(11)
+        }
+      })
+    }
+  },
+)

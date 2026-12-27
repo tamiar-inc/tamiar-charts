@@ -1,18 +1,22 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { ChartProps, ChartType } from '../src/index.ts'
-import { Chart, ChartProvider } from '../src/react/index.ts'
+import { Chart, ChartProvider, type Theme, type ThemeMode } from '../src/react/index.ts'
 import '../src/styles.css'
+import * as themes from '../src/themes/index.ts'
 import './demo.css'
 import { large, stories, type Story } from './stories.ts'
 import { type FormatName, formats, StreamedCard } from './streamed-card.tsx'
 
 const query = new URLSearchParams(location.search)
 const type = (query.get('type') ?? 'line') as ChartType
-const theme = query.get('theme') ?? 'light'
+/** Of the page; the charts follow it unless they have a mode. */
+const scheme = query.get('scheme') ?? 'light'
+const presets: Record<string, Theme> = { ...themes }
+const theme = query.get('theme') ?? 'classic'
+const mode = query.get('mode')
 const locale = query.get('locale') ?? 'en-US'
-document.documentElement.dataset.theme = theme
-if (query.has('shadcn')) document.documentElement.classList.add('shadcn')
+document.documentElement.style.colorScheme = scheme
 
 /** One chart of its own, for tests: ?spec={"type":"line",...} */
 const spec = query.get('spec')
@@ -54,22 +58,29 @@ function Cards({ story }: { story: Story }) {
   ))
 }
 
+function Choices({ name, values, chosen }: { name: string; values: string[]; chosen: string }) {
+  return values.map((value) => (
+    <a
+      key={value}
+      href={link({ [name]: value })}
+      aria-current={value === chosen ? 'true' : undefined}
+    >
+      {value}
+    </a>
+  ))
+}
+
 function Gallery() {
   return (
     <>
       <nav>
-        {Object.keys(stories).map((name) => (
-          <a
-            key={name}
-            href={link({ type: name })}
-            aria-current={name === type ? 'page' : undefined}
-          >
-            {name}
-          </a>
-        ))}
-        <a href={link({ theme: theme === 'dark' ? 'light' : 'dark' })}>
-          {theme === 'dark' ? 'light theme' : 'dark theme'}
-        </a>
+        <Choices name="type" values={Object.keys(stories)} chosen={type} />
+      </nav>
+      <nav>
+        Page <Choices name="scheme" values={['light', 'dark']} chosen={scheme} />
+        Theme <Choices name="theme" values={Object.keys(presets)} chosen={theme} />
+        Mode{' '}
+        <Choices name="mode" values={['page', 'light', 'dark', 'system']} chosen={mode ?? 'page'} />
         <a href={link({ play: '1' })}>play streaming</a>
         <a href="?large">large</a>
         <a href="/openui/">OpenUI answers</a>
@@ -85,7 +96,11 @@ function Gallery() {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ChartProvider locale={locale}>
+    <ChartProvider
+      locale={locale}
+      theme={presets[theme]}
+      {...(mode && mode !== 'page' && { mode: mode as ThemeMode })}
+    >
       <Gallery />
     </ChartProvider>
   </StrictMode>,

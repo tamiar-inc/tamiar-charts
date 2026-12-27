@@ -33,7 +33,7 @@ chart.update({ title: 'Monthly recurring revenue', x: newX, series: newSeries })
 chart.destroy()
 ```
 
-A third argument sets `locale`, `text` and `actions` (an element at the top right). `Chart` in place of `LineChart` takes any spec. On a server, `prerender()` gives the HTML, and `mount` takes it over.
+A third argument sets `locale`, `text`, `theme`, `mode` and `actions` (an element at the top right). `Chart` in place of `LineChart` takes any spec. On a server, `prerender()` gives the HTML, and `mount` takes it over.
 
 ## Types
 
@@ -81,13 +81,13 @@ Only the data is required. A prop means the same in every type that has it.
 | `xFormat`                          | The same for numbers in `x`, and `year` (1998), `date` (milliseconds since 1970)   |
 | `xLabel`, `yLabel`                 | Names of the axes                                                                  |
 | `legend`                           | Shown by default when there is more than one key, or no title                      |
-| `colors`                           | By name of a series or part: a palette color 1 to 8, a hex color, or `var(--name)` |
+| `colors`                           | By name of a series or part: a color of the theme, 1 to 8, or a hex color          |
 | `references`                       | Lines: `{label, value}` or `{label, x}`                                            |
 | `previous`, `compareLabel`         | Values of the period to compare with, and its name                                 |
 | `incomplete`                       | How many of the last `x` have not ended yet; drawn dashed                          |
 | `interval`                         | Length of a period: `day`, `week` or `month`                                       |
 
-Only in code, not part of the spec: `loading`, `error`, `locale`, `className`, and `onSelect` (not for numbers and tables), which gets the data that was selected. React has `actions` too: elements at the top right.
+Only in code, not part of the spec: `loading`, `error`, `locale`, `className`, `theme` and `mode` ([Theme and language](#theme-and-language)), and `onSelect` (not for numbers and tables), which gets the data that was selected. React has `actions` too: elements at the top right.
 
 ## What it draws
 
@@ -197,13 +197,38 @@ chart = OrdersChart(orders.rows)
 
 ## Theme and language
 
-Colors come from the shadcn tokens `--foreground`, `--muted-foreground`, `--border`, `--card`, `--popover` and `--ring` if they exist. These variables win over them: `--tc-foreground`, `--tc-muted`, `--tc-border`, `--tc-background`, `--tc-popover`, `--tc-popover-foreground`, `--tc-ring`, and for the series `--tc-color-1` to `--tc-color-8` and `--tc-color-other`, and for the status `--tc-good`, `--tc-warning` and `--tc-bad`. `--chart-*` is not used, because hosts often define grays there. Dark mode follows `color-scheme`, `.dark` or `data-theme="dark"`. Charts on the page follow every change. The browser has to know `light-dark()`: Chrome 123, Firefox 120, Safari 17.5 or later.
+Without a theme, charts blend into the page: no background, the text color of the page, and lighter shades of it for axes and grid. `theme` sets colors, in hex, and `mode` whether the light or the dark ones are used. Both are props of every chart and of the `ChartProvider`, and in the third argument of `createChart`.
 
 ```tsx
-<ChartProvider locale="de-DE" text={{ empty: 'Keine Daten' }}>
-  <App />
+import { ChartProvider, LineChart, type Theme } from '@tamiar/charts/react'
+import { ocean } from '@tamiar/charts/themes'
+
+const brand: Theme = { ...ocean, color1: { light: '#be123c', dark: '#fb7185' } }
+
+<ChartProvider theme={brand} mode="dark" locale="de-DE" text={{ empty: 'Keine Daten' }}>
+  <LineChart {...spec} />
+  <LineChart {...spec} theme={{ color1: '#e11d48' }} mode="light" />
 </ChartProvider>
 ```
+
+What a chart does not set comes from the providers around it, the inner one first, color by color.
+
+| Token                    | Colors                                                                            | Default                       |
+| ------------------------ | --------------------------------------------------------------------------------- | ----------------------------- |
+| `color1` to `color8`     | Series, 1 to 8 in the `colors` of a spec                                          | `classic`                     |
+| `colorOther`             | More series, and 0 among negative values                                          | `classic`                     |
+| `background`             | The whole chart                                                                   | None                          |
+| `foreground`             | Title, values, reference lines                                                    | Text color of the page        |
+| `muted`                  | Description, axes, legend, focus                                                  | 65% of the text color         |
+| `border`                 | Grid, lines between rows, edge of the tooltip                                     | 14% of the text color         |
+| `surface`                | Under what lies over the page: tooltip, cards, head of a table, outline of labels | `background`, then the system |
+| `good`, `warning`, `bad` | Status                                                                            | Green, yellow, red            |
+
+- `@tamiar/charts/themes` has the presets `classic`, `ocean`, `earth` and `vivid`. They only set the colors of series, which can be told apart with any color vision, and are 3:1 against `#ffffff` or `#18181b`. On another background, check them.
+- With a `background` or `surface`, set `foreground` too, so that the text on it can be read.
+- Without a `mode`, charts follow the `color-scheme` of the page, already before scripts run. A page that only has a class or attribute for its dark mode should set `color-scheme: dark` there, or give the `mode`. `system` follows the operating system.
+- `mode` does not change the text color that comes from the page. For a light chart on a dark page, put it in an element with a light background and dark text, or set `background` and `foreground`.
+- Charts on the page follow every change. The browser has to know `light-dark()`: Chrome 123, Firefox 120, Safari 17.5 or later.
 
 ## License
 

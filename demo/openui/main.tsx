@@ -20,7 +20,7 @@ const programs: Record<string, string> = {
 }
 
 const query = new URLSearchParams(location.search)
-document.documentElement.dataset.theme = query.get('theme') ?? 'light'
+document.documentElement.style.colorScheme = query.get('scheme') ?? 'light'
 const name = query.get('program') ?? 'question 1'
 const response = programs[name]!
 const question = questions[Number(name.split(' ')[1]) - 1]?.question
