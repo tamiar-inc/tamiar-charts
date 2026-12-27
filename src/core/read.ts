@@ -1,6 +1,6 @@
 import { colorPattern } from './color.ts'
 import type { ValueFormat, XFormat } from './format.ts'
-import type { Issue, Report } from './issue.ts'
+import { type Issue, type Report, reporter } from './issue.ts'
 import type { XValue } from './x.ts'
 import { type ResolvedX, resolveX } from './x.ts'
 
@@ -66,7 +66,7 @@ export type NumberOptions = {
 
 export type Read<Options> = { options: Options; issues: Issue[] }
 
-const show = (value: unknown): string => {
+export const show = (value: unknown): string => {
   if (value === undefined) return 'missing'
   const text = typeof value === 'number' ? String(value) : (JSON.stringify(value) ?? typeof value)
   return text.length > 40 ? `${text.slice(0, 39)}…` : text
@@ -76,11 +76,13 @@ const formats = new Set<unknown>(['number', 'compact', 'percent', 'duration'])
 const isValueFormat = (value: unknown): value is ValueFormat =>
   formats.has(value) || (typeof value === 'string' && /^currency:[A-Z]{3}$/.test(value))
 
-function createReader(props: Props) {
+export type Item = { item: Record<string, unknown>; path: string; index: number; isLast: boolean }
+
+/** While `loading`, what can still arrive is no issue; what is wrong already is one. */
+export function createReader(props: Props, loading = false) {
   const issues: Issue[] = []
-  const report: Report = (path, message, fix) => {
-    if (!issues.some((issue) => issue.path === path)) issues.push({ path, message, fix })
-  }
+  const report = reporter(issues)
+  const reportMissing: Report = loading ? () => {} : report
 
   const text = (key: string): string | undefined => {
     const value = props[key]
@@ -149,101 +151,145 @@ function createReader(props: Props) {
       height: height !== null && height > 0 ? height : undefined,
     }
   }
-  return { issues, report, text, flag, list, number, values, xValues, format, xFormat, frame }
+  /** The objects of a list; `shape` says what each should look like. */
+  const items = (value: unknown, path: string, shape: string): Item[] =>
+    list(value, path, shape).flatMap((item, index, { length }) => {
+      const own = `${path}[${index}]`
+      if (isObject(item)) return [{ item, path: own, index, isLast: index === length - 1 }]
+      if (item != null) report(own, `${own} is ${show(item)}`, `Use ${shape}.`)
+      return []
+    })
+  /** The text that tells an item from the others in `taken`. */
+  const name = (
+    { item, path, isLast }: Item,
+    key: string,
+    taken: { has: (name: string) => boolean },
+    fix: string,
+  ): string => {
+    const value = item[key]
+    if (typeof value !== 'string' || value === '') {
+      const reportName = value == null || value === '' ? reportMissing : report
+      reportName(`${path}.${key}`, `${path}.${key} is ${show(value)}`, fix)
+      return ''
+    }
+    if (taken.has(value)) {
+      // The start of another name, e.g. Pro of Pro Plus.
+      const growing = isLast && Object.keys(item).at(-1) === key
+      const reportName = growing ? reportMissing : report
+      reportName(`${path}.${key}`, `${show(value)} is there twice`, `Make every ${key} unique.`)
+    }
+    return value
+  }
+  /** A number that cannot be left out. */
+  const amount = (
+    { item, path }: Item,
+    key: string,
+    fix: string,
+    { min = -Infinity } = {},
+  ): Value => {
+    const value = number(item[key], `${path}.${key}`, fix)
+    if (value === null) reportMissing(`${path}.${key}`, `${path}.${key} is missing`, fix)
+    else if (value < min) report(`${path}.${key}`, `${path}.${key} is ${value}`, fix)
+    return value !== null && value >= min ? value : null
+  }
+
+  const colors = (): Record<string, XValue> => {
+    const found: Record<string, XValue> = {}
+    if (isObject(props.colors)) {
+      for (const [key, color] of Object.entries(props.colors)) {
+        const valid =
+          typeof color === 'number'
+            ? Number.isInteger(color) && color >= 1 && color <= 8
+            : typeof color === 'string' && colorPattern.test(color)
+        if (valid) found[key] = color as XValue
+        else {
+          report(
+            `colors.${key}`,
+            `colors.${key} is ${show(color)}`,
+            'Use a palette color 1 to 8, a hex color such as #1971ad, or var(--name).',
+          )
+        }
+      }
+    } else if (props.colors != null) {
+      report('colors', `colors is ${show(props.colors)}`, 'Use an object: {"series name": 1}.')
+    }
+    return found
+  }
+
+  const references = (): Reference[] =>
+    items(props.references, 'references', '{label, value} or {label, x}').flatMap(
+      ({ item, path }): Reference[] => {
+        const wrong = (how: Report) => {
+          how(path, `${path} is ${show(item)}`, 'Use {label, value} or {label, x}.')
+          return []
+        }
+        const { label, x: at } = item
+        const value = number(item.value, `${path}.value`, 'Use a finite number.')
+        const hasX = typeof at === 'string' || (typeof at === 'number' && Number.isFinite(at))
+        if ((label != null && typeof label !== 'string') || (at != null && !hasX)) {
+          return wrong(report)
+        }
+        if (value !== null && hasX) return wrong(report)
+        if (typeof label !== 'string' || (value === null && !hasX)) return wrong(reportMissing)
+        return [value === null ? { label, x: at as XValue } : { label, value }]
+      },
+    )
+
+  const count = (value: unknown, path: string): number => {
+    const fix = 'Use the count of unfinished periods, e.g. 1, or leave it out.'
+    const found = number(value, path, fix) ?? 0
+    if (!Number.isInteger(found) || found < 0) report(path, `${path} is ${found}`, fix)
+    return Math.max(0, Math.trunc(found))
+  }
+
+  return {
+    issues,
+    report,
+    reportMissing,
+    text,
+    flag,
+    list,
+    number,
+    values,
+    xValues,
+    format,
+    xFormat,
+    frame,
+    items,
+    name,
+    amount,
+    colors,
+    references,
+    count,
+  }
 }
+
+export type Reader = ReturnType<typeof createReader>
 
 /** Title and the like of props that cannot be read otherwise. */
 export const readFrame = (props: Props): FrameOptions => createReader(props).frame()
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
+export const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /** The least a chart can be read at. */
 export const MIN_HEIGHT = 80
 
-/** While `loading`, what can still arrive is no issue; what is wrong already is one. */
 export function readSeries(type: SeriesType, props: Props, loading = false): Read<SeriesOptions> {
-  const read = createReader(props)
-  const { report } = read
-  const reportMissing: Report = loading ? () => {} : report
+  const read = createReader(props, loading)
+  const { report, reportMissing } = read
 
   const x = read.xValues()
-  const items = read.list(props.series, 'series', '{name, values}')
-  const series: SeriesInput[] = []
-  items.forEach((item, index) => {
-    const path = `series[${index}]`
-    if (!isObject(item)) {
-      if (item != null) report(path, `${path} is ${show(item)}`, 'Use {name, values}.')
-      return
-    }
-    if (typeof item.name !== 'string' || item.name === '') {
-      const reportName = item.name == null || item.name === '' ? reportMissing : report
-      reportName(
-        `${path}.name`,
-        `${path}.name is ${show(item.name)}`,
-        'Give every series a name, as a string.',
-      )
-    } else if (series.some((other) => other.name === item.name)) {
-      // The start of another name, e.g. Pro of Pro Plus.
-      const growing = index === items.length - 1 && Object.keys(item).at(-1) === 'name'
-      const reportName = growing ? reportMissing : report
-      reportName(
-        `${path}.name`,
-        `Two series are named ${show(item.name)}`,
-        'Make every name unique.',
-      )
-    }
+  const names = new Set<string>()
+  const series = read.items(props.series, 'series', '{name, values}').map((found): SeriesInput => {
+    const { item, path } = found
+    const name = read.name(found, 'name', names, 'Give every series a name, as a string.')
+    names.add(name)
     const values = read.values(item.values, `${path}.values`)
     const previous = read.values(item.previous, `${path}.previous`)
-    series.push({
-      name: typeof item.name === 'string' ? item.name : '',
-      values,
-      ...(previous.length > 0 && { previous }),
-    })
+    return { name, values, ...(previous.length > 0 && { previous }) }
   })
-
-  const colors: Record<string, XValue> = {}
-  if (isObject(props.colors)) {
-    for (const [name, color] of Object.entries(props.colors)) {
-      const valid =
-        typeof color === 'number'
-          ? Number.isInteger(color) && color >= 1 && color <= 8
-          : typeof color === 'string' && colorPattern.test(color)
-      if (valid) colors[name] = color as XValue
-      else {
-        report(
-          `colors.${name}`,
-          `colors.${name} is ${show(color)}`,
-          'Use a palette color 1 to 8, a hex color such as #1971ad, or var(--name).',
-        )
-      }
-    }
-  } else if (props.colors != null) {
-    report('colors', `colors is ${show(props.colors)}`, 'Use an object: {"series name": 1}.')
-  }
-
-  const references: Reference[] = []
-  read
-    .list(props.references, 'references', '{label, value} or {label, x}')
-    .forEach((item, index) => {
-      const path = `references[${index}]`
-      const wrong = (how: Report) =>
-        how(path, `${path} is ${show(item)}`, 'Use {label, value} or {label, x}.')
-      if (!isObject(item)) return wrong(report)
-      const { label, x: at } = item
-      const value = read.number(item.value, `${path}.value`, 'Use a finite number.')
-      const hasX = typeof at === 'string' || (typeof at === 'number' && Number.isFinite(at))
-      if ((label != null && typeof label !== 'string') || (at != null && !hasX)) wrong(report)
-      else if (value !== null && hasX) wrong(report)
-      else if (typeof label !== 'string' || (value === null && !hasX)) wrong(reportMissing)
-      else references.push(value === null ? { label, x: at as XValue } : { label, value })
-    })
-
-  const incompleteFix = 'Use the count of unfinished periods, e.g. 1, or leave it out.'
-  const incomplete = read.number(props.incomplete, 'incomplete', incompleteFix) ?? 0
-  if (!Number.isInteger(incomplete) || incomplete < 0) {
-    report('incomplete', `incomplete is ${incomplete}`, incompleteFix)
-  }
+  const references = read.references()
 
   const xFormat = read.xFormat()
   const options: SeriesOptions = {
@@ -257,10 +303,10 @@ export function readSeries(type: SeriesType, props: Props, loading = false): Rea
     xLabel: read.text('xLabel'),
     yLabel: read.text('yLabel'),
     legend: read.flag('legend'),
-    colors,
+    colors: read.colors(),
     references,
     compareLabel: read.text('compareLabel'),
-    incomplete: Math.max(0, Math.trunc(incomplete)),
+    incomplete: read.count(props.incomplete, 'incomplete'),
     stacked: type !== 'line' && type !== 'slope' && read.flag('stacked') === true,
     cumulative: type === 'line' && read.flag('cumulative') === true,
     horizontal: type === 'bar' && read.flag('horizontal') === true,
@@ -331,7 +377,7 @@ function checkSeries(options: SeriesOptions, report: Report, reportMissing: Repo
 }
 
 export function readNumber(props: Props, loading = false): Read<NumberOptions> {
-  const read = createReader(props)
+  const read = createReader(props, loading)
   const trend = read.values(props.trend, 'trend')
   const x = read.xValues()
   const options: NumberOptions = {

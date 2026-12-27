@@ -1,3 +1,6 @@
+import type { Interval, LifecycleStage } from './read-presets.ts'
+import type { ChartType } from '../schema/specs.ts'
+
 /** Every word the charts say on their own. A host replaces them to translate. */
 export type ChartText = {
   loading: string
@@ -14,7 +17,12 @@ export type ChartText = {
   /** Unit of a change between two percentages. */
   points: string
   help: string
-  types: Record<'line' | 'area' | 'bar' | 'slope' | 'number', string>
+  types: Record<ChartType, string>
+  /** How a person takes part in a period. */
+  stages: Record<LifecycleStage, string>
+  /** What stickiness counts. */
+  activePeriods: Record<Interval, string>
+  share: string
   more: (count: number) => string
   axisStart: (value: string) => string
   /** For an axis that ends below 0. */
@@ -51,7 +59,17 @@ export const defaultText: ChartText = {
     bar: 'Bar chart',
     slope: 'Slope chart',
     number: 'Number',
+    lifecycle: 'Lifecycle chart',
+    stickiness: 'Stickiness chart',
   },
+  stages: {
+    new: 'New',
+    returning: 'Returning',
+    resurrecting: 'Resurrecting',
+    dormant: 'Dormant',
+  },
+  activePeriods: { day: 'Active days', week: 'Active weeks', month: 'Active months' },
+  share: 'Share',
   more: (count) => `${count} more`,
   axisStart: (value) => `The axis starts at ${value}, not at 0.`,
   axisEnd: (value) => `The axis ends at ${value}, not at 0.`,

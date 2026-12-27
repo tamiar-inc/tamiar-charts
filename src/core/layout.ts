@@ -80,7 +80,7 @@ export function layoutSeries(
   measure: Measure,
   locale: string,
 ): SeriesLayout {
-  const { options, resolved, x, formatX, series, format } = model
+  const { options, resolved, x, formatX, labelX, series, format } = model
   const { horizontal, references } = options
   const direct = isDirect(model)
   const widest = (labels: string[]) =>
@@ -94,16 +94,16 @@ export function layoutSeries(
       return named ? `${format.short(value)} ${label}` : format.short(value)
     })
   const endWidth = (index: number) => Math.min(widest(endNames(index)), width * 0.4)
-  const names = horizontal ? x.map((value) => truncate(formatX(value), width * 0.38, measure)) : []
+  const names = horizontal ? x.map((value) => truncate(labelX(value), width * 0.38, measure)) : []
 
   // Bars keep room for the labels at their ends.
   const { slots, count } = barSlots(resolved)
   const even = options.type === 'bar' || resolved.kind === 'category'
   const slotIn = (plot: Rect) =>
     (horizontal ? plot.height : plot.width) / Math.max(1, even ? count : resolved.at.length)
-  const values = series[0]?.values ?? []
+  const ends = series[0]?.spans.map((span) => span && span[1]) ?? []
   const labeled = options.type === 'bar' && series.length === 1 && !series[0]!.previous
-  const labels = labeled ? values.map((value) => (value === null ? '' : format.short(value))) : []
+  const labels = labeled ? ends.map((end) => (end === null ? '' : format.short(end))) : []
   const showsLabels = (plot: Rect) => {
     const slot = slotIn(plot)
     if (!labeled || slot < (horizontal ? LINE_HEIGHT - 2 : 4)) return false
@@ -122,8 +122,7 @@ export function layoutSeries(
     ...(direct ? { left: endWidth(0), right: endWidth(1) } : horizontal && { left: widest(names) }),
     room(plot) {
       const roomFor = (negative: boolean) => {
-        const needed =
-          showsLabels(plot) && values.some((value) => value !== null && value < 0 === negative)
+        const needed = showsLabels(plot) && ends.some((end) => end !== null && end < 0 === negative)
         if (!needed) return 0
         return horizontal ? widest(labels) + LABEL_GAP : LINE_HEIGHT
       }
@@ -148,7 +147,7 @@ export function layoutSeries(
   const ticks = () => {
     if (horizontal) return numberTicks(along, names, xLength, () => LINE_HEIGHT - 8)
     if (resolved.kind !== 'number' || range === 0) {
-      return xTicks({ x, resolved, formatX, along, slot, length: xLength, locale, measure })
+      return xTicks({ x, resolved, formatX: labelX, along, slot, length: xLength, locale, measure })
     }
     return roundTicks({
       x: resolved.at,
@@ -180,7 +179,7 @@ export function layoutSeries(
   let others: number[] = []
   if (scale && showsLabels(plot)) {
     const lines = marks.flatMap((mark) => (mark.upright === horizontal ? [mark.at] : []))
-    dataLabels = values.flatMap((number, index): DataLabelMark[] => {
+    dataLabels = ends.flatMap((number, index): DataLabelMark[] => {
       if (number === null) return []
       const label = labels[index]!
       const isRight = number < 0 !== horizontal
@@ -197,14 +196,15 @@ export function layoutSeries(
         : [{ x: place, y: start + (isRight ? DIGIT_HEIGHT : 0), anchor: 'middle', label }]
     })
   } else if (scale && direct) {
-    const ends = at.flatMap((x, index) =>
+    const texts = [endNames(0), endNames(1)]
+    const points = at.flatMap((x, index) =>
       series.flatMap(({ name, values }, order) => {
         const number = values[index] ?? null
         return number === null ? [] : [{ index, order, name, x, y: value(number) }]
       }),
     )
-    const left = ends.filter(({ index }) => index === 0)
-    const right = ends.filter(({ index }) => index === 1)
+    const left = points.filter(({ index }) => index === 0)
+    const right = points.filter(({ index }) => index === 1)
     const spreadLeft = spreadNames(
       [],
       left.map(({ y }) => y),
@@ -212,7 +212,6 @@ export function layoutSeries(
     ).others
     others = right.map(({ y }) => y)
     const spreadRight = spreadNames(marks, others, plot).others
-    const texts = [endNames(0), endNames(1)]
     dataLabels = [...left, ...right].map(({ index, order, name, x }, rank) => ({
       x: x + (index === 0 ? -LABEL_GAP : LABEL_GAP),
       y: [...spreadLeft, ...spreadRight][rank]! + 4,

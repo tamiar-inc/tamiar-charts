@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { days, months } from '../demo/stories.ts'
+import { days, months } from '../demo/story.ts'
 import { parseDate } from '../src/core/date.ts'
 import { categoryTicks, dateTicks, type Tick } from '../src/core/ticks.ts'
 import { truncate } from '../src/core/measure.ts'

@@ -1,7 +1,8 @@
 import type * as z from 'zod'
 import { parseDate } from '../core/date.ts'
 import type { Issue } from '../core/issue.ts'
-import { type Props, readNumber, readSeries, type SeriesOptions } from '../core/read.ts'
+import type { Props, SeriesOptions } from '../core/read.ts'
+import { readers } from '../core/readers.ts'
 import { chartSchema, type ChartSpec, type ChartType, specSchemas } from './specs.ts'
 
 export type Validation = { ok: true; spec: ChartSpec } | { ok: false; errors: Issue[] }
@@ -13,22 +14,17 @@ export function validate(input: unknown): Validation {
   if (!result.success) {
     const type = (given as { type?: unknown } | null)?.type
     const known = typeof type === 'string' && type in specSchemas ? (type as ChartType) : null
-    const found = known ? readAny(known, given as Props) : []
+    const found = known ? readers[known](given as Props).issues : []
     const errors = result.error.issues.flatMap((issue) => explain(issue, given, known, found))
     // Several parts of one item can lead to the same advice.
     const paths = errors.map((error) => error.path)
     return { ok: false, errors: errors.filter((error, at) => paths.indexOf(error.path) === at) }
   }
   const spec = result.data
-  const errors =
-    spec.type === 'number'
-      ? [...readNumber(spec).issues, ...sameLength('trend', spec.trend, spec.x && spec.x.length)]
-      : checkExact(spec)
+  const { options, issues } = readers[spec.type](spec)
+  const errors = [...issues, ...checkExact(spec, options)]
   return errors.length > 0 ? { ok: false, errors } : { ok: true, spec }
 }
-
-const readAny = (type: ChartType, props: Props): Issue[] =>
-  (type === 'number' ? readNumber(props) : readSeries(type, props)).issues
 
 /** Models write null for props they leave out; only the value of a number may be null. */
 function withoutNulls(input: unknown, top = true): unknown {
@@ -53,17 +49,34 @@ function sameLength(path: string, values: unknown[] | undefined, expected?: numb
 }
 
 /** What a chart still draws, with a note, but a finished spec should not have. */
-function checkExact(spec: Exclude<ChartSpec, { type: 'number' }>): Issue[] {
-  const { options, issues } = readSeries(spec.type, spec as Props)
+function checkExact(spec: ChartSpec, options: object): Issue[] {
+  switch (spec.type) {
+    case 'number':
+      return sameLength('trend', spec.trend, spec.x?.length)
+    case 'line':
+    case 'area':
+    case 'bar':
+    case 'slope':
+    case 'lifecycle':
+    case 'stickiness':
+      return checkSeries(spec, options as SeriesOptions)
+    default:
+      return []
+  }
+}
+
+type SeriesSpec = Extract<ChartSpec, { x: unknown[]; series: { values: unknown[] }[] }>
+
+function checkSeries(spec: SeriesSpec, options: SeriesOptions): Issue[] {
   const names = options.series.map((item) => item.name)
+  const items: { values: unknown[]; previous?: unknown[] }[] = spec.series
   return [
-    ...issues,
-    ...spec.series.flatMap(({ values, previous }, index) => [
+    ...items.flatMap(({ values, previous }, index) => [
       ...sameLength(`series[${index}].values`, values, spec.x.length),
       ...sameLength(`series[${index}].previous`, previous, spec.x.length),
     ]),
     ...oddDates(options),
-    ...Object.keys(options.colors)
+    ...Object.keys('colors' in spec && spec.colors ? spec.colors : {})
       .filter((name) => !names.includes(name))
       .map((name) => ({
         path: `colors.${name}`,

@@ -6,9 +6,11 @@ export {
   type ChartSpec,
   type ChartType,
   chartSchema,
+  type LifecycleSpec,
   type LineSpec,
   type NumberSpec,
   type SlopeSpec,
+  type StickinessSpec,
   specSchemas,
 } from './specs.ts'
 export { validate, type Validation } from './validate.ts'

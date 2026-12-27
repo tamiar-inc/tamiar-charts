@@ -1,46 +1,55 @@
-import type { ReactElement } from 'react'
+import type { ComponentType, ReactElement } from 'react'
 import { AreaChart } from './charts/area-chart.tsx'
 import { BarChart } from './charts/bar-chart.tsx'
+import { LifecycleChart } from './charts/lifecycle-chart.tsx'
 import { LineChart } from './charts/line-chart.tsx'
 import { NumberChart } from './charts/number-chart.tsx'
 import type { SeriesExtras } from './charts/series-kind.tsx'
 import { SlopeChart } from './charts/slope-chart.tsx'
+import { StickinessChart } from './charts/stickiness-chart.tsx'
 import type { Issue } from './core/issue.ts'
 import { type Props, readFrame } from './core/read.ts'
-import { defaultText } from './core/text.ts'
-import { Frame, type Problem } from './parts/frame.tsx'
+import { type ChartExtras, Frame, type Problem } from './parts/frame.tsx'
 import { errorMessage } from './parts/guard.tsx'
 import { useChartConfig } from './parts/provider.tsx'
-import type { ChartSpec } from './schema/specs.ts'
+import type { ChartSpec, ChartType } from './schema/specs.ts'
 
-export type ChartProps = ChartSpec & SeriesExtras
+/** What onSelect gives, by type. */
+type Extras = Record<
+  'line' | 'area' | 'bar' | 'slope' | 'lifecycle' | 'stickiness',
+  SeriesExtras
+> & {
+  number: ChartExtras
+}
+
+export type ChartProps = {
+  [Type in ChartType]: Extract<ChartSpec, { type: Type }> & Extras[Type]
+}[ChartType]
+
+const charts: { [Type in ChartType]: ComponentType<Extract<ChartProps, { type: Type }>> } = {
+  line: LineChart,
+  area: AreaChart,
+  bar: BarChart,
+  slope: SlopeChart,
+  number: NumberChart,
+  lifecycle: LifecycleChart,
+  stickiness: StickinessChart,
+}
 
 /** Draws any spec; each type is also a component of its own with the same props. */
 export function Chart(props: ChartProps): ReactElement {
-  const { type } = props
-  switch (type) {
-    case 'line':
-      return <LineChart {...props} />
-    case 'area':
-      return <AreaChart {...props} />
-    case 'bar':
-      return <BarChart {...props} />
-    case 'slope':
-      return <SlopeChart {...props} />
-    case 'number':
-      return <NumberChart {...props} />
-    default:
-      return <UnknownChart type={type} extras={props} />
-  }
+  if (!Object.hasOwn(charts, props.type)) return <UnknownChart {...props} />
+  const Type = charts[props.type] as ComponentType<ChartProps>
+  return <Type {...props} />
 }
 
-function UnknownChart({ type, extras }: { type: unknown; extras: SeriesExtras }): ReactElement {
+function UnknownChart({ type, ...extras }: { type: unknown } & ChartExtras): ReactElement {
   const { text } = useChartConfig()
   const loading = extras.loading === true
   const unknown: Issue = {
     path: 'type',
     message: `type is ${JSON.stringify(type) ?? 'missing'}`,
-    fix: `Use one of ${Object.keys(defaultText.types).join(', ')}.`,
+    fix: `Use one of ${Object.keys(charts).join(', ')}.`,
   }
   let problem: Problem | null = null
   if (extras.error) problem = { message: errorMessage(extras.error, text) }

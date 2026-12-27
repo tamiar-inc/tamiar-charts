@@ -1,7 +1,14 @@
 import { expect, test } from 'vitest'
 import { parsePartialJson } from '../demo/partial-json.ts'
 import { stories } from '../demo/stories.ts'
-import { type Props, readNumber, readSeries, type SeriesType } from '../src/core/read.ts'
+import {
+  type Props,
+  readNumber,
+  readSeries,
+  type SeriesOptions,
+  type SeriesType,
+} from '../src/core/read.ts'
+import { readers } from '../src/core/readers.ts'
 import { createSeriesModel } from '../src/core/series.ts'
 import { defaultText } from '../src/core/text.ts'
 import { trimPartialSpec } from '../src/core/trim-partial-spec.ts'
@@ -80,12 +87,21 @@ function cells(type: ChartType, props: Props, loading = false): string[] {
     const { value, previous, trend, x } = readNumber(props, loading).options
     return [...list('value', [value, previous]), ...list('trend', trend), ...list('x', x)]
   }
-  const { options } = readSeries(type, props, loading)
-  const { x, series } = createSeriesModel(options, 'en-US', defaultText, loading)
-  return series.flatMap(({ values, previous }, order) => [
-    ...list(`series ${order}`, values, x),
-    ...list(`previous ${order}`, previous ?? [], x),
-  ])
+  const options = readers[type](props, loading).options
+  if (!('resolved' in options)) return leaves(Object.values(options).filter(Array.isArray), type)
+  const { x, series } = createSeriesModel(options as SeriesOptions, 'en-US', defaultText, loading)
+  return series.flatMap(({ name, values, previous }, order) => {
+    // Its series have an order of their own.
+    const key = type === 'lifecycle' ? name : order
+    return [...list(`series ${key}`, values, x), ...list(`previous ${key}`, previous ?? [], x)]
+  })
+}
+
+/** Every number in lists and objects, with its path. */
+function leaves(value: unknown, path: string): string[] {
+  if (typeof value === 'number') return [`${path}: ${value}`]
+  if (typeof value !== 'object' || value === null) return []
+  return Object.entries(value).flatMap(([key, item]) => leaves(item, `${path}.${key}`))
 }
 
 test('no prefix of a valid spec has an issue', () => {
@@ -100,9 +116,9 @@ test('no prefix of a valid spec has an issue', () => {
     x: ['a', 'b'],
   } as ChartSpec
   for (const spec of [...specs.map((item) => item.spec), more]) {
-    const read = (props: Props) =>
-      spec.type === 'number' ? readNumber(props, true) : readSeries(spec.type, props, true)
-    for (const part of prefixes(spec)) expect(read(part).issues, JSON.stringify(part)).toEqual([])
+    for (const part of prefixes(spec)) {
+      expect(readers[spec.type](part, true).issues, JSON.stringify(part)).toEqual([])
+    }
   }
 })
 

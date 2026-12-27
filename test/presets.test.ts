@@ -1,0 +1,51 @@
+import { expect, test } from 'vitest'
+import { describeMark, tabulate } from '../src/core/describe.ts'
+import { layoutSeries } from '../src/core/layout.ts'
+import { readLifecycle, readStickiness } from '../src/core/read-presets.ts'
+import { createSeriesModel } from '../src/core/series.ts'
+import { defaultText } from '../src/core/text.ts'
+
+const lifecycle = (series: { name: string; values: (number | null)[] }[]) => {
+  const { options, issues } = readLifecycle({ x: ['2026-01', '2026-02'], series })
+  expect(issues).toEqual([])
+  return createSeriesModel(options, 'en-US', defaultText, false)
+}
+
+test('dormant people lie below the axis but are counted up', () => {
+  const model = lifecycle([
+    { name: 'dormant', values: [30, 10] },
+    { name: 'new', values: [20, 5] },
+    { name: 'returning', values: [50, 60] },
+  ])
+  // Whatever the order in the spec, returning people are at the axis.
+  expect(model.series.map(({ name, spans }) => [name, spans[0]])).toEqual([
+    ['returning', [0, 50]],
+    ['new', [50, 70]],
+    ['dormant', [0, -30]],
+  ])
+  const { rows } = describeMark(model, { index: 0, series: 2 }, 'en-US', defaultText)
+  expect(rows.find(({ active }) => active)).toMatchObject({ name: 'dormant', value: '30' })
+  expect(tabulate({ ...model, totals: null }, defaultText).rows[0]).toEqual([
+    'Jan 2026',
+    '50',
+    '20',
+    '30',
+  ])
+  const layout = layoutSeries(model, 600, 300, (text) => text.length * 6, 'en-US')
+  expect(layout.valueTicks.every(({ label }) => !label.startsWith('-'))).toBe(true)
+  expect(layout.value(-30)).toBeGreaterThan(layout.value(0))
+})
+
+test('a bar below the axis has its count under it', () => {
+  const model = lifecycle([{ name: 'dormant', values: [30, 10] }])
+  const layout = layoutSeries(model, 600, 300, (text) => text.length * 6, 'en-US')
+  expect(layout.dataLabels.map(({ label }) => label)).toEqual(['30', '10'])
+  expect(layout.dataLabels[0]!.y).toBeGreaterThan(layout.value(-30))
+})
+
+test('counts of people are not negative, and active periods count up from 1', () => {
+  const read = readLifecycle({ x: ['a'], series: [{ name: 'dormant', values: [-3] }] })
+  expect(read.issues.map(({ path }) => path)).toEqual(['series[0].values[0]'])
+  const sticky = readStickiness({ x: [1, 3], series: [{ name: 's', values: [5, 2] }] })
+  expect(sticky.issues).toMatchObject([{ path: 'x[1]', fix: expect.stringMatching(/^Use 2:/) }])
+})

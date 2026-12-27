@@ -1,4 +1,5 @@
 import { formatFullDate, parseDate } from './date.ts'
+import type { Interval } from './read-presets.ts'
 
 export type ValueFormat = 'number' | 'compact' | 'percent' | 'duration' | `currency:${string}`
 export type XFormat = ValueFormat | 'date'
@@ -155,6 +156,13 @@ export function formatChange(
     ratio >= 0.001 ? { maximumFractionDigits: ratio < 1 ? 1 : 0 } : { maximumSignificantDigits: 1 }
   return sign + print(ratio, locale, { style: 'percent', ...digits })
 }
+
+/** E.g. 3 days. */
+export const formatPeriods = (count: number, interval: Interval, locale: string): string =>
+  print(count, locale, { style: 'unit', unit: interval, unitDisplay: 'long' })
+
+export const formatShare = (part: number, whole: number, locale: string): string =>
+  createFormatter('percent', locale).short(part / whole)
 
 export const areYears = (x: readonly (string | number)[]): boolean =>
   x.every((value) => typeof value === 'number' && value % 1 === 0 && value >= 1900 && value <= 2100)

@@ -1,6 +1,7 @@
 import * as z from 'zod'
 import { colorPattern } from '../core/color.ts'
 import { MIN_HEIGHT } from '../core/read.ts'
+import { intervals, lifecycleStages } from '../core/read-presets.ts'
 
 const valueFormat = z
   .union([
@@ -35,44 +36,60 @@ const x = z
 
 const compareLabel = z.string().optional().describe('What previous is, e.g. Last month')
 
+const interval = z.enum(intervals).optional().describe('Length of a period; default: day')
+
+const incomplete = z
+  .int()
+  .min(0)
+  .optional()
+  .describe('How many of the last x are periods that have not ended yet; drawn dashed')
+
+const legend = z.boolean().optional().describe('Default: shown when there is more than one key')
+
+const colors = z
+  .record(z.string(), z.union([z.int().min(1).max(8), z.string().regex(colorPattern)]))
+  .optional()
+  .describe('By name: a palette color 1 to 8, a hex color, or var(--name)')
+
+const references = z
+  .array(
+    z.strictObject({
+      label: z.string(),
+      value: z.number().optional().describe('A line at this value, e.g. a goal'),
+      x: z.union([z.string(), z.number()]).optional().describe('A line at this x, e.g. a release'),
+    }),
+  )
+  .optional()
+  .describe('Reference lines, each with either value or x')
+
+const axisLabels = { xLabel: z.string().optional(), yLabel: z.string().optional() }
+
+const seriesItem = {
+  name: z.string(),
+  values: values.describe('One per x; null where there is no data'),
+}
+
+const seriesList = z.array(
+  z.strictObject({
+    ...seriesItem,
+    previous: values.optional().describe('Same length: the values of the period to compare with'),
+  }),
+)
+
 const series = {
   xFormat: xFormat.optional(),
-  incomplete: z
-    .int()
-    .min(0)
-    .optional()
-    .describe('How many of the last x are periods that have not ended yet; drawn dashed'),
+  incomplete,
   x,
-  series: z.array(
-    z.strictObject({
-      name: z.string(),
-      values: values.describe('One per x; null where there is no data'),
-      previous: values.optional().describe('Same length: the values of the period to compare with'),
-    }),
-  ),
+  series: seriesList,
   ...texts,
-  xLabel: z.string().optional(),
-  yLabel: z.string().optional(),
-  legend: z.boolean().optional().describe('Default: shown when there is more than one key'),
-  colors: z
-    .record(z.string(), z.union([z.int().min(1).max(8), z.string().regex(colorPattern)]))
-    .optional()
-    .describe('By series name: a palette color 1 to 8, a hex color, or var(--name)'),
-  references: z
-    .array(
-      z.strictObject({
-        label: z.string(),
-        value: z.number().optional().describe('A line at this value, e.g. a goal'),
-        x: z
-          .union([z.string(), z.number()])
-          .optional()
-          .describe('A line at this x, e.g. a release'),
-      }),
-    )
-    .optional()
-    .describe('Reference lines, each with either value or x'),
+  ...axisLabels,
+  legend,
+  colors,
+  references,
   compareLabel,
 }
+
+const people = z.array(z.number().min(0).nullable())
 
 export const specSchemas = {
   line: z
@@ -115,6 +132,45 @@ export const specSchemas = {
       xFormat: xFormat.optional(),
     })
     .describe('One key figure'),
+  lifecycle: z
+    .strictObject({
+      type: z.literal('lifecycle'),
+      ...first,
+      incomplete,
+      x: x.describe('ISO dates of the periods'),
+      series: z.array(
+        z.strictObject({
+          name: z.enum(lifecycleStages),
+          values: people.describe('People per x, also of dormant 0 or more'),
+        }),
+      ),
+      ...texts,
+      ...axisLabels,
+      legend,
+      references,
+    })
+    .describe('Active people per period by whether they are new, returning or back, and who left'),
+  stickiness: z
+    .strictObject({
+      type: z.literal('stickiness'),
+      ...first,
+      interval,
+      x: z.array(z.int().min(1)).describe('Number of active periods: 1, 2, 3 and so on'),
+      series: z.array(
+        z.strictObject({
+          name: z.string(),
+          values: people.describe('How many people were active in exactly as many periods'),
+          previous: people.optional().describe('The same of the period to compare with'),
+        }),
+      ),
+      ...texts,
+      ...axisLabels,
+      legend,
+      colors,
+      references,
+      compareLabel,
+    })
+    .describe('How many periods people come back in'),
 }
 
 export const chartSchema = z.discriminatedUnion('type', [
@@ -123,6 +179,8 @@ export const chartSchema = z.discriminatedUnion('type', [
   specSchemas.bar,
   specSchemas.slope,
   specSchemas.number,
+  specSchemas.lifecycle,
+  specSchemas.stickiness,
 ])
 
 export type LineSpec = z.infer<typeof specSchemas.line>
@@ -130,5 +188,7 @@ export type AreaSpec = z.infer<typeof specSchemas.area>
 export type BarSpec = z.infer<typeof specSchemas.bar>
 export type SlopeSpec = z.infer<typeof specSchemas.slope>
 export type NumberSpec = z.infer<typeof specSchemas.number>
+export type LifecycleSpec = z.infer<typeof specSchemas.lifecycle>
+export type StickinessSpec = z.infer<typeof specSchemas.stickiness>
 export type ChartSpec = z.infer<typeof chartSchema>
 export type ChartType = ChartSpec['type']

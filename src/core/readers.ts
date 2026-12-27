@@ -1,0 +1,17 @@
+import type { ChartType } from '../schema/specs.ts'
+import { type FrameOptions, type Props, type Read, readNumber, readSeries } from './read.ts'
+import { readLifecycle, readStickiness } from './read-presets.ts'
+
+/** What reads the props of each type. */
+export const readers: Record<
+  ChartType,
+  (props: Props, loading?: boolean) => Read<{ frame: FrameOptions }>
+> = {
+  line: (...given) => readSeries('line', ...given),
+  area: (...given) => readSeries('area', ...given),
+  bar: (...given) => readSeries('bar', ...given),
+  slope: (...given) => readSeries('slope', ...given),
+  number: readNumber,
+  lifecycle: readLifecycle,
+  stickiness: readStickiness,
+}

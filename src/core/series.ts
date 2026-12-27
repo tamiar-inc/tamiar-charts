@@ -25,12 +25,24 @@ export type SeriesModel = {
   x: XValue[]
   resolved: ResolvedX
   formatX: (value: XValue) => string
+  /** Shorter, for the axis. */
+  labelX: (value: XValue) => string
   series: SeriesData[]
   /** Sum per x of the values there are; only for stacked charts. */
   totals: Value[] | null
   format: Formatter
   notes: string[]
 }
+
+/** For an axis that counts up in both directions. */
+const sizes = (format: Formatter): Formatter => ({
+  ...format,
+  short: (value) => format.short(Math.abs(value)),
+  ticks(step, max) {
+    const print = format.ticks(step, max)
+    return (value) => print(Math.abs(value))
+  },
+})
 
 function runningTotal(values: Value[]): Value[] {
   let sum = 0
@@ -122,15 +134,17 @@ export function createSeriesModel(
 
   if (hasHole(options, order, loading)) notes.push(text.missingInTotal)
 
+  const format = createFormatter(options.format, locale)
   const formatX = createXFormatter(x, options.xFormat, locale)
   return {
     options,
     x,
     resolved,
     formatX,
+    labelX: formatX,
     series,
     totals,
-    format: createFormatter(options.format, locale),
+    format: series.some((_, index) => options.series[index]!.below) ? sizes(format) : format,
     notes,
   }
 }

@@ -1,36 +1,8 @@
 import type { ChartProps, ChartSpec, ChartType } from '../src/index.ts'
+import { lifecycle, stickiness } from './stories/presets.ts'
+import { DAY, days, months, START, type Story, wave } from './story.ts'
 
-export type Story = {
-  name: string
-  chart: ChartProps
-  width?: number
-  /** Shows only this share of the spec's JSON, as while a model writes it. */
-  streamed?: number
-}
-
-const DAY = 86_400_000
-const START = Date.UTC(2026, 0, 1)
-
-export const days = (count: number, start = START): string[] =>
-  Array.from({ length: count }, (_, index) =>
-    new Date(start + index * DAY).toISOString().slice(0, 10),
-  )
-
-export const months = (count: number, year = 2025): string[] =>
-  Array.from(
-    { length: count },
-    (_, index) => `${year + Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`,
-  )
-
-/** Repeatable, slightly uneven values. */
-export const wave = (count: number, base: number, swing: number, trend = 0, seed = 1): number[] =>
-  Array.from({ length: count }, (_, index) =>
-    Math.round(
-      base +
-        trend * index +
-        swing * (Math.sin((index + seed * 2.1) * 0.9) * 0.6 + Math.sin(index * seed * 2.7) * 0.4),
-    ),
-  )
+export type { Story } from './story.ts'
 
 const plans = ['Free', 'Starter', 'Pro', 'Team', 'Business', 'Enterprise', 'Education', 'Partner']
 const longNames = [
@@ -46,7 +18,7 @@ const manySeries = (count: number, points: number) =>
     values: wave(points, 200 + index * 90, 60, 4, index + 1),
   }))
 
-type SeriesTypes = Exclude<ChartType, 'number'>
+type SeriesTypes = 'line' | 'area' | 'bar' | 'slope'
 
 /** The cases every type of the series family has to look right in. */
 function common(type: SeriesTypes, x: (string | number)[]): Story[] {
@@ -581,7 +553,15 @@ const number: Story[] = [
   },
 ]
 
-export const stories: Record<ChartType, Story[]> = { line, area, bar, slope, number }
+export const stories: Record<ChartType, Story[]> = {
+  line,
+  area,
+  bar,
+  slope,
+  number,
+  lifecycle,
+  stickiness,
+}
 
 /** A repeatable random walk with one spike and one gap, which have to stay visible. */
 function walk(count: number, seed: number): (number | null)[] {

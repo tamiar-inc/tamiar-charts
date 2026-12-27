@@ -7,9 +7,9 @@ import {
   seriesSwatch,
   summarize,
   tabulate,
+  type TooltipContent,
 } from '../core/describe.ts'
 import { type Active, findMark, markBox, moveMark } from '../core/geometry.ts'
-import type { Issue } from '../core/issue.ts'
 import { isDirect, layoutSeries, type SeriesLayout } from '../core/layout.ts'
 import type { Props, Read, SeriesOptions, SeriesType } from '../core/read.ts'
 import { readSeries } from '../core/read.ts'
@@ -32,23 +32,47 @@ export type SeriesExtras = SelectExtras<Selection>
 export type SeriesChartModel = ChartModel<Selection> & { data: SeriesModel }
 export type SeriesKind = Kind<SeriesChartModel, Selection>
 
-/** Line, area, bar, slope and what is made of them differ in their marks. */
-export function seriesKind(type: ChartType & SeriesType, marksOf: MarksOf): SeriesKind {
-  return presetKind(type, marksOf, (spec, { loading }) => readSeries(type, spec, loading))
+/** Line, area, bar and slope differ in their marks. */
+export const seriesKind = (type: SeriesType, marksOf: MarksOf): SeriesKind =>
+  presetKind({ type, marksOf, read: (spec, { loading }) => readSeries(type, spec, loading) })
+
+type Preset<Options extends SeriesOptions> = {
+  type: ChartType
+  marksOf: MarksOf
+  read: (spec: Props, context: Context) => Read<Options>
+  /** Says what is special about the data. */
+  adapt?: (data: SeriesModel, options: Options, context: Context) => SeriesModel
+  /** Replaces the usual tooltip. */
+  describe?: (
+    data: SeriesModel,
+    active: Active,
+    context: Context,
+    options: Options,
+  ) => TooltipContent
 }
 
-/** A type of its own that is drawn as one of the others. */
-export function presetKind(
-  type: ChartType,
-  marksOf: MarksOf,
-  read: (spec: Props, context: Context) => Read<SeriesOptions>,
-  revise = (model: SeriesChartModel, _context: Context): SeriesChartModel => model,
-): SeriesKind {
+/** A type of its own that is drawn as one of the series types. */
+export function presetKind<Options extends SeriesOptions>({
+  type,
+  marksOf,
+  read,
+  adapt = (data) => data,
+  describe = (data, active, { locale, text }) => describeMark(data, active, locale, text),
+}: Preset<Options>): SeriesKind {
   return {
     type,
-    read(spec, context): { model: SeriesChartModel; issues: Issue[] } {
+    read(spec, context) {
       const { options, issues } = read(spec, context)
-      return { model: revise(chartModel(options, context), context), issues }
+      const { locale, text, loading } = context
+      const data = adapt(createSeriesModel(options, locale, text, loading), options, context)
+      const model: SeriesChartModel = {
+        ...chartModel(data, context),
+        describe: (active) =>
+          active.index < data.x.length && active.series < data.series.length
+            ? describe(data, active, context, options)
+            : null,
+      }
+      return { model, issues }
     },
     layout({ data }, { width, height }, measure, { locale, text }) {
       const layout = layoutSeries(data, width, height, measure, locale)
@@ -81,9 +105,11 @@ export function presetKind(
   }
 }
 
-function chartModel(options: SeriesOptions, context: Context): SeriesChartModel {
-  const { locale, text, loading } = context
-  const data = createSeriesModel(options, locale, text, loading)
+function chartModel(
+  data: SeriesModel,
+  { text, loading }: Context,
+): Omit<SeriesChartModel, 'describe'> {
+  const { options } = data
   const legend = legendItems(data, text)
   const named = isDirect(data) ? options.series.length : options.frame.title ? 1 : 0
   return {
@@ -96,10 +122,6 @@ function chartModel(options: SeriesOptions, context: Context): SeriesChartModel 
     notes: data.notes,
     summary: summarize(data, text),
     table: () => tabulate(data, text),
-    describe: (active) =>
-      active.index < data.x.length && active.series < data.series.length
-        ? describeMark(data, active, locale, text)
-        : null,
     select({ index, series }) {
       const item = data.series[series]!
       return { x: data.x[index]!, series: item.name, value: item.values[index] ?? null }
