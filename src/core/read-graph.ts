@@ -33,6 +33,7 @@ const EXACT = 1 + 1e-9
 function readGraph<Node extends object, Link extends object>(
   read: Reader,
   props: Props,
+  linkShape: string,
   readNode: (item: Record<string, unknown>, path: string) => Node,
   readLink: (item: Record<string, unknown>, path: string) => Link | null,
 ): Found<Node & GraphNode, Link & GraphLink> {
@@ -56,7 +57,7 @@ function readGraph<Node extends object, Link extends object>(
   })
 
   const taken = new Set<string>()
-  const links = read.items(props.links, 'links', '{source, target}').flatMap(({ item, path }) => {
+  const links = read.items(props.links, 'links', linkShape).flatMap(({ item, path }) => {
     const [source, target] = (['source', 'target'] as const).map((key) => {
       const place = typeof item[key] === 'string' ? places.get(item[key]) : undefined
       if (place === undefined) {
@@ -157,6 +158,7 @@ export function readFlow(props: Props, loading = false): Read<FlowOptions> {
   const { nodes, links } = readGraph(
     read,
     props,
+    '{source, target, value}',
     (item, path) => {
       const stopped = count(item.stopped, `${path}.stopped`)
       if (typeof item.value === 'number') count(item.value, `${path}.value`)
@@ -323,6 +325,7 @@ export function readMetrics(
   const { nodes, links } = readGraph(
     read,
     props,
+    '{source, target, kind}',
     (item, path) => {
       const status = statuses.find((name) => name === item.status)
       if (item.status != null && !status) {

@@ -14,7 +14,7 @@ export function validate(input: unknown): Validation {
   if (!result.success) {
     const type = (given as { type?: unknown } | null)?.type
     const known = typeof type === 'string' && type in specSchemas ? (type as ChartType) : null
-    const found = known ? readers[known](given as Props).issues : []
+    const found = known ? adviceOf(known, given as Props) : []
     const errors = result.error.issues.flatMap((issue) => explain(issue, given, known, found))
     return { ok: false, errors: onePerPath(errors) }
   }
@@ -22,6 +22,18 @@ export function validate(input: unknown): Validation {
   const { options, issues } = readers[spec.type](spec)
   const errors = onePerPath([...issues, ...checkExact(spec, options)])
   return errors.length > 0 ? { ok: false, errors } : { ok: true, spec }
+}
+
+/** What the reader says, also about missing props: it does where something wrong is in their place. */
+function adviceOf(type: ChartType, given: Props): Issue[] {
+  const missing = Object.keys(specSchemas[type].shape).filter((key) => !(key in given))
+  const wrong = Object.fromEntries(missing.map((key) => [key, false]))
+  return [
+    ...readers[type](given).issues,
+    ...readers[type]({ ...given, ...wrong })
+      .issues.filter(({ path }) => missing.includes(path))
+      .map((issue) => ({ ...issue, message: `${issue.path} is missing` })),
+  ]
 }
 
 /** Several rules can lead to advice about the same place. */
@@ -177,25 +189,12 @@ const pathOf = (path: readonly PropertyKey[]): string =>
     '',
   )
 
-/** What to give for a prop that is needed but missing. */
+/** What to give where readers have no advice. */
 const needed: Record<string, string> = {
-  x: 'Give an array of strings or numbers.',
-  series: 'Give an array of {name, values}.',
-  name: 'Give every series a name, as a string.',
   values: 'Give one number per x, and null where there is no data.',
-  value: 'Give a number, or null if there is no value.',
-  trend: 'Give one number per x, and null where there is no data.',
-  parts: 'Give an array of {label, value}.',
-  steps: 'Give an array of {label, value}.',
+  value: 'Give a number, or leave it out.',
   points: 'Give an array of {x, y}.',
-  boxes: 'Give an array of {label, min, q1, median, q3, max}.',
-  y: 'Give an array of strings or numbers.',
-  nodes: 'Give an array of {id, label}.',
-  columns: 'Give an array of {label}.',
   rows: 'Give an array of rows, each with one cell per column.',
-  links: 'Give an array of {source, target}.',
-  size: 'Give how many people the cohort has.',
-  bins: 'Give an array of {from, to, count}.',
 }
 
 function explain(

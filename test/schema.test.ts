@@ -54,6 +54,13 @@ test.each<[string, unknown, string, RegExp]>([
     /label/,
   ],
   ['a missing value', { type: 'number' }, 'value', /or null if there is no value/],
+  ['missing rows of a heatmap', { type: 'heatmap', x: [1], y: [1] }, 'values', /array of rows/],
+  [
+    'null for people of whom the number is not known',
+    { type: 'path', nodes: [{ id: 'a', value: null }], links: [] },
+    'nodes[0].value',
+    /^Give a number, or leave it out/,
+  ],
   [
     'a comparison in words',
     { type: 'number', value: 1, previous: 'none' },
@@ -155,6 +162,21 @@ test.each<[string, unknown, string, RegExp]>([
   expect(found.map((error) => error.path)).toEqual([path])
   expect(found[0]!.fix).toMatch(fix)
   expect(found[0]!.message.length).toBeGreaterThan(8)
+})
+
+test('advice on missing data names all that its items need', () => {
+  type Shape = { required: string[]; properties: Record<string, { items?: Partial<Shape> }> }
+  for (const type of Object.keys(stories) as ChartType[]) {
+    const { required, properties } = jsonSchema(type) as Shape
+    const data = required.filter((key) => key !== 'type')
+    const found = errors({ type })
+    expect(found.map(({ path }) => path).sort(), type).toEqual(data.sort())
+    for (const { path, message, fix } of found) {
+      expect(message).toBe(`${path} is missing`)
+      const names = properties[path]!.items?.required ?? []
+      expect(fix.match(/\w+/g), `${type}: ${path}`).toEqual(expect.arrayContaining(names))
+    }
+  }
 })
 
 test('a table has a cell per column, in the format of the column', () => {
