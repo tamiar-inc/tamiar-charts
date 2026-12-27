@@ -123,6 +123,24 @@ export const journey: Story[] = [
   { name: 'steps and paths', chart: checkout, width: 900 },
   { name: 'in a column', chart: checkout },
   {
+    name: 'a step that no link leads to',
+    chart: {
+      type: 'journey',
+      title: 'Trial to paid',
+      nodes: [
+        { id: 'trial', label: 'Started trial', value: 900, step: 1 },
+        { id: 'invite', label: 'Invited a colleague', value: 240 },
+        { id: 'project', label: 'Created a project', value: 610, step: 2 },
+        { id: 'paid', label: 'Paid', value: 180, step: 3 },
+      ],
+      links: [
+        { source: 'trial', target: 'invite', value: 240 },
+        { source: 'trial', target: 'project', value: 370 },
+        { source: 'invite', target: 'project', value: 240 },
+      ],
+    },
+  },
+  {
     name: 'only steps, long labels',
     chart: {
       type: 'journey',

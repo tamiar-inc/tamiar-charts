@@ -77,6 +77,7 @@ const wrong = {
 export const tree: Story[] = [
   { name: 'metrics', chart: revenue },
   { name: 'many children, no change', chart: wide },
+  { name: 'lower than it needs', chart: { ...wide, height: 200 } },
   {
     name: 'four levels',
     width: 900,

@@ -320,6 +320,15 @@ const area: Story[] = [
 
 const bar: Story[] = [
   {
+    name: 'forty names that begin alike',
+    chart: {
+      type: 'bar',
+      title: 'Use by group',
+      x: Array.from({ length: 40 }, (_, index) => `Group number ${index + 1}`),
+      series: [{ name: 'Sessions', values: wave(40, 400, 300, 5) }],
+    },
+  },
+  {
     name: 'one series, labels',
     chart: {
       type: 'bar',

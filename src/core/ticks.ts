@@ -78,7 +78,8 @@ export function categoryTicks(
     const inset = Math.min(shown[0]!.at, length - shown.at(-1)!.at)
     // A name at the edge of the plot moves inwards, which leaves less room for its neighbor.
     const room = every * slot - GAP
-    const width = Math.min(room, Math.max(2 * inset, inset + room / 2))
+    const shared = shown.length > 2 ? ((inset + room) * 2) / 3 : inset + room / 2
+    const width = Math.min(room, Math.max(2 * inset, shared))
     return shown.map(({ at, label }) => ({ at, label: truncate(label, width, measure) }))
   }
   /** Whether names can be told apart: most of them if all are shown, else all that are. */
