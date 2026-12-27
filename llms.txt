@@ -47,6 +47,7 @@ In Solid 2, everything is as in React, but from `@tamiar/charts/solid`.
 - The component of the type `retention-curve` is `RetentionCurveChart`, and so on. `<Chart type="line" … />` takes any spec.
 - Only the data is required. README.md lists the data and options of each type; the types in dist/react.d.ts, vue.d.ts, svelte.d.ts and solid.d.ts are exact.
 - `loading`, `error`, `onSelect`, `actions`, `locale`, `className`, `theme` and `mode` are for code only and not part of a spec.
+- React: data has to be replaced by new arrays. In the App Router of Next.js, a file that uses a chart starts with `'use client'`.
 - Vue: reactive data can be changed in place; use `shallowRef` and new arrays for tens of thousands of points. For a spec from a model: `<Chart v-bind="spec" :ref="undefined" />`, as Vue itself reads `ref`.
 - Svelte: `$state` can be changed in place; use `$state.raw` and new arrays for tens of thousands of points.
 - Solid: stores can be changed in place; data in a signal has to be replaced by new arrays.
