@@ -11,6 +11,7 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
+import solid from '@solidjs/vite-plugin'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import vue from '@vitejs/plugin-vue'
 import { build, type PluginOption, preview, type PreviewServer } from 'vite'
@@ -75,7 +76,7 @@ type AppOfFramework = {
   packages: string[]
   plugins?: PluginOption[]
   define?: Record<string, unknown>
-  /** main.js shows `charts`, server.js gives HTML, and hydrate.js takes it over. */
+  /** main.js shows `charts`, server.js gives HTML, maybe with a `head`, and hydrate.js takes it over. */
   files: Record<string, string>
 }
 
@@ -204,6 +205,48 @@ const frameworks: Record<string, AppOfFramework> = {
         hydrate(App, { target: document.querySelector('#root'), recover: false })`,
     },
   },
+  solid: {
+    packages: ['solid-js', '@solidjs/web'],
+    plugins: [solid({ ssr: true })],
+    files: {
+      'app.jsx': `
+        import { For } from 'solid-js'
+        import { BarChart, TreeChart } from '@tamiar/charts/solid'
+        import { charts } from './charts.js'
+        const all = { BarChart, TreeChart }
+        export default () => (
+          <For each={charts}>
+            {([name, props]) => {
+              const One = all[name]
+              return <div><One {...props} /></div>
+            }}
+          </For>
+        )`,
+      'main.js': `
+        import { render } from '@solidjs/web'
+        import '@tamiar/charts/styles.css'
+        import App from './app.jsx'
+        render(App, document.querySelector('#root'))`,
+      'served.jsx': `
+        import { ChartProvider, LineChart } from '@tamiar/charts/solid'
+        import { served, servedTheme } from './charts.js'
+        export default () => (
+          <ChartProvider theme={servedTheme}>
+            <LineChart {...served} actions={<button type="button">Menu</button>} />
+          </ChartProvider>
+        )`,
+      'server.js': `
+        import { generateHydrationScript, renderToString } from '@solidjs/web'
+        import App from './served.jsx'
+        export const head = generateHydrationScript()
+        export default () => renderToString(App)`,
+      'hydrate.js': `
+        import { hydrate } from '@solidjs/web'
+        import '@tamiar/charts/styles.css'
+        import App from './served.jsx'
+        hydrate(App, document.querySelector('#root'))`,
+    },
+  },
 }
 
 /** Installs the packed package, builds the pages with Vite, and serves them. */
@@ -249,13 +292,15 @@ async function serve({ packages, plugins, define, files }: AppOfFramework, app: 
   await build({ ...options, build: { ssr: 'server.js', outDir: 'server' } })
   write(
     'print.js',
-    `import render from './server/server.js'
-    process.stdout.write(await render())`,
+    `import * as server from './server/server.js'
+    process.stdout.write(JSON.stringify([server.head ?? '', await server.default()]))`,
   )
-  const html = execFileSync('bun', ['print.js'], { cwd: app, encoding: 'utf8' })
+  const [head, html] = JSON.parse(
+    execFileSync('bun', ['print.js'], { cwd: app, encoding: 'utf8' }),
+  ) as [string, string]
   write(
     'server.html',
-    `<!doctype html><html style="color-scheme: light dark">
+    `<!doctype html><html style="color-scheme: light dark"><head>${head}</head>
     <body><div id="root">${html}</div><script type="module" src="./hydrate.js"></script></body></html>`,
   )
   const input = [...pages.values(), 'server'].map((page) => join(app, `${page}.html`))
