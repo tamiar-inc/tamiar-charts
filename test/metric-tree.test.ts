@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { stories } from '../demo/stories.ts'
 import { random } from '../demo/story.ts'
 import { arrangeMetricTree } from '../src/charts/arrange-metric-tree.ts'
@@ -148,6 +148,21 @@ const product = {
     { ...driver('speed', 'revenue'), label: '−0.4' },
   ],
 }
+
+test('a link only looks at the links in its reach', () => {
+  const nodes = ids(100)
+  const links = nodes.flatMap((_, index) =>
+    [-1, 0, 1, 2]
+      .map((step) => Math.floor(index / 4) + step)
+      .filter((target) => target >= 0 && target < index)
+      .map((target) => ({ source: `${index}`, target: `${target}`, kind: 'driver' as const })),
+  )
+  const compare = vi.spyOn(Math, 'abs')
+  draw(metricTreeKind, { nodes, links })
+  // Of all links with all others at each place it is 14 million.
+  expect(compare.mock.calls.length).toBeLessThan(2_000_000)
+  compare.mockRestore()
+})
 
 test('says sublabels, all targets, and numbers in full', () => {
   const { model, drawing } = draw(metricTreeKind, product)
