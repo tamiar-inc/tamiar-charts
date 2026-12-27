@@ -69,7 +69,7 @@ function Home() {
           Charts from one plain JSON spec
         </h1>
         <p className="text-muted-foreground mt-6 max-w-2xl text-lg text-pretty">
-          For React, Vue, Svelte and pages without a framework. Easy to write by hand for a
+          For React, Vue, Svelte, Solid and pages without a framework. Easy to write by hand for a
           dashboard, and by a model for generative UI.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-3">

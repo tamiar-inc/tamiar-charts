@@ -96,6 +96,10 @@ test('the choice of code is kept for all examples, on other pages and after a re
   await page.reload()
   await expect(chosen.first()).toHaveText('Vue')
   await expect(code).toContainText('</template>')
+  await page.getByRole('tab', { name: 'Solid' }).click()
+  await page.reload()
+  await expect(chosen.first()).toHaveText('Solid')
+  await expect(code).toContainText("import { PieChart } from '@tamiar/charts/solid'")
   expect(errors).toEqual([])
 })
 
@@ -107,14 +111,16 @@ test('every code can be chosen on a narrow screen', async ({ page }) => {
     React: "'@tamiar/charts/react'",
     Vue: "'@tamiar/charts/vue'",
     Svelte: "'@tamiar/charts/svelte'",
+    Solid: "'@tamiar/charts/solid'",
     JSON: '"type": "pie"',
   }
   await expect(example.getByRole('tab')).toHaveText(Object.keys(languages))
+  const [column, tabs] = await Promise.all(
+    [example, example.getByRole('tablist')].map(async (part) => (await part.boundingBox())!),
+  )
+  expect([tabs!.x, tabs!.width]).toEqual([column!.x, column!.width])
   for (const [label, text] of Object.entries(languages)) {
     const tab = example.getByRole('tab', { name: label })
-    const { x, width } = (await tab.boundingBox())!
-    expect(x).toBeGreaterThanOrEqual(0)
-    expect(x + width).toBeLessThanOrEqual(320)
     await tab.click()
     await expect(example.getByRole('tabpanel', { name: label })).toContainText(text)
   }
@@ -126,7 +132,7 @@ test('Markdown has the code for React and Vue once per page', async ({ request }
   const languages = [...markdown.matchAll(/^```(\w+)$/gm)].map(([, language]) => language)
   expect(languages).toEqual(['json', 'tsx', 'vue', 'json', 'json'])
   expect(await (await request.get('/llms.txt')).text()).toMatch(
-    /`@tamiar\/charts\/vue`.*`@tamiar\/charts\/svelte`/,
+    /`@tamiar\/charts\/vue`.*`@tamiar\/charts\/svelte`.*`@tamiar\/charts\/solid`/,
   )
 })
 

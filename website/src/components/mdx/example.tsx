@@ -17,9 +17,9 @@ export function Example({ spec, children }: { spec: string; children: ReactNode 
         onValueChange={(label) => chooseCode(label as CodeLabel)}
         className="mt-3 gap-0 [&_pre]:max-h-96"
       >
-        <TabsList size="sm">
+        <TabsList size="sm" className="max-[360px]:w-full">
           {codeLabels.map((label) => (
-            <TabsTab key={label} value={label}>
+            <TabsTab key={label} value={label} className="max-[360px]:px-1">
               {label}
             </TabsTab>
           ))}

@@ -1,6 +1,6 @@
 # Tamiar Charts
 
-Charts from one plain JSON spec, for React, Vue, Svelte and pages without a framework: easy to write by hand for a dashboard, and by a model for generative UI. Fast with 50,000 points, light and dark, accessible, responsive from 280 px.
+Charts from one plain JSON spec, for React, Vue, Svelte, Solid and pages without a framework: easy to write by hand for a dashboard, and by a model for generative UI. Fast with 50,000 points, light and dark, accessible, responsive from 280 px.
 
 ```sh
 npm install @tamiar/charts
@@ -50,6 +50,8 @@ And in Svelte:
 
 <LineChart title="Monthly recurring revenue" format="currency:USD" {x} {series} />
 ```
+
+In Solid it is written as in React, with the import from `@tamiar/charts/solid`.
 
 Without a framework, the same charts and props are in the root entry:
 
@@ -144,6 +146,42 @@ const open = ({ x }: Selection) => console.log(x)
 - SvelteKit and other servers need nothing special; import `@tamiar/charts/styles.css` in `+layout.svelte`. Several apps on one page, e.g. islands, each need their own `idPrefix` in `render`.
 - `svelte-check` checks props, `onselect` and snippets.
 
+## Solid
+
+`@tamiar/charts/solid` needs Solid 2, and has the same components and props as React:
+
+```tsx
+import { ChartProvider, LineChart, type Selection } from '@tamiar/charts/solid'
+import { createStore } from 'solid-js'
+
+export function Revenue(props: { mode: 'light' | 'dark' }) {
+  const [rows, setRows] = createStore([
+    { month: '2026-01', revenue: 31000 },
+    { month: '2026-02', revenue: 32500 },
+  ])
+  const addMarch = () => setRows((rows) => void rows.push({ month: '2026-03', revenue: 34100 }))
+  const open = ({ x }: Selection) => console.log(x)
+  return (
+    <ChartProvider mode={props.mode} locale="de-DE">
+      <LineChart
+        title="Revenue"
+        xLabel="Month"
+        x={rows.map(({ month }) => month)}
+        series={[{ name: 'Revenue', values: rows.map(({ revenue }) => revenue) }]}
+        onSelect={open}
+        actions={<button onClick={addMarch}>Add March</button>}
+      />
+    </ChartProvider>
+  )
+}
+```
+
+- Stores can be changed in place, as here, and so can the `theme` and `text` of a provider. Data in a signal has to be replaced by new arrays.
+- With 50,000 points, a change takes about 35 ms if they are in a store, and 25 ms if they are in a signal.
+- While data is on its way, the `<Loading>` around the chart shows its fallback.
+- `class` is on the chart itself, and can be a list or an object too. Anything else that is no prop is left out, because a model may write any key into a spec: `<Chart {...spec} />` is safe with every spec. For an `id`, a `style` or `onClick`, put an element of your own around the chart.
+- Server rendering, also streamed, and hydration need nothing special with `@solidjs/vite-plugin`; SolidStart does not support Solid 2 yet. Several apps on one page, e.g. islands, each need their own `renderId`.
+
 ## Types
 
 The component of a type has its name: `retention-curve` is `RetentionCurveChart`.
@@ -198,7 +236,7 @@ Only the data is required. A prop means the same in every type that has it.
 | `incomplete`                       | How many of the last `x` have not ended yet; drawn dashed                          |
 | `interval`                         | Length of a period: `day`, `week` or `month`                                       |
 
-Only in code, not part of the spec: `loading`, `error`, `locale`, `className`, `theme` and `mode` (see Theme and language), and `onSelect` (not for numbers and tables), which gets the data that was selected. React has `actions` too, elements at the top right; in Vue they are a slot, in Svelte a snippet.
+Only in code, not part of the spec: `loading`, `error`, `locale`, `className`, `theme` and `mode` (see Theme and language), and `onSelect` (not for numbers and tables), which gets the data that was selected. React and Solid have `actions` too, elements at the top right; in Vue they are a slot, in Svelte a snippet.
 
 ## What it draws
 
@@ -312,7 +350,7 @@ chart = OrdersChart(orders.rows)
 Without a theme, charts blend into the page: no background, the text color of the page, and lighter shades of it for axes and grid. `theme` sets colors, in hex, and `mode` whether the light or the dark ones are used. Both are props of every chart and of the `ChartProvider`, and in the third argument of `createChart`.
 
 ```tsx
-import { ChartProvider, LineChart, type Theme } from '@tamiar/charts/react' // or /vue, /svelte
+import { ChartProvider, LineChart, type Theme } from '@tamiar/charts/react' // or /vue, /svelte, /solid
 import { ocean } from '@tamiar/charts/themes'
 
 const brand: Theme = { ...ocean, color1: { light: '#be123c', dark: '#fb7185' } }

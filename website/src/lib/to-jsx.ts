@@ -16,9 +16,9 @@ export function tagOf({ type, ...props }: ChartSpec): string {
   return `<${componentName(type)} ${attributes.join(' ')} />`
 }
 
-/** The code that draws a spec in React. */
-export async function toJsx(spec: ChartSpec): Promise<string> {
-  const source = `import { ${componentName(spec.type)} } from '@tamiar/charts/react'\n\n${tagOf(spec)}`
+/** The code that draws a spec in a framework with JSX. */
+export async function toJsx(spec: ChartSpec, framework: 'react' | 'solid'): Promise<string> {
+  const source = `import { ${componentName(spec.type)} } from '@tamiar/charts/${framework}'\n\n${tagOf(spec)}`
   const { code, errors } = await format('example.tsx', source, {
     singleQuote: true,
     printWidth: 80,

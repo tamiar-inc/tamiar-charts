@@ -58,6 +58,7 @@ test('a chart is an example with code for every framework and as JSON', async ()
       { lang: 'tsx', value: jsx },
       { lang: 'vue', value: vue },
       { lang: 'svelte', value: svelte },
+      { lang: 'tsx', value: jsx.replace('/react', '/solid') },
       { lang: 'json', value: JSON.stringify(spec) },
     ],
   })
@@ -68,7 +69,7 @@ test('a chart is an example with code for every framework and as JSON', async ()
       json,
       `\`\`\`tsx\n${jsx}\n\`\`\``,
       `\`\`\`vue\n${vue}\n\`\`\``,
-      'In Svelte the tag is that of React, from `@tamiar/charts/svelte`.',
+      'In Svelte and Solid the tag is that of React, from `@tamiar/charts/svelte` or `/solid`.',
       json,
     ].join('\n\n'),
   )

@@ -22,7 +22,7 @@ const markdown = remark().use(remarkGfm)
 /**
  * - A `json chart` code block becomes an `<Example>`: the chart, and its code for every framework and
  *   as JSON. The Markdown output has the JSON, and for the first one of a page the code for React and
- *   Vue too; that of the others differs from React only around the tag.
+ *   Vue too; in the others the tag is that of React.
  * - `<Props type="line" />` becomes the table of the props of a type, from its schema. The page
  *   gets the description of the type.
  * - Other components only show what the text around them says, so the Markdown output is without them.
@@ -49,20 +49,24 @@ export function remarkCharts(): Transformer<Root, Root> {
 async function toExample(node: Code, file: VFile, isFirst: boolean): Promise<MdxJsxFlowElement> {
   const spec = readSpec(node, file)
   const json: Code = { type: 'code', lang: 'json', value: node.value }
-  const react: Code = { type: 'code', lang: 'tsx', value: await toJsx(spec) }
+  const react: Code = { type: 'code', lang: 'tsx', value: await toJsx(spec, 'react') }
   const vue: Code = { type: 'code', lang: 'vue', value: await toVue(spec) }
   const svelte: Code = { type: 'code', lang: 'svelte', value: await toSvelte(spec) }
+  const solid: Code = { type: 'code', lang: 'tsx', value: await toJsx(spec, 'solid') }
   const written = (isFirst ? [json, react, vue] : [json]).map(
     ({ lang, value }) => `\`\`\`${lang}\n${value}\n\`\`\``,
   )
-  if (isFirst) written.push('In Svelte the tag is that of React, from `@tamiar/charts/svelte`.')
+  if (isFirst)
+    written.push(
+      'In Svelte and Solid the tag is that of React, from `@tamiar/charts/svelte` or `/solid`.',
+    )
   replaceSource(file, node, written.join('\n\n'))
   return {
     type: 'mdxJsxFlowElement',
     name: 'Example',
     attributes: [{ type: 'mdxJsxAttribute', name: 'spec', value: node.value }],
     // In the order of lib/code-choice.ts.
-    children: [react, vue, svelte, json],
+    children: [react, vue, svelte, solid, json],
   }
 }
 

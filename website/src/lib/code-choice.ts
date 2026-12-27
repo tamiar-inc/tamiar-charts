@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 /** The code of each example, in the order of lib/remark/remark-charts.ts. */
-export const codeLabels = ['React', 'Vue', 'Svelte', 'JSON'] as const
+export const codeLabels = ['React', 'Vue', 'Svelte', 'Solid', 'JSON'] as const
 export type CodeLabel = (typeof codeLabels)[number]
 
 const storageKey = 'code'

@@ -11,6 +11,7 @@ export const sidebar: readonly SidebarSection[] = [
       'getting-started',
       'vue',
       'svelte',
+      'solid',
       'types',
       'options',
       'drawing',
