@@ -15,6 +15,10 @@ export const shapeOf = (type: ChartType): Shape => {
   return shape
 }
 
+/** The type of a component; undefined for those of the host. */
+export const typeOf = (name: string): ChartType | undefined =>
+  (Object.keys(specSchemas) as ChartType[]).find((type) => nameOf(type) === name)
+
 const inner = (schema: z.ZodType): z.ZodType =>
   schema instanceof z.ZodOptional ? (schema.unwrap() as z.ZodType) : schema
 

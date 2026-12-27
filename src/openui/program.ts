@@ -2,11 +2,11 @@ import type { Issue } from '../core/issue.ts'
 
 /*
  * What the parser of OpenUI Lang does not say about a program: where it is still being written,
- * which names are missing, and which numbers the parser would misread without a word.
+ * which names are missing, and what the parser would misread or leave out without a word.
  */
 
 type Statement = {
-  /** Other statements it uses. */
+  /** Other statements it uses, and `$variables`. */
   names: Set<string>
   /** The items of each array: a name, or '' for a value. */
   lists: string[][]
@@ -28,6 +28,8 @@ export type Progress = {
   isComplete: boolean
   /** What is there so far would be drawn wrong, or in another way than in the end. */
   mustWait: boolean
+  /** The `$variables` it reads. */
+  variables: string[]
   issue: Issue | undefined
 }
 
@@ -39,6 +41,8 @@ export type Program = {
    * inside of another one; of the whole program without an id.
    */
   progressOf: (id?: string) => Progress
+  /** The statement of each `$variable`. */
+  state: Record<string, string>
   /** What is wrong with a program that is complete. */
   issues: Issue[]
   /** Statements that nothing uses, so that they are not shown. */
@@ -54,17 +58,19 @@ const LINE = /[^\n]*(?:\n|$)/y
 const TOKEN = new RegExp(
   [
     /(?<text>"(?:\\[^]|[^"\\])*"?|'(?:\\[^]|[^'\\])*'?)/,
-    /(?<space>\s+|(?:\/\/|#)[^\n]*)/,
+    /(?<space>[\s\u200b-\u200d\u2060]+|(?:\/\/|#)[^\n]*)/,
     /(?<date>\d{4}-\d{2}(?:-\d{2})?(?:T[\d:.]+Z?)?(?![\w-]))/,
-    /(?<number>[+-]?[$€£]?\.?\d[\w.]*(?:(?<=\d[eE])[+-]\d+)?(?:%(?=\s*(?:[,\]})\n]|$)))?)/,
+    /(?<number>[+\-−–]?[$€£]?\.?\d[\w.]*(?:(?<=\d[eE])[+-](?:\d+|$))?(?:%(?=\s*(?:[,\]})\n]|$)))?)/,
     /(?<name>[@$]?[A-Za-z_]\w*)/,
-    /(?<sign>[^])/,
+    /(?<sign>[\ud800-\udbff][\udc00-\udfff]|[^])/,
   ]
     .map(({ source }) => source)
     .join('|'),
   'y',
 )
 const NUMBER = /^-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/
+/** What the parser knows besides values and names, or what does no harm when it is left out. */
+const signs = new Set('()[]{},:=!<>&|.?+-*/%;`')
 const constants = new Set(['true', 'false', 'null'])
 const closers: Record<string, string> = { '(': ')', '[': ']', '{': '}' }
 
@@ -92,6 +98,7 @@ export function readProgram(source: string, isStreaming: boolean): Program {
   /** Names that only exist inside of @Each. */
   const loopNames = new Set<string>()
   let text = ''
+  const state: Record<string, string> = {}
   let at = 0
   const take = (pattern: RegExp) => {
     pattern.lastIndex = at
@@ -142,9 +149,21 @@ export function readProgram(source: string, isStreaming: boolean): Program {
 
     while (at < source.length) {
       const frame = frames.at(-1)!
-      if (frames.length === 1 && source[at] === '\n') break
+      if (frames.length === 1 && frame.tokens > 0 && source[at] === '\n') break
       const groups = take(TOKEN)!.groups!
       const token = groups.text ?? groups.date ?? groups.number ?? groups.name ?? groups.sign
+      if (token === undefined && frames.length === 1 && frame.tokens === 0) {
+        const end = groups.space!.indexOf('\n')
+        START.lastIndex = at
+        const isOver = at >= source.length || source.startsWith('```', at) || START.test(source)
+        if (end >= 0 && isOver) {
+          at -= groups.space!.length - end
+          break
+        }
+        // The parser only sees a value on the line of its name.
+        text += ' '
+        continue
+      }
       if (token === undefined) {
         // Only the line break that ends a statement counts.
         const end = frames.length === 1 ? groups.space!.indexOf('\n') : -1
@@ -161,6 +180,16 @@ export function readProgram(source: string, isStreaming: boolean): Program {
       isValue = groups.sign === undefined
       // What the last token means is not certain either.
       const compute = () => (statement.computes ||= !isLast)
+      const isOperation = wasValue && /^[+-][.\d]/.test(token)
+      if (wasValue && !isLast && !isOperation && (isValue || token === '{')) {
+        const areNumbers = /^\d+$/.test(before) && /^\d/.test(token)
+        report(
+          `${token.slice(0, 40)} follows ${before.slice(0, 40)} without a comma`,
+          areNumbers
+            ? `Write ${before}${token} if it is one number, else put a comma between them.`
+            : 'Put a comma between two values.',
+        )
+      }
       if (!',:)]}'.includes(token)) {
         frame.tokens++
         if (isFirst && frame.open === '[') {
@@ -185,12 +214,12 @@ export function readProgram(source: string, isStreaming: boolean): Program {
       } else if (groups.date !== undefined) {
         text += `"${token}"`
       } else if (groups.number !== undefined) {
-        const isOperation = wasValue && /^[+-]/.test(token)
         if (isOperation) compute()
         const plain = isOperation
           ? token
           : token
               .replace(/^\+/, '')
+              .replace(/^[−–]/, '-')
               .replace(/_(?=\d{3})/g, '')
               .replace(/^(-?)\./, '$10.')
               .replace(/\.$/, '')
@@ -210,10 +239,18 @@ export function readProgram(source: string, isStreaming: boolean): Program {
         text += plain
       } else if (groups.name !== undefined) {
         const isCall = /\s*\(/y.test(source.slice(at, at + 9))
-        if (/^[@$]/.test(token)) compute()
-        else if (token === 'Query' || token === 'Mutation') {
+        if (/^[@$]/.test(token)) {
+          compute()
+          if (token.startsWith('$')) statement.names.add(token)
+        } else if (token === 'Query' || token === 'Mutation') {
           statement.queries ||= isCall
-        } else if (!isCall && !frame.expectsKey && before !== '.' && !constants.has(token)) {
+        } else if (
+          !isCall &&
+          !wasValue &&
+          !frame.expectsKey &&
+          before !== '.' &&
+          !constants.has(token)
+        ) {
           statement.names.add(token)
         }
         text += token
@@ -238,6 +275,14 @@ export function readProgram(source: string, isStreaming: boolean): Program {
         }
         frames.pop()
         isDone = frame.isWhole
+      } else if (!signs.has(token)) {
+        text += token
+        if (!isLast) {
+          report(
+            `${token} has no meaning outside of a text`,
+            'Remove it. Write texts in "double quotes" and numbers as plain digits, e.g. -5.',
+          )
+        }
       } else {
         text += token
         if (token === ',' || (token === ':' && frame.open === '{')) {
@@ -251,13 +296,19 @@ export function readProgram(source: string, isStreaming: boolean): Program {
             `${frame.callee}(${before}: …) names an argument`,
             'Write only the values, in the order of the signature.',
           )
-        } else if (token !== ';') compute()
+        } else if (!';`'.includes(token)) compute()
       }
     }
 
     const frame = frames.at(-1)!
     const isInside = frames.length > 1 || isCutText
     for (const { id } of frames) if (id) statement.openCalls.add(id)
+    statement.isEmpty = frames.length === 1 && frame.tokens === 0
+    const isAtEnd = at >= source.length || !source.slice(at).trim()
+    if (statement.isEmpty && !(isStreaming && isAtEnd)) {
+      report(`${path} has no value`, `Write the value of ${path} right after "${path} =".`)
+      return statement
+    }
     if (at < source.length || (!isStreaming && !isInside)) return statement
     if (!isCutText && frame.tokens > 0 && !isDone) {
       text = text.slice(0, frame.start)
@@ -265,7 +316,6 @@ export function readProgram(source: string, isStreaming: boolean): Program {
       statement.isOpen = true
     }
     statement.isOpen ||= isInside || frame.tokens === 0
-    statement.isEmpty ||= frames.length === 1 && frame.tokens === 0
     if (!isStreaming) {
       report(
         `${path} has no end: a quote or bracket is not closed, or the answer was cut off`,
@@ -278,8 +328,11 @@ export function readProgram(source: string, isStreaming: boolean): Program {
   while (at < source.length) {
     const start = take(START)
     if (start) {
+      const from = text.length
+      const name = start[1]!
       text += start[0]
-      statements.set(start[1]!, readStatement(start[1]!))
+      statements.set(name, readStatement(name))
+      if (name.startsWith('$')) state[name] = text.slice(from)
     } else text += take(LINE)![0]
   }
 
@@ -287,7 +340,8 @@ export function readProgram(source: string, isStreaming: boolean): Program {
   if (!isStreaming) {
     for (const [path, { names, issues }] of statements) {
       for (const name of names) {
-        if (!isMissing(name) || statements.has(name)) continue
+        // Variables can also come from the host or a form.
+        if (!isMissing(name) || statements.has(name) || name.startsWith('$')) continue
         issues.push({
           path,
           message: `${path} uses ${name}, which is not defined`,
@@ -313,6 +367,7 @@ export function readProgram(source: string, isStreaming: boolean): Program {
   const root = statements.has('root') ? new Set(reach('root')) : null
   return {
     text,
+    state,
     progressOf(id) {
       const name = id?.split('.')[0]
       const used = reach(name)
@@ -328,6 +383,7 @@ export function readProgram(source: string, isStreaming: boolean): Program {
       return {
         isComplete,
         mustWait: !isComplete && (!!isUnsure || used.some(({ lists }) => lists.some(hasGap))),
+        variables: used.flatMap(({ names }) => [...names].filter((own) => own.startsWith('$'))),
         issue: used.flatMap(({ issues }) => issues)[0],
       }
     },

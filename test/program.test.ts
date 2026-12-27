@@ -74,9 +74,10 @@ test('a value that may be cut off is never there, wherever it stands in the prog
       let known = 0
       for (let end = 1; end < source.length; end++) {
         const { text, progressOf } = readProgram(source.slice(0, end), true)
-        const { isComplete, mustWait } = progressOf('chart')
+        const { isComplete, mustWait, issue } = progressOf('chart')
         const found = [...leaves(specsOf(text)[0] ?? {})]
         const at = `${type} ${style}: ${source.slice(0, end)}`
+        expect(issue, at).toBeUndefined()
         if (isComplete && found.length > 0) expect(new Map(found), at).toEqual(complete)
         if (mustWait) continue
         for (const [path, value] of found) {
@@ -134,6 +135,23 @@ test('charts inside of another component are ready one after the other', () => {
   expect(ids.map((id) => source.progressOf(id).mustWait)).toEqual([false, false, true])
 })
 
+test('follows variables, wherever they are set', () => {
+  const chart =
+    'root = Stack([a])\na = NumberChart("T", "number", @Sum(@Filter($v, "x", ">", $min)))'
+  for (const start of [`${chart}\n$min = 1\n$v = `, `$min = 1\n${chart}\n$v = `]) {
+    for (const end of ['', '[', '[{x: 1}, ', '[{x: 1}, {x: 2']) {
+      expect(read(start + end), start + end).toMatchObject({ isComplete: false, mustWait: true })
+    }
+    expect(read(`${start}[{x: 1}]\n`)).toMatchObject({
+      isComplete: true,
+      variables: ['$v', '$min'],
+    })
+  }
+  expect(read(`${chart}\n$v = [1]\n`)).toMatchObject({ isComplete: false, mustWait: true })
+  // The host or a form can set it.
+  expect(issuesOf('NumberChart("T", "number", $range)')).toEqual([])
+})
+
 test('waits where a part would give another value or place', () => {
   const waits = (rest: string) => read(`root = Stack([a])\na = ${rest}`).mustWait
   expect(waits('NumberChart("T", "number", @Sum(v))\nv = [1, 2,')).toBe(true)
@@ -159,6 +177,16 @@ test('says what the parser misreads or leaves out without a word', () => {
   expect(issuesOf('LineChart("T", "number", [1, 2}, [])')).toEqual([
     '} stands where ] has to close [',
   ])
+  expect(issuesOf('PieChart("T", "number", [{label: "A", value: 48 200}])')).toEqual([
+    '200 follows 48 without a comma',
+  ])
+  expect(issuesOf('T([1 200 000], ["a" "b"], [{x: 1} {x: 2}], {x: 1 y: 2})')).toHaveLength(5)
+  expect(issuesOf('NumberChart("T", "number", ~500)')).toEqual([
+    '~ has no meaning outside of a text',
+  ])
+  expect(issuesOf('Text(“Hi”)')[0]).toBe('“ has no meaning outside of a text')
+  expect(issuesOf('T(1)\nb =')).toEqual(['b has no value'])
+  expect(issuesOf('T(b)\nb = # soon\n\nc = 1')).toEqual(['b has no value'])
   expect(
     issuesOf('@Each(rows, "row", NumberChart(row.name, "number", row.value))\nrows = []'),
   ).toEqual([])
@@ -168,9 +196,31 @@ test('says what the parser misreads or leaves out without a word', () => {
 })
 
 test('reads numbers and dates that are clear, although the parser does not', () => {
-  const { text, issues } = read('a = T([.5, +5, 1_200, -.5, 2026-01-05, 2026-01])\n', false)
-  expect(text).toBe('a = T([0.5, 5, 1200, -0.5, "2026-01-05", "2026-01"])\n')
+  const { text, issues } = read('a = T([.5, +5, 1_200, −.5, –3, 2026-01-05, 2026-01])\n', false)
+  expect(text).toBe('a = T([0.5, 5, 1200, -0.5, -3, "2026-01-05", "2026-01"])\n')
   expect(issues).toEqual([])
+})
+
+test('finds a value on the lines after its name', () => {
+  const { text, issues } = read('a =\n  T(v, w)\nv = # in euros\n\n  12\nw =\n  [1,\n  2]', false)
+  expect(text).toBe('a = T(v, w)\nv =   12\nw = [1,\n  2]')
+  expect(issues).toEqual([])
+  expect(read('a =\n  v\nv =\n').isComplete).toBe(false)
+  expect(read('a =\n  v\nv =\n  12')).toMatchObject({ isComplete: false, text: 'a = v\nv =' })
+  expect(read('```\na = T(1)\nb =\n```', false).issues).toHaveLength(1)
+})
+
+test('nothing is wrong at any point of a program that is right', () => {
+  const source = `$min = 3
+root = Stack([a, b]) # it's all
+a = NumberChart("T", "number", −12.50, {previous: -1.5e-3, trend: [1E+5, .5, 1_200, 5 - 3, $min % 2]})
+b =
+  LineChart('It\\'s \\u2603', "number", [2026-01-05, 2026-01-12], [s], {colors: {"a b": 1}})
+s = {name: "👍", values: [$min > 2 ? 1 : 2, null]}`
+  for (let end = 1; end <= source.length; end++) {
+    const { issues, issue } = read(source.slice(0, end), end < source.length)
+    expect([issues, issue], source.slice(0, end)).toEqual([[], undefined])
+  }
 })
 
 test('leaves alone what is not a program', () => {

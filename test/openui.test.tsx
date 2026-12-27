@@ -3,6 +3,7 @@ import { type OpenUIError, Renderer } from '@openuidev/react-lang'
 import { readFileSync } from 'node:fs'
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { createDemoLibrary } from '../demo/openui/library.tsx'
 import { questions } from '../demo/openui/questions.ts'
@@ -67,10 +68,70 @@ test('a number that may go on is not shown, and a chart is ready before the prog
   const start = program('NumberChart("MRR", "currency:USD", mrr)', 'mrr = 12')
   await show(start, true)
   expect(content()).toContain('MRR')
-  expect(content()).not.toContain('$')
+  expect(content()).not.toMatch(/\$|No data/)
   await show(`${start}00\nother = NumberChart("Next", "number", 3`, true)
   expect(content()).toContain('$1,200')
   expect(content()).not.toContain('Next')
+})
+
+test('data in a variable is never drawn in part, nor reported as missing', async () => {
+  const sum = program('NumberChart("MRR", "currency:USD", @Sum($plans))', '$plans = [26400, 17300]')
+  const line = program(
+    'LineChart("Visits", "number", $days, [{name: "S", values: [1, 2]}])',
+    '$days = ["a", "b"]',
+  )
+  const calls: OpenUIError[][] = []
+  const alerts: Node[] = []
+  const watcher = new MutationObserver((records) => {
+    for (const { addedNodes } of records) {
+      for (const node of addedNodes) {
+        if (/cannot be drawn|No data/.test(node.textContent ?? '')) alerts.push(node)
+      }
+    }
+  })
+  watcher.observe(container, { childList: true, subtree: true })
+  for (const text of [sum, line]) {
+    for (let end = 1; end <= text.length; end++) {
+      await render(
+        <ChartRenderer
+          library={library}
+          response={text.slice(0, end)}
+          isStreaming={end < text.length}
+          onError={(all) => calls.push(all)}
+        />,
+      )
+      if (end < text.length) expect(content()).not.toMatch(/\$/)
+    }
+    expect(content()).toMatch(text === sum ? /\$43,700/ : /ab/)
+  }
+  watcher.disconnect()
+  expect(alerts).toEqual([])
+  expect(calls).toEqual([])
+  // Before any effect has run, variables have no value yet.
+  const page = renderToString(<ChartRenderer library={library} response={line} />)
+  expect(page).toContain('Visits')
+  expect(page).not.toContain('role="alert"')
+})
+
+test('a chart with its variable set stays while another variable arrives', async () => {
+  const start = 'root = Stack([a])\na = NumberChart("T", "number", $a)\n$a = 1200\n$b = ['
+  await show(start, true)
+  const chart = container.querySelector('.tc-value, figure')!
+  const seen: string[] = []
+  const watcher = new MutationObserver(() => seen.push(chart.textContent!))
+  watcher.observe(container, { childList: true, subtree: true, characterData: true })
+  for (const end of ['1, ', '1, 2, ', '1, 2]\n']) await show(start + end, true)
+  watcher.disconnect()
+  expect(content()).toContain('1,200')
+  expect(seen).toEqual([])
+})
+
+test('what is wrong is reported when the whole text is there', async () => {
+  const start = `${program('PieChart("T", "number", [{label: "A", value: -1}])')}\n`
+  await show(`${start}other = "te`, true)
+  expect(errors).toEqual([])
+  await show(start)
+  expect(errors).toMatchObject([{ path: 'parts[0].value' }])
 })
 
 test('a plain Renderer shows no values until the program is complete', async () => {
@@ -110,6 +171,12 @@ test('gives what is wrong to the host, with the signature, and takes it back', a
   expect(errors).toMatchObject([{ severity: 'warning', statementId: 'plans' }])
   await show(program('PieChrt("T", "number", [])'))
   expect(errors[0]!.message).toContain('Unknown component "PieChrt"')
+  await show(program('PieChart("T", "number", [], {total: 1}, {legend: true})'))
+  expect(errors[0]!.hint).toContain('PieChart(title, format, parts, options?)')
+  await show('chart = PieChart("T", "number", [])')
+  expect(errors.map(({ hint }) => hint)).toEqual([
+    'Start with a statement root = …, which calls Stack.',
+  ])
 })
 
 test('data of a tool is awaited, then drawn', async () => {

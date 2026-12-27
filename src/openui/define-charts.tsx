@@ -16,7 +16,7 @@ import { growing } from '../core/trim-partial-spec.ts'
 import { type ChartType, specSchemas } from '../schema/specs.ts'
 import { validate } from '../schema/validate.ts'
 import { arrangeTypes, callOf, nameOf, positionalProps } from './arrange.ts'
-import { CurrentProgram } from './chart-renderer.tsx'
+import { CurrentProgram, type ProgramContext } from './chart-renderer.tsx'
 import { notesFor } from './notes.ts'
 import { CUT } from './program.ts'
 
@@ -69,18 +69,20 @@ function ProgramChart({
   const isStreaming = useIsStreaming()
   const isQuerying = useIsQueryLoading()
   // Without a ChartRenderer nobody knows what is cut off.
-  const { isComplete, mustWait, issue } = program?.progressOf(source) ?? {
+  const { isComplete, mustWait, variables, issue } = program?.progressOf(source) ?? {
     isComplete: !isStreaming,
     mustWait: isStreaming,
+    variables: [],
     issue: undefined,
   }
+  const hasOldState = !!program && !variables.every(program.isSet)
   return (
     <CheckedChart
       type={type}
       given={given}
       source={source}
-      isArriving={!isComplete || (isQuerying && !isStreaming)}
-      mustWait={mustWait}
+      isArriving={!isComplete || hasOldState || (isQuerying && !isStreaming)}
+      mustWait={mustWait || hasOldState}
       problem={issue && `${issue.message}. ${issue.fix}`}
       report={program?.report}
     />
@@ -103,7 +105,7 @@ const CheckedChart = memo(function CheckedChart({
   isArriving: boolean
   mustWait: boolean
   problem: string | undefined
-  report: ((id: string, errors: OpenUIError[]) => void) | undefined
+  report: ProgramContext['report'] | undefined
 }): ReactElement {
   const id = useId()
   const { spec, issues } = useMemo(
@@ -133,7 +135,11 @@ function readProps(
 ): { spec: Record<string, unknown>; issues: Issue[] } {
   const more = typeof options === 'object' && !Array.isArray(options) ? options : null
   const spec = { type, ...props, ...more }
-  if (isArriving) return { spec: withoutCut(spec) as Record<string, unknown>, issues: [] }
+  if (isArriving) {
+    // Null stands for a name that is not defined yet, not for a missing value.
+    const known = Object.entries(spec).filter(([, value]) => value !== null)
+    return { spec: withoutCut(Object.fromEntries(known)) as Record<string, unknown>, issues: [] }
+  }
   const result = validate(spec)
   if (options != null && !more) {
     const issue: Issue = {

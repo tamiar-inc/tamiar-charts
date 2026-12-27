@@ -1,11 +1,22 @@
 import { type OpenUIError, type Library, Renderer, type RendererProps } from '@openuidev/react-lang'
-import { createContext, type ReactElement, useCallback, useEffect, useMemo, useRef } from 'react'
+import {
+  createContext,
+  type ReactElement,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import { callOf, typeOf } from './arrange.ts'
 import { type Program, readProgram } from './program.ts'
 
 export type ProgramContext = {
   progressOf: Program['progressOf']
-  /** Takes what is wrong with a chart; an empty list when nothing is. */
-  report: (id: string, errors: OpenUIError[]) => void
+  /** Whether a `$variable` has the value that the program gives it. */
+  isSet: (variable: string) => boolean
+  /** Takes what is wrong with a chart; as in OpenUI, not before the whole text is there. */
+  report: ((id: string, errors: OpenUIError[]) => void) | undefined
 }
 
 /** Null inside of a plain Renderer. */
@@ -41,16 +52,44 @@ export function ChartRenderer<L extends Library>({
     ])
   }, [program, collect])
 
-  const context = useMemo(() => ({ progressOf: program.progressOf, report }), [program, report])
+  // The Renderer sets `$variables` in an effect, which runs before this one.
+  const [applied, setApplied] = useState<Program['state'] | null>(null)
+  const state = JSON.stringify(program.state)
+  // oxlint-disable-next-line react/set-state-in-effect
+  useEffect(() => setApplied(JSON.parse(state) as Program['state']), [state])
+
+  const context = useMemo(
+    () => ({
+      progressOf: program.progressOf,
+      isSet: (name: string) => applied !== null && applied[name] === program.state[name],
+      report: isStreaming ? undefined : report,
+    }),
+    [program, applied, isStreaming, report],
+  )
   return (
     <CurrentProgram.Provider value={context}>
       <Renderer
         {...(props as RendererProps<L>)}
         response={response === null ? null : program.text}
-        {...(onError && { onError: (errors) => collect('renderer', errors) })}
+        {...(onError && { onError: (errors) => collect('renderer', errors.map(withHint)) })}
       />
     </CurrentProgram.Provider>
   )
+}
+
+/** OpenUI says nothing on how to correct these. */
+function withHint(error: OpenUIError): OpenUIError {
+  const type = typeOf(error.component ?? '')
+  if (error.hint) return error
+  if (error.code === 'no-root') {
+    const root = error.component || 'the root component'
+    return { ...error, hint: `Start with a statement root = …, which calls ${root}.` }
+  }
+  if (error.code !== 'excess-args') return error
+  const hint = type
+    ? `Put all options in one object at the end. Signature: ${callOf(type)}`
+    : `Give ${error.component} only the arguments of its signature.`
+  return { ...error, hint }
 }
 
 const syntax = { source: 'parser', code: 'parse-failed' } as const
