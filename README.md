@@ -87,7 +87,7 @@ Only the data is required. A prop means the same in every type that has it.
 | `incomplete`                       | How many of the last `x` have not ended yet; drawn dashed                          |
 | `interval`                         | Length of a period: `day`, `week` or `month`                                       |
 
-Only in code, not part of the spec: `loading`, `error`, `locale`, `className`, `theme` and `mode` ([Theme and language](#theme-and-language)), and `onSelect` (not for numbers and tables), which gets the data that was selected. React has `actions` too: elements at the top right.
+Only in code, not part of the spec: `loading`, `error`, `locale`, `className`, `theme` and `mode` (see Theme and language), and `onSelect` (not for numbers and tables), which gets the data that was selected. React has `actions` too: elements at the top right.
 
 ## What it draws
 

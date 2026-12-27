@@ -1,11 +1,14 @@
 import type { Page } from '@playwright/test'
 
+/** A page, or the part of it with one chart. */
+type Place = Pick<Page, 'locator'>
+
 export const BLUE = [25, 113, 173]
 export const DARK_BLUE = [106, 187, 255]
 
 /** Red, green, blue and opacity of the canvas at a place in pixels of the page. */
-export const pixel = (page: Page, x: number, y: number) =>
-  page
+export const pixel = (place: Place, x: number, y: number) =>
+  place
     .locator('canvas')
     .first()
     .evaluate(
@@ -19,13 +22,13 @@ export const pixel = (page: Page, x: number, y: number) =>
     )
 
 /** The middle of an axis label, which is where its tick is. */
-export const middle = async (page: Page, label: string) => {
-  const box = (await page.locator('.tc-axis text', { hasText: label }).first().boundingBox())!
+export const middle = async (place: Place, label: string) => {
+  const box = (await place.locator('.tc-axis text', { hasText: label }).first().boundingBox())!
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
 }
 
 /** Of the bar over `up`, just above zero. */
-export const barColor = async (page: Page) => {
-  const [bar, zero] = [await middle(page, 'up'), await middle(page, '0')]
-  return (await pixel(page, bar.x, zero.y - 8)).slice(0, 3)
+export const barColor = async (place: Place) => {
+  const [bar, zero] = [await middle(place, 'up'), await middle(place, '0')]
+  return (await pixel(place, bar.x, zero.y - 8)).slice(0, 3)
 }

@@ -49,7 +49,10 @@ const show = (chart, props) =>
   createRoot(document.body.appendChild(document.createElement('div'))).render(
     createElement(chart, props),
   )
-show(BarChart, { title: 'Bars', x: ['up', 'down'], series: [{ name: 's', values: [5, -5] }] })
+const bars = { x: ['up', 'down'], series: [{ name: 's', values: [5, -5] }] }
+show(BarChart, { ...bars, title: 'Bars' })
+show(BarChart, { ...bars, title: 'theme', theme: { color1: { light: '#010203', dark: '#fdfeff' } } })
+for (const mode of ['light', 'dark', 'system']) show(BarChart, { ...bars, title: mode, mode })
 show(TreeChart, {
   nodes: [
     { id: 'a', label: 'All', value: 3, status: 'good' },
@@ -61,6 +64,20 @@ show(TreeChart, {
     { source: 'c', target: 'a', kind: 'component' },
   ],
 })
+`
+
+/** A chart for a server, and the browser that takes it over. */
+const shared = `
+import { createElement } from 'react'
+import { ChartProvider, LineChart } from '@tamiar/charts/react'
+
+const theme = { color1: { light: '#010203', dark: '#fdfeff' }, border: '#8b8b94' }
+const chart = createElement(LineChart, {
+  title: 'Visits',
+  x: ['a', 'b'],
+  series: [{ name: 'Web', values: [1, 2] }, { name: 'App', values: [2, 1] }],
+})
+export const tree = createElement(ChartProvider, { theme }, chart)
 `
 
 let app: string
@@ -96,8 +113,28 @@ test.beforeAll(async () => {
       <body><script type="module" src="./main.js"></script></body></html>`,
     )
   }
+  writeFileSync(join(app, 'shared.js'), shared)
+  writeFileSync(
+    join(app, 'server.js'),
+    `import { renderToString } from 'react-dom/server'
+    import { tree } from './shared.js'
+    process.stdout.write(renderToString(tree))`,
+  )
+  writeFileSync(
+    join(app, 'hydrate.js'),
+    `import { hydrateRoot } from 'react-dom/client'
+    import '@tamiar/charts/styles.css'
+    import { tree } from './shared.js'
+    hydrateRoot(document.querySelector('#root'), tree)`,
+  )
+  const html = execFileSync('bun', ['server.js'], { cwd: app, encoding: 'utf8' })
+  writeFileSync(
+    join(app, 'server.html'),
+    `<!doctype html><html style="color-scheme: light dark">
+    <body><div id="root">${html}</div><script type="module" src="./hydrate.js"></script></body></html>`,
+  )
   const options = { root: app, configFile: false, logLevel: 'error' } as const
-  const input = [...pages.values()].map((page) => join(app, `${page}.html`))
+  const input = [...pages.values(), 'server'].map((page) => join(app, `${page}.html`))
   await build({ ...options, build: { rolldownOptions: { input } } })
   server = await preview({ ...options, preview: { port: 0 } })
   url = server.resolvedUrls!.local[0]!
@@ -125,6 +162,66 @@ for (const [name, { scheme }] of Object.entries(hosts)) {
       expect(Number(red) > 128, title).toBe(isDark)
       // One that is not valid is that of the text around.
       expect(new Set([title, ...statuses]).size).toBe(4)
+
+      const axis = page.locator('.tc-axis text').first()
+      expect(await axis.evaluate((node) => getComputedStyle(node).fill)).toMatch(/ 0\.65\)$/)
+
+      const own = isDark ? [253, 254, 255] : [1, 2, 3]
+      const others = {
+        theme: own,
+        light: BLUE,
+        dark: DARK_BLUE,
+        system: system === 'dark' ? DARK_BLUE : BLUE,
+      }
+      for (const [name, color] of Object.entries(others)) {
+        const chart = page
+          .locator('.tc-host')
+          .filter({ has: page.getByText(name, { exact: true }) })
+        await chart.scrollIntoViewIfNeeded()
+        await expect.poll(() => barColor(chart), name).toEqual(color)
+      }
     })
   }
+}
+
+for (const system of ['light', 'dark'] as const) {
+  test(`HTML of a server has its colors before scripts run, system ${system}`, async ({
+    browser,
+  }) => {
+    const color = system === 'dark' ? 'rgb(253, 254, 255)' : 'rgb(1, 2, 3)'
+    const key = '.tc-key path:nth-child(2)'
+    const look = async (javaScriptEnabled: boolean) => {
+      const page = await browser.newPage({ colorScheme: system, javaScriptEnabled })
+      const errors: string[] = []
+      page.on('console', ({ text, type }) => type() !== 'log' && errors.push(text()))
+      page.on('pageerror', (error) => errors.push(error.message))
+      // Every color the key has in any frame.
+      await page.addInitScript((key) => {
+        const seen = new Set<string>()
+        Object.assign(window, { seen })
+        const watch = () => {
+          const node = document.querySelector(key)
+          if (node && document.styleSheets.length > 0) seen.add(getComputedStyle(node).fill)
+          requestAnimationFrame(watch)
+        }
+        watch()
+      }, key)
+      await page.goto(`${url}server.html`)
+      return { page, errors }
+    }
+    const still = await look(false)
+    expect(
+      await still.page
+        .locator(key)
+        .first()
+        .evaluate((node) => getComputedStyle(node).fill),
+    ).toBe(color)
+
+    const { page, errors } = await look(true)
+    await expect(page.locator('canvas')).toBeVisible()
+    const seen = await page.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen])
+    expect(seen).toEqual([color])
+    expect(errors).toEqual([])
+    await Promise.all([still.page.close(), page.close()])
+  })
 }
