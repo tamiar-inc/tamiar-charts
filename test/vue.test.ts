@@ -4,6 +4,7 @@ import {
   type Component,
   computed,
   createApp,
+  createSSRApp,
   defineAsyncComponent,
   nextTick,
   reactive,
@@ -11,6 +12,7 @@ import {
   shallowReactive,
   shallowRef,
 } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { Theme } from '../src/index.ts'
 import { specSchemas } from '../src/schema/index.ts'
@@ -132,9 +134,9 @@ test('takes props as templates write them', async () => {
   expect(texts('.tc-tooltip')[0]).toContain('Total')
 })
 
-test('a class is on the chart, also for scoped styles, and the rest on the element around it', async () => {
+test('a class is on the chart, also for scoped styles, and it can be listened to', async () => {
   const Page = {
-    template: '<LineChart v-bind="data" :class="[\'wide\', { on }]" id="visits" @click="open" />',
+    template: '<LineChart v-bind="data" :class="[\'wide\', { on }]" @click="open" />',
     __scopeId: 'data-v-page',
     props: ['on'],
     setup: () => ({ data: { ...line(), className: 'own' }, open }),
@@ -154,7 +156,7 @@ test('a class is on the chart, also for scoped styles, and the rest on the eleme
     const scopes = node.getAttributeNames().filter((name) => name.startsWith('data-v-'))
     expect(scopes.toSorted()).toEqual(['data-v-page', 'data-v-site'])
   }
-  expect([host.className, host.id]).toEqual(['tc-host', 'visits'])
+  expect(host.className).toBe('tc-host')
   on.value = true
   await settled()
   expect(figure.className).toBe('tc own wide on outer')
@@ -162,7 +164,29 @@ test('a class is on the chart, also for scoped styles, and the rest on the eleme
   expect(open).toHaveBeenCalledTimes(1)
 })
 
-test('v-show hides it', async () => {
+test('a listener for one selection gets one', async () => {
+  const select = vi.fn()
+  await show('<LineChart v-bind="data" @select.once="select" />', { data: line(), select })
+  press('ArrowRight')
+  press('Enter')
+  press('Enter')
+  expect(select.mock.calls).toEqual([[{ x: 'Mon', series: 'Web', value: 1 }]])
+})
+
+test('v-show hides it, also on a server', async () => {
+  const chart = (isShown: boolean) =>
+    renderToString(
+      createSSRApp({
+        components: { LineChart: charts.LineChart },
+        template: '<LineChart v-show="isShown" v-bind="data" />',
+        setup: () => ({ data: line(), isShown }),
+      }),
+    )
+  expect(await chart(false)).toMatch(
+    /^<div style="display:none;" class="tc-host">|^<div class="tc-host" style="display:none;">/,
+  )
+  expect(await chart(true)).toMatch(/^<div class="tc-host"><div/)
+
   const isShown = ref(true)
   await show('<LineChart v-show="isShown" v-bind="data" />', { data: line(), isShown })
   isShown.value = false

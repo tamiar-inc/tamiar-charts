@@ -37,6 +37,8 @@ const onText = (text: string) => text
     >
       <template #actions><button type="button">Menu</button></template>
     </LineChart>
+    <LineChart :x="x" :series="series" @select.once="onSelect" />
+    <Chart v-bind="spec" :ref="undefined" />
     <BarChart
       :x="x"
       :series="series"

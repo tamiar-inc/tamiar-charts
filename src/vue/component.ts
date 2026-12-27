@@ -6,6 +6,7 @@ import {
   getCurrentInstance,
   h,
   normalizeClass,
+  normalizeStyle,
   onActivated,
   onBeforeUnmount,
   onBeforeUpdate,
@@ -53,7 +54,9 @@ export function toVue<Props extends HostProps>(name: string, component: ChartCom
           {
             ...Object.fromEntries(own.map(([key, value]) => [key, snapshot(value)])),
             className: normalizeClass([props.className, attrs.class]) || undefined,
-            onSelect: props.onSelect && ((selection: unknown) => emit('select', selection)),
+            onSelect:
+              (props.onSelect || attrs.onSelectOnce) &&
+              ((selection: unknown) => emit('select', selection)),
           } as unknown as Props,
           {
             ...config.value,
@@ -85,15 +88,28 @@ export function toVue<Props extends HostProps>(name: string, component: ChartCom
       watch(given, (next) => chart.update(...next), { flush: 'post' })
 
       // One root, for `v-show` and transitions. What is in the inner element is not Vue's.
-      return () => {
-        const { class: _, ...others } = attrs
-        return h('div', { ...others, class: 'tc-host' }, [
+      return () =>
+        h('div', { ...outerProps(attrs), class: 'tc-host' }, [
           h('div', { ref: container, class: 'tc-host', innerHTML: markup }),
           target.value && slots.actions && h(Teleport, { to: target.value }, slots.actions()),
         ])
-      }
     },
   }) as unknown as VueChart<Props>
+}
+
+/**
+ * Listeners, and what `v-show` gives on a server. Nothing else that is no prop gets into the page:
+ * a model may write any key into a spec, and Vue would run `innerHTML` or `onclick`.
+ */
+function outerProps(attrs: Record<string, unknown>): Record<string, unknown> {
+  const listeners = Object.entries(attrs).filter(
+    ([name, value]) =>
+      /^on[A-Z]/.test(name) &&
+      name !== 'onSelectOnce' &&
+      [value].flat().every((listener) => typeof listener === 'function'),
+  )
+  const isHidden = Object(normalizeStyle([attrs.style])).display === 'none'
+  return { ...Object.fromEntries(listeners), ...(isHidden && { style: { display: 'none' } }) }
 }
 
 /** What scoped styles select by. Vue gives it to the root of a component, but a class is on the chart. */

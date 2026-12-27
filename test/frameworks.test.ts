@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { frameworks } from './frameworks/index.ts'
-import { line, type Page, type Scene, served } from './frameworks/scene.ts'
+import { line, type Page, type Scene, served, strayKeys } from './frameworks/scene.ts'
 import { countListeners, fakeObserver } from './listening.ts'
 import { type Drawn, recordedContext } from './recorded-canvas.ts'
 
@@ -58,6 +58,15 @@ const one = (props: object = {}): Scene => ({
   providers: [],
   charts: [{ props: { ...line(), ...props } }],
 })
+
+/** Of a server, without and with stray keys in the specs. */
+const htmlOf = (name: string): [string, string] =>
+  JSON.parse(
+    execFileSync('bun', ['test/frameworks/print-html.ts', name], {
+      encoding: 'utf8',
+      timeout: 20_000,
+    }),
+  )
 
 describe.each(Object.entries(frameworks))('%s', (name, framework) => {
   const open = async (scene: Scene) => (page = await framework.open(container, scene))
@@ -206,11 +215,8 @@ describe.each(Object.entries(frameworks))('%s', (name, framework) => {
   })
 
   test('8. takes over the page of a server, which has the same charts', async () => {
-    const html = execFileSync('bun', ['test/frameworks/print-html.ts', name], {
-      encoding: 'utf8',
-      timeout: 20_000,
-    })
-    container.innerHTML = html.trimEnd()
+    const [html] = htmlOf(name)
+    container.innerHTML = html
     expect(container.querySelectorAll('noscript')).toHaveLength(2)
     const [figures, titles] = ['figure', '.tc-title'].map((selector) => [
       ...container.querySelectorAll(selector),
@@ -231,5 +237,21 @@ describe.each(Object.entries(frameworks))('%s', (name, framework) => {
     expect(texts('.counter')).toEqual(['1'])
     await page.change((scene) => (scene.charts[1]!.props.title = 'Changed'))
     expect(texts('.tc-title')).toEqual(['First', 'Changed'])
+  })
+
+  test('9. what is no prop of a chart changes nothing, as a model may write anything', async () => {
+    const [html, strayed] = htmlOf(name)
+    expect(strayed).toBe(html)
+
+    const { change } = await open(one({ title: 'a' }))
+    const before = container.innerHTML
+    await change((scene) => Object.assign(scene.charts[0]!.props, strayKeys))
+    expect(container.innerHTML).toBe(before)
+    await page!.unmount()
+    await open(one({ title: 'a', ...strayKeys }))
+    const withoutIds = (markup: string) =>
+      markup.replaceAll(/(id|labelledby|describedby)="[^"]*"/g, '')
+    expect(withoutIds(container.innerHTML)).toBe(withoutIds(before))
+    expect(container.querySelector('canvas')).not.toBeNull()
   })
 })

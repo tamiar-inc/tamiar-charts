@@ -87,7 +87,9 @@ const open = ({ x }: Selection) => console.log(x)
 
 - Reactive data can be changed in place, as here, and so can the `theme` and `text` of a provider. Data that is not reactive, also inside of a `shallowRef`, has to be replaced by new arrays.
 - Reactive data is copied with every change of its chart, which takes about 75 ms for 50,000 points. Use a `shallowRef` for so many.
-- `class` is on the chart itself, also for scoped styles. `style` and other attributes are on an element around it that has no box, so put a chart that fades in a `<Transition>` into an element of your own.
+- `class` is on the chart itself, also for scoped styles, and listeners such as `@click` work. As in React, anything else that is no prop is left out, because a model may write any key into a spec. For an `id`, a `style` or a `<Transition>` that fades, put an element of your own around the chart.
+- Vue itself takes `ref` out of `v-bind` and may put the chart in place of your variable of that name. So write `<Chart v-bind="spec" :ref="undefined" />` for a spec from a model that has not passed `validate`.
+- Several apps on one page, e.g. islands, each need their own `app.config.idPrefix`. Otherwise their charts share IDs, and screen readers may read the title of another chart.
 - `<KeepAlive>`, `<Suspense>` and a server need nothing special. For Nuxt, add `@tamiar/charts/styles.css` to `css` in `nuxt.config.ts`.
 - `vue-tsc` checks props, events and slots. Only with `strictTemplates` in `vueCompilerOptions` does it also tell of props that a type does not have, as TypeScript does in React.
 

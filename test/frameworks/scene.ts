@@ -34,6 +34,27 @@ export const line = (): LineChartProps => ({
   ],
 })
 
+/** What a model may write into a spec, although no chart has it. */
+export const strayKeys = {
+  innerHTML: '<img src=x class=stray>',
+  textContent: 'stray',
+  outerHTML: '<i class=stray></i>',
+  dangerouslySetInnerHTML: { __html: '<img src=x class=stray>' },
+  children: 'stray',
+  onclick: 'stray()',
+  onClick: 'stray()',
+  onMouseenter: ['stray()'],
+  '.innerHTML': 'stray',
+  '^onclick': 'stray()',
+  'a b': 'stray',
+  '"><i class=stray>': 'stray',
+  style: { position: 'fixed', inset: 0 },
+  id: 'stray',
+  role: 'presentation',
+  'aria-hidden': 'true',
+  'data-stray': 'stray',
+}
+
 /** A page that a server sends and the browser takes over. */
 export const served = (): Scene => ({
   providers: [{ theme, mode: 'dark', locale: 'de-DE', text: { showTable: 'Tabelle' } }],
