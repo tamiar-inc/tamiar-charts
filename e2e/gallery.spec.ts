@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
 import { stories } from '../demo/stories.ts'
 import { formats } from '../demo/streamed-card.tsx'
+import { waitUntilPainted } from './pixels.ts'
 
 const types = Object.keys(stories)
 
@@ -206,8 +207,7 @@ test('charts have the same pixels as those of React, in every type', async ({ pa
       content: '[data-story$="(OpenUI Lang)"] { display: none !important }',
     })
     await expect(page.locator('.tc-surface, .tc-table').first()).toBeVisible()
-    // The borders of the map come later.
-    await page.waitForLoadState('networkidle')
+    await waitUntilPainted(page)
     return page.locator('main').screenshot()
   }
   for (const type of types) {

@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 
 /** A page, or the part of it with one chart. */
 type Place = Pick<Page, 'locator'>
@@ -31,4 +31,12 @@ export const middle = async (place: Place, label: string) => {
 export const barColor = async (place: Place) => {
   const [bar, zero] = [await middle(place, 'up'), await middle(place, '0')]
   return (await pixel(place, bar.x, zero.y - 8)).slice(0, 3)
+}
+
+/** Until the borders of the maps are there, and charts near the screen are painted, some frames later. */
+export async function waitUntilPainted(page: Page) {
+  await expect(page.locator('.tc-surface text', { hasText: 'Loading' })).toHaveCount(0)
+  await page.evaluate(async () => {
+    for (let frame = 0; frame < 10; frame++) await new Promise(requestAnimationFrame)
+  })
 }

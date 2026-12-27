@@ -2,7 +2,7 @@ import { realpathSync } from 'node:fs'
 import { chromium, expect, type Locator, type Page, test } from '@playwright/test'
 import { stories } from '../demo/stories.ts'
 import type { ChartSpec } from '../src/schema/index.ts'
-import { BLUE, middle, pixel } from './pixels.ts'
+import { BLUE, middle, pixel, waitUntilPainted } from './pixels.ts'
 import { readPrinted } from './printed.ts'
 
 /** In others, tests cannot print or change the pixel ratio, and a node that goes has no blur. */
@@ -113,8 +113,7 @@ for (const type of Object.keys(stories)) {
     await page.goto(`?type=${type}`)
     const card = page.locator('section').first()
     await expect(card.locator('canvas').first()).toBeAttached()
-    // The borders of the map come later.
-    await page.waitForLoadState('networkidle')
+    await waitUntilPainted(page)
     const before = await paints(page)
     expect(before).toBeGreaterThan(0)
     const plot = card.locator('.tc-surface')
@@ -156,7 +155,7 @@ test('every country is painted at its place', async ({ page }) => {
       { label: 'BR', value: 10 },
     ],
   })
-  await page.waitForLoadState('networkidle')
+  await waitUntilPainted(page)
   await page.locator('.tc-surface').focus()
   for (const name of ['Taiwan', 'Brazil']) {
     await page.keyboard.press('ArrowRight')
