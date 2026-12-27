@@ -52,7 +52,7 @@ export const box: Kind<BoxModel, BoxSelection> = {
       legend: [
         {
           name: text.incomplete,
-          swatch: { kind: 'incomplete', color: 'currentColor', slot: 1 },
+          swatch: { kind: 'incomplete', color: colors.muted, slot: 1 },
           passive: true,
         },
       ],

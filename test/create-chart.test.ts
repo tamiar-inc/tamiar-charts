@@ -316,8 +316,8 @@ test('a plot that goes takes its tooltip along', () => {
   expect(find('.tc-tooltip')).not.toBeNull()
   expect(listening()).toEqual(expect.arrayContaining(['document pointerdown', 'window scroll']))
   chart.update({ ...basic, error: 'Offline' })
-  // Only what tells of zoom is there for all of its life.
-  expect(listening()).toEqual(['query 0 change', 'window resize'])
+  // Only what tells of colors and zoom is there for all of its life.
+  expect(listening()).toEqual(['query 0 change', 'window resize', 'document transitionend'])
   chart.update(basic)
   expect(find('.tc-surface')).not.toBeNull()
   expect(find('.tc-tooltip')).toBeNull()

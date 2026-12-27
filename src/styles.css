@@ -1,30 +1,18 @@
 /*
- * A host changes the look with the --tc-* variables on any element around the charts. They
- * default to shadcn tokens, and to plain values where a host has none.
- *
- * Without `@supports`, Lightning CSS (Vite, Tailwind, Next.js) replaces light-dark() with
- * variables that only exist where it sees the color-scheme of the host.
+ * Colors that a theme does not set. They come from the text around, so the text of an element that
+ * is dimmed cannot have dimmed or plain text in it: `currentColor` is that of the element itself.
+ * The palette and what a theme sets are in the style of `.tc`; see core/theme.ts.
  */
-@supports (color: light-dark(#000, #fff)) {
-  .tc {
-    --tc-fg: var(--tc-foreground, var(--foreground, light-dark(#18181b, #fafafa)));
-    --tc-bg: var(--tc-background, var(--card, var(--background, light-dark(#fff, #18181b))));
-    --tc-dim: var(--tc-muted, var(--muted-foreground, light-dark(#6b6b74, #a1a1aa)));
-    --tc-rule: var(--tc-border, var(--border, light-dark(#e4e4e7, #ffffff1f)));
-    --tc-axis: color-mix(in oklab, var(--tc-dim) 70%, var(--tc-bg));
-    --tc-focus: var(--tc-ring, var(--ring, light-dark(#8b8b94, #8b8b94)));
-
-    /* Told apart with any color vision, and 3:1 against the background; see test/palette.test.ts. */
-    --tc-c1: var(--tc-color-1, light-dark(#1971ad, #6abbff));
-    --tc-c2: var(--tc-color-2, light-dark(#b94403, #ea7b3b));
-    --tc-c3: var(--tc-color-3, light-dark(#532d56, #ab83a3));
-    --tc-c4: var(--tc-color-4, light-dark(#6e9d86, #b2e9d8));
-    --tc-c5: var(--tc-color-5, light-dark(#7b4e64, #845978));
-    --tc-c6: var(--tc-color-6, light-dark(#cb7f13, #febe48));
-    --tc-c7: var(--tc-color-7, light-dark(#3239a4, #4d69cd));
-    --tc-c8: var(--tc-color-8, light-dark(#7b2409, #b74700));
-    --tc-c-other: var(--tc-color-other, light-dark(#8b8b94, #7c7c86));
-  }
+.tc {
+  --tc-bg: transparent;
+  --tc-fg: currentColor;
+  --tc-dim: color-mix(in oklab, currentColor 65%, transparent);
+  --tc-rule: color-mix(in oklab, currentColor 14%, transparent);
+  --tc-axis: color-mix(in oklab, currentColor 45%, transparent);
+  --tc-focus: var(--tc-dim);
+  /* The system has them for the color scheme, so they can be read whatever the page is like. */
+  --tc-surface: Canvas;
+  --tc-ink: CanvasText;
 }
 
 .tc {
@@ -36,15 +24,11 @@
   width: 100%;
   min-width: 0;
   margin: 0;
+  background: var(--tc-bg);
   color: var(--tc-fg);
   font-size: 12px;
   line-height: 16px;
   text-align: start;
-}
-
-.dark .tc,
-[data-theme='dark'] .tc {
-  color-scheme: dark;
 }
 
 .tc :where(*, *::before, *::after) {
@@ -132,16 +116,15 @@
   height: 24px;
   margin-inline-end: -4px;
   border-radius: 4px;
-  color: var(--tc-dim);
-}
-
-.tc-tool:hover {
-  color: var(--tc-fg);
 }
 
 .tc-tool svg {
   fill: none;
-  stroke: currentColor;
+  stroke: var(--tc-dim);
+}
+
+.tc-tool:hover svg {
+  stroke: var(--tc-fg);
 }
 
 /* In the gap beside the tools, so that nothing moves when a chart loads again. */
@@ -227,13 +210,15 @@
   align-items: center;
   justify-content: center;
   min-height: 80px;
-  color: var(--tc-dim);
   overflow-wrap: anywhere;
   text-align: center;
 }
 
+.tc-state span {
+  color: var(--tc-dim);
+}
+
 .tc-state strong {
-  color: var(--tc-fg);
   font-weight: 500;
 }
 
@@ -311,17 +296,16 @@
   height: 24px;
   padding: 0 4px;
   border-radius: 4px;
-  color: var(--tc-dim);
 }
 
 .tc-key span {
   overflow: hidden;
+  color: var(--tc-dim);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-button.tc-key:hover,
-button.tc-key[aria-pressed='true'] {
+button.tc-key:is(:hover, [aria-pressed='true']) span {
   color: var(--tc-fg);
 }
 
@@ -361,7 +345,7 @@ button.tc-key[aria-pressed='true'] {
 .tc-label {
   fill: var(--tc-fg);
   paint-order: stroke;
-  stroke: var(--tc-bg);
+  stroke: var(--tc-surface);
   stroke-linejoin: round;
   stroke-width: 3;
 }
@@ -395,7 +379,7 @@ button.tc-key[aria-pressed='true'] {
 }
 
 .tc-dot {
-  stroke: var(--tc-bg);
+  stroke: var(--tc-surface);
   stroke-width: 2;
 }
 
@@ -409,11 +393,15 @@ button.tc-key[aria-pressed='true'] {
   padding: 0 8px;
   border: 1px solid var(--tc-axis);
   border-radius: 6px;
-  background: var(--tc-bg);
+  background: var(--tc-surface);
+  color: var(--tc-ink);
 }
 
 .tc-card-quiet {
   border-color: var(--tc-rule);
+}
+
+.tc-card-quiet :is(span, strong) {
   color: var(--tc-dim);
 }
 
@@ -436,8 +424,8 @@ button.tc-key[aria-pressed='true'] {
   flex: none;
   min-width: 16px;
   border-radius: 8px;
-  background: var(--tc-fg);
-  color: var(--tc-bg);
+  background: var(--tc-ink);
+  color: var(--tc-surface);
   font-size: 10px;
   font-weight: 600;
   text-align: center;
@@ -463,18 +451,16 @@ button.tc-key[aria-pressed='true'] {
   font-weight: 600;
 }
 
-@supports (color: light-dark(#000, #fff)) {
-  .tc-good {
-    color: var(--tc-good, light-dark(#1a7f4b, #4cc38a));
-  }
+.tc-good {
+  color: var(--tc-good);
+}
 
-  .tc-warning {
-    color: var(--tc-warning, light-dark(#9a6200, #f0b429));
-  }
+.tc-warning {
+  color: var(--tc-warning);
+}
 
-  .tc-bad {
-    color: var(--tc-bad, light-dark(#c62a2f, #ff8a80));
-  }
+.tc-bad {
+  color: var(--tc-bad);
 }
 
 /* Tooltip */
@@ -489,8 +475,8 @@ button.tc-key[aria-pressed='true'] {
   padding: 8px 10px;
   border: 1px solid var(--tc-rule);
   border-radius: 8px;
-  background: var(--tc-popover, var(--popover, var(--tc-bg)));
-  color: var(--tc-popover-foreground, var(--popover-foreground, var(--tc-fg)));
+  background: var(--tc-surface);
+  color: var(--tc-ink);
   font-size: 12px;
   line-height: 16px;
   overflow-wrap: anywhere;
@@ -569,9 +555,12 @@ noscript > .tc-table {
   font-variant-numeric: tabular-nums;
 }
 
+.tc-table tr {
+  border-bottom: 1px solid var(--tc-rule);
+}
+
 .tc-table :where(td, th) {
   padding: 5px 8px;
-  border-bottom: 1px solid var(--tc-rule);
   font-weight: 400;
   text-align: end;
   white-space: nowrap;
@@ -592,10 +581,14 @@ noscript > .tc-table {
   text-overflow: ellipsis;
 }
 
+.tc-table thead {
+  color: var(--tc-ink);
+}
+
 .tc-table thead th {
   position: sticky;
   top: 0;
-  background: var(--tc-bg);
+  background: var(--tc-surface);
   color: var(--tc-dim);
 }
 
@@ -659,15 +652,17 @@ noscript > .tc-table {
   }
 }
 
-/* Texts and lines in the colors the reader chose. The palette stays, as it tells series apart. */
+/* Texts and lines in the colors the reader chose, not those of a theme. The palette stays, as it tells series apart. */
 @media (forced-colors: active) {
   .tc {
     /* The scheme of those colors, not of the page. */
     color-scheme: light dark !important;
-    --tc-fg: CanvasText;
-    --tc-bg: Canvas;
-    --tc-dim: CanvasText;
-    --tc-rule: color-mix(in oklab, CanvasText 30%, Canvas);
+    --tc-fg: CanvasText !important;
+    --tc-ink: CanvasText !important;
+    --tc-surface: Canvas !important;
+    --tc-dim: CanvasText !important;
+    --tc-rule: color-mix(in oklab, CanvasText 30%, Canvas) !important;
+    --tc-axis: color-mix(in oklab, CanvasText 70%, Canvas) !important;
     --tc-focus: Highlight;
   }
 

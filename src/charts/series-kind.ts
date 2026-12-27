@@ -10,7 +10,7 @@ import {
 } from '../core/describe.ts'
 import { type Active, findMark, markBox, moveMark } from '../core/geometry.ts'
 import { isDirect, layoutSeries, type SeriesLayout } from '../core/layout.ts'
-import type { Highlight } from '../core/marks.ts'
+import { colors, type Highlight } from '../core/marks.ts'
 import type { Props, Read, SeriesOptions, SeriesType } from '../core/read.ts'
 import { readSeries } from '../core/read.ts'
 import { createSeriesModel, hasValues, type SeriesModel } from '../core/series.ts'
@@ -151,7 +151,7 @@ function legendItems(model: SeriesModel, text: ChartText): LegendItem[] {
     label: item.label,
     swatch: seriesSwatch(model, item),
   }))
-  const style = { color: 'currentColor', slot: 1 }
+  const style = { color: colors.muted, slot: 1 }
   const compared = series.filter((item) => item.previous)
   if (compared.length > 0) {
     items.push({

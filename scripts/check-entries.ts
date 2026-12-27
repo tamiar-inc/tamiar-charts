@@ -6,6 +6,7 @@ const core = ['d3-array']
 const react = [...core, 'react', 'react-dom']
 const allowed: Record<string, string[]> = {
   index: core,
+  themes: [],
   schema: [...core, 'zod'],
   react,
   openui: [...react, 'zod', '@openuidev/react-lang'],

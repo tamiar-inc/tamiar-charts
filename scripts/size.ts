@@ -10,6 +10,7 @@ const imports: [string, string][] = [
   ['everything in ./react', `export * from './dist/react.js'`],
   ['one type in .', `export { createChart, LineChart } from './dist/index.js'`],
   ['everything in .', `export * from './dist/index.js'`],
+  ['./themes', `export * from './dist/themes.js'`],
   ['./schema (with zod)', `export * from './dist/schema.js'`],
   ['./openui (with zod)', `export * from './dist/openui.js'`],
 ]

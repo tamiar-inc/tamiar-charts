@@ -12,6 +12,9 @@ export type {
   PartSelection,
   PointSelection,
   Selection,
+  Theme,
+  ThemeColor,
+  ThemeMode,
 } from '../index.ts'
 
 export type ChartProps = WithActions<core.ChartProps>

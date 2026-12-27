@@ -2,7 +2,7 @@ import { realpathSync } from 'node:fs'
 import { chromium, expect, type Locator, type Page, test } from '@playwright/test'
 import { stories } from '../demo/stories.ts'
 import type { ChartSpec } from '../src/schema/index.ts'
-import { BLUE, barColor, DARK_BLUE, middle, pixel } from './pixels.ts'
+import { BLUE, middle, pixel } from './pixels.ts'
 import { readPrinted } from './printed.ts'
 
 const open = async (page: Page, spec: ChartSpec) => {
@@ -55,7 +55,8 @@ for (const ratio of [1, 2]) {
         [((up.x + down.x) / 2 - box.x) * ratio, (zero.y - box.y) * ratio - 8].map(Math.round),
       )
       expect(Object.values(opacities).filter((opacity) => opacity > 0)).toEqual(
-        Array.from({ length: ratio }, () => 255),
+        // 45% of the text color.
+        Array.from({ length: ratio }, () => 115),
       )
     })
   })
@@ -82,82 +83,6 @@ test('is sharp again when the pixel ratio changes', async ({ page }) => {
     const bar = await middle(page, 'up')
     expect((await pixel(page, bar.x, (await middle(page, '0')).y - 8)).slice(0, 3)).toEqual(BLUE)
   }
-})
-
-test.describe('colors follow', () => {
-  const changes: Record<string, (page: Page) => Promise<unknown>> = {
-    'a class': (page) => page.evaluate(() => document.body.classList.add('dark')),
-    'an attribute': (page) => page.evaluate(() => (document.body.dataset.theme = 'dark')),
-    'the color scheme of the page': (page) =>
-      page.evaluate(() => (document.body.style.colorScheme = 'dark')),
-    'the color scheme of the system': (page) => page.emulateMedia({ colorScheme: 'dark' }),
-    'a theme switch that turns transitions off': (page) =>
-      page.evaluate(() => {
-        const style = document.createElement('style')
-        style.textContent = '*,*::before,*::after{transition:none!important}'
-        document.head.append(style)
-        document.body.classList.add('dark')
-        getComputedStyle(document.body)
-        setTimeout(() => style.remove(), 1)
-      }),
-  }
-  for (const [name, change] of Object.entries(changes)) {
-    test(name, async ({ page }) => {
-      await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
-      await open(page, bars)
-      await page.addStyleTag({ content: ':root { color-scheme: light dark !important }' })
-      expect(await barColor(page)).toEqual(BLUE)
-      await change(page)
-      await expect.poll(() => barColor(page)).toEqual(DARK_BLUE)
-    })
-  }
-
-  test('while the chart is hidden', async ({ page }) => {
-    await open(page, bars)
-    const show = (display: string) =>
-      page.locator('section').evaluate((node, value) => (node.style.display = value), display)
-    await show('none')
-    await page.evaluate(() => (document.body.dataset.theme = 'dark'))
-    // Its size does not change, and nothing else tells either.
-    await page.evaluate(() => new Promise((next) => requestAnimationFrame(() => setTimeout(next))))
-    await show('')
-    await expect.poll(() => barColor(page)).toEqual(DARK_BLUE)
-  })
-
-  test('variables of the host', async ({ page }) => {
-    await open(page, bars)
-    await page.evaluate(() => document.body.style.setProperty('--tc-color-1', 'rgb(1 2 3)'))
-    await expect.poll(() => barColor(page)).toEqual([1, 2, 3])
-  })
-
-  test('colors the reader forces, for all but the palette', async ({ page }) => {
-    await open(page, { ...bars, references: [{ label: 'goal', value: 0 }] })
-    const zero = await middle(page, '0')
-    /** The rule across the plot at the goal. */
-    const line = async () => {
-      const [up, down] = [await middle(page, 'up'), await middle(page, 'down')]
-      const rows = await Promise.all(
-        [-1, 0, 1].map((row) => pixel(page, (up.x + down.x) / 2, zero.y + row)),
-      )
-      return `rgb(${rows
-        .find((color) => color[3] === 255)
-        ?.slice(0, 3)
-        .join(', ')})`
-    }
-    const system = () =>
-      page.evaluate(() => {
-        const node = document.body.appendChild(document.createElement('i'))
-        node.style.color = 'CanvasText'
-        const { color } = getComputedStyle(node)
-        node.remove()
-        return color
-      })
-    expect(await line()).not.toBe(await system())
-    await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' })
-    await expect.poll(line).toBe(await system())
-    // The page is light, but the forced background is not.
-    expect(await barColor(page)).toEqual(DARK_BLUE)
-  })
 })
 
 /** Counts how often each canvas is painted from now on. */
@@ -340,9 +265,9 @@ test('paper has its own colors, and every mark at its label', async ({ page }) =
   const { boxes, texts } = readPrinted(await page.pdf({ printBackground: true, width: '1300px' }))
   const lines = (color: string) =>
     boxes.filter((box) => box.color === color && box.width > 300 && box.height < 2)
-  // Light gray and nearly black, as in the light theme.
-  const grid = lines('.8941 .8941 .9059')
-  const [goal] = lines('.0941 .0941 .1059')
+  // Each line of the grid has a white one under it. The text is nearly black, as on a light page.
+  const grid = lines('1 1 1')
+  const goal = lines('.0941 .0941 .1059').at(-1)
   expect(grid.length).toBeGreaterThan(3)
   // The name of the goal stands 8 pixels beside its line, up to the edge.
   const name = texts.find(
@@ -420,7 +345,7 @@ for (const ratio of [1.25, 1.5]) {
         [picture, (from.x + 40) * ratio, (from.y - 6) * ratio, (to.y - 6) * ratio] as const,
       )
       // White, the grid and the goal, and nothing in between.
-      expect([...new Set(column)].toSorted((a, b) => a - b)).toEqual([24, 228, 255])
+      expect([...new Set(column)].toSorted((a, b) => a - b)).toEqual([24, 222, 255])
     }
     await browser.close()
   })

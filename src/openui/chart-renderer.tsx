@@ -17,10 +17,10 @@ import {
 } from 'react'
 import type { Issue } from '../core/issue.ts'
 import { Chart, type ChartProps } from '../react/index.ts'
+import { useUnchanged } from '../react/use-unchanged.ts'
 import { validate } from '../schema/validate.ts'
 import type { ChartCall, ProgramChart as ReadChart } from './chart-reader.ts'
 import { readProgram } from './program.ts'
-import { useUnchanged } from './use-unchanged.ts'
 
 type CheckedChart = ReadChart & { issues: Issue[] }
 

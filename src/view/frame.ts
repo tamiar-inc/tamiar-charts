@@ -43,9 +43,10 @@ export function createFrame(host: Host): (props: FrameProps) => Element {
 
   const tableButton = (text: ChartText): Element => {
     const label = asTable ? text.showChart : text.showTable
+    // Lines that cross would be darker there, as their color is see-through.
     const icon = asTable
-      ? 'M2.5 13.5V2.5M2.5 13.5H13.5M5 10L8 6.5L10 8.5L13 4.5'
-      : 'M2.5 3.5H13.5V12.5H2.5ZM2.5 6.5H13.5M2.5 9.5H13.5M6.5 3.5V12.5'
+      ? 'M2.5 2.5V13.5H13.5M5 10L8 6.5L10 8.5L13 4.5'
+      : 'M2.5 3.5H13.5V12.5H2.5ZM6.5 4V12M3 6.5H6M7 6.5H13M3 9.5H6M7 9.5H13'
     return h(
       'button',
       {
@@ -97,7 +98,7 @@ export function createFrame(host: Host): (props: FrameProps) => Element {
     else if (empty)
       body = loading
         ? skeleton(text, placeholder)
-        : h('p', { key: 'empty', class: 'tc-state' }, text.empty)
+        : h('p', { key: 'empty', class: 'tc-state' }, h('span', null, text.empty))
     else if (asTable && table) body = tableOf(table, title ?? type)
     else if (!plotRef) body = content
     else {

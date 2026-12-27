@@ -5,6 +5,8 @@ import { LineChart } from '../src/react/index.ts'
 
 const props = {
   title: 'Visits',
+  theme: { color1: { light: '#123456', dark: '#abcdef' }, border: '#ccc' } as const,
+  mode: 'dark' as const,
   x: ['Mon', 'Tue', 'Wed'],
   series: [
     { name: 'Web', values: [1, null, 3] },

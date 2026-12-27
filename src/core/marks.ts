@@ -45,8 +45,9 @@ export const CUT_OUT = 'cut-out'
 
 export const colors = {
   /** Of what lies over the page, and the nearest there is to its ground. */
-  surface: 'var(--tc-bg)',
+  surface: 'var(--tc-surface)',
   text: 'var(--tc-fg)',
+  muted: 'var(--tc-dim)',
   rule: 'var(--tc-rule)',
   axis: 'var(--tc-axis)',
 }

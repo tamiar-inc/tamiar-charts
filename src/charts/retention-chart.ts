@@ -61,7 +61,7 @@ export const retention: Kind<RetentionModel, Selection> = {
         ? [
             {
               name: text.incomplete,
-              swatch: { kind: 'incomplete', color: 'currentColor', slot: 1 },
+              swatch: { kind: 'incomplete', color: colors.muted, slot: 1 },
               passive: true,
             },
           ]

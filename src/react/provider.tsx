@@ -1,23 +1,15 @@
 import { createContext, type ReactElement, type ReactNode, useContext, useMemo } from 'react'
-import type { ChartHost } from '../create-chart.ts'
-import type { ChartText } from '../core/text.ts'
+import { type ChartConfig, mergeConfigs } from '../core/config.ts'
+import { useUnchanged } from './use-unchanged.ts'
 
-export const ConfigContext = createContext<Pick<ChartHost, 'locale' | 'text'>>({})
+export const ConfigContext = createContext<ChartConfig>({})
 
-export type ChartProviderProps = {
-  /** BCP 47 language of numbers and dates. Default: en-US. */
-  locale?: string
-  /** Replaces words the charts say on their own. */
-  text?: Partial<ChartText>
-  children?: ReactNode
-}
+export type ChartProviderProps = ChartConfig & { children?: ReactNode }
 
-/** Sets the language of all charts inside. */
-export function ChartProvider({ locale, text, children }: ChartProviderProps): ReactElement {
+/** Sets language, words and colors of all charts inside. */
+export function ChartProvider({ children, ...config }: ChartProviderProps): ReactElement {
   const outer = useContext(ConfigContext)
-  const config = useMemo(
-    () => ({ locale: locale ?? outer.locale, text: { ...outer.text, ...text } }),
-    [locale, text, outer],
-  )
-  return <ConfigContext.Provider value={config}>{children}</ConfigContext.Provider>
+  const own = useUnchanged<ChartConfig>(config)
+  const merged = useMemo(() => mergeConfigs(outer, own), [outer, own])
+  return <ConfigContext.Provider value={merged}>{children}</ConfigContext.Provider>
 }

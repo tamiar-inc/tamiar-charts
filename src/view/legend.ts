@@ -62,7 +62,7 @@ export function createLegend(refresh: () => void) {
       h(
         'button',
         { type: 'button', class: 'tc-key', onclick: () => change({ isOpen: true }) },
-        label,
+        h('span', null, label),
       ),
     )
 

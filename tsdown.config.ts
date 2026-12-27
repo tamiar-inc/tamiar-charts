@@ -6,6 +6,7 @@ export default defineConfig({
     react: 'src/react/index.ts',
     schema: 'src/schema/index.ts',
     openui: 'src/openui/index.ts',
+    themes: 'src/themes/index.ts',
   },
   platform: 'browser',
   dts: true,

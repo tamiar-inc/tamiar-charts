@@ -1,15 +1,7 @@
-import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
+import * as presets from '../src/themes/index.ts'
 
 type Rgb = [number, number, number]
-
-const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
-const palettes = [1, 2].map((theme) =>
-  Array.from(
-    css.matchAll(/--tc-color-\d, light-dark\((#\w{6}), (#\w{6})\)/g),
-    (match) => match[theme]!,
-  ),
-)
 
 const linear = (hex: string): Rgb =>
   [1, 3, 5].map((at) => {
@@ -61,13 +53,21 @@ const oklab = ([r, g, b]: Rgb): Rgb => {
   ]
 }
 
-test.each([
-  ['light', palettes[0]!, '#ffffff'],
-  ['dark', palettes[1]!, '#18181b'],
-])('the %s palette has 8 colors that can be told apart', (_, palette, background) => {
+const grounds = { light: '#ffffff', dark: '#18181b' }
+const cases = Object.entries(presets).flatMap(([name, preset]) =>
+  (['light', 'dark'] as const).map((mode) => ({
+    name,
+    mode,
+    palette: Object.entries(preset).flatMap(([token, color]) =>
+      token === 'colorOther' ? [] : color[mode],
+    ),
+  })),
+)
+
+test.each(cases)('$name has 8 colors that can be told apart in $mode', ({ palette, mode }) => {
   expect(palette).toHaveLength(8)
   for (const color of palette) {
-    expect(contrast(color, background), color).toBeGreaterThanOrEqual(3)
+    expect(contrast(color, grounds[mode]), color).toBeGreaterThanOrEqual(3)
   }
   for (const [vision, matrix] of Object.entries(visions)) {
     const seen = palette.map((color) => oklab(see(linear(color), matrix)))

@@ -1,18 +1,16 @@
+import type { ChartConfig } from './core/config.ts'
 import type { HostProps } from './core/host-props.ts'
 import { type ChartText, defaultText } from './core/text.ts'
+import { mergeThemes, type Theme, themeStyle } from './core/theme.ts'
 import type { ChartComponent, Config, Host, View } from './view/chart.ts'
 import { type Element, h, toHtml } from './view/element.ts'
 import { errorFrame } from './view/frame.ts'
 import { createEffect, createUnchanged, memo } from './view/memo.ts'
 import { patchChildren } from './view/patch.ts'
 
-export type ChartHost = {
+export type ChartHost = ChartConfig & {
   /** Has to be the same on a server and in the browser. Default: a new one. */
   idPrefix?: string
-  /** BCP 47 language of numbers and dates. Default: en-US. */
-  locale?: string | undefined
-  /** Replaces words the charts say on their own. */
-  text?: Partial<ChartText> | undefined
   /** An element at the top right, e.g. a menu. */
   actions?: Node | null
   /** Gets a place at the top right to put something in, and null when it goes. */
@@ -89,8 +87,18 @@ export function createChart<Props extends object>(
 
   const unchangedText = createUnchanged<Partial<ChartText> | undefined>()
   const textOf = memo((words?: Partial<ChartText>): ChartText => ({ ...defaultText, ...words }))
+  const unchangedTheme = createUnchanged<Theme>()
+  const styleOf = memo(themeStyle)
 
+  /** Charts know nothing of the theme, so that another one is only another style. */
   function render(): Element {
+    const figure = renderFigure()
+    const theme = unchangedTheme(mergeThemes(host.theme, props.theme))
+    const style = { ...figure.props.style, ...styleOf(theme, props.mode ?? host.mode) }
+    return { ...figure, props: { ...figure.props, style } }
+  }
+
+  function renderFigure(): Element {
     const wanted = component.resolve?.(props) ?? component
     if (wanted !== shown) {
       drop()

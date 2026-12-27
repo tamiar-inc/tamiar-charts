@@ -83,7 +83,7 @@ export const metricKind = (type: 'tree' | 'graph'): MetricKind => ({
       height: lengthOf(layers, drawn) + HEADER,
       legend: kinds.map((kind) => ({
         name: text.linkKinds[kind],
-        swatch: { kind, color: 'currentColor', slot: 1 },
+        swatch: { kind, color: colors.muted, slot: 1 },
         passive: true,
       })),
       showLegend: options.legend ?? kinds.length > 1,

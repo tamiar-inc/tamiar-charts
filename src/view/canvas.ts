@@ -25,6 +25,7 @@ export function createCanvas(refresh: () => void) {
   let swatches: HTMLElement | null = null
   const tiles: Tile[] = []
   const zoom = createEffect()
+  const around = createEffect()
   const findColors = memo(colorsOf)
 
   return {
@@ -61,6 +62,14 @@ export function createCanvas(refresh: () => void) {
 
     settle(picture: Picture): void {
       zoom.run([], () => followPixelRatio(refresh))
+      // Firefox ends the transition of a color here before that of the element it comes from.
+      around.run([], () => {
+        const follow = ({ propertyName, target }: TransitionEvent) => {
+          if (propertyName === 'color' && (target as Node).contains(swatches)) refresh()
+        }
+        document.addEventListener('transitionend', follow)
+        return () => document.removeEventListener('transitionend', follow)
+      })
       const { width, height, marks, emphasis } = picture
       const ratio = devicePixelRatio
       const resolved = [...readColors(swatches!).values()].join()
@@ -77,6 +86,7 @@ export function createCanvas(refresh: () => void) {
 
     destroy(): void {
       zoom.stop()
+      around.stop()
       for (const { painting } of tiles) painting.stop()
     },
   }
