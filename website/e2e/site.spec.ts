@@ -25,6 +25,9 @@ const countReplacedPages = (page: Page) =>
     new MutationObserver(watch).observe(document, { childList: true, subtree: true })
   })
 
+/** A page takes no clicks before it is hydrated, and its charts are drawn only after that. */
+const waitUntilHydrated = (page: Page) => expect(page.locator('.tc canvas').first()).toBeVisible()
+
 test('every page and its charts render without errors, and hydration keeps them', async ({
   page,
 }) => {
@@ -89,6 +92,7 @@ test('unknown pages are 404', async ({ request }) => {
 test('client navigation shows another chart', async ({ page }) => {
   const errors = collectErrors(page)
   await page.goto('/docs/charts/line')
+  await waitUntilHydrated(page)
   await page
     .getByRole('navigation', { name: 'Docs' })
     .getByRole('link', { name: 'Funnel', exact: true })
@@ -106,6 +110,7 @@ test('the choice of code is kept for all examples, on other pages and after a re
   const chosen = page.locator('[data-slot="example"] [role=tab][aria-selected=true]')
   const code = page.locator('[data-slot="example"] pre:visible').first()
   await page.goto('/docs/charts/line')
+  await waitUntilHydrated(page)
   await expect(chosen).toHaveText(['React', 'React', 'React'])
   await expect(code).toContainText("from '@tamiar/charts/react'")
   await page.getByRole('tab', { name: 'Vue' }).last().click()
@@ -114,10 +119,12 @@ test('the choice of code is kept for all examples, on other pages and after a re
   await expect(page.locator('h1')).toHaveText('Pie')
   await expect(code).toContainText("import { PieChart } from '@tamiar/charts/vue'")
   await page.reload()
+  await waitUntilHydrated(page)
   await expect(chosen.first()).toHaveText('Vue')
   await expect(code).toContainText('</template>')
   await page.getByRole('tab', { name: 'Solid' }).click()
   await page.reload()
+  await waitUntilHydrated(page)
   await expect(chosen.first()).toHaveText('Solid')
   await expect(code).toContainText("import { PieChart } from '@tamiar/charts/solid'")
   expect(errors).toEqual([])
@@ -126,6 +133,7 @@ test('the choice of code is kept for all examples, on other pages and after a re
 test('every code can be chosen on a narrow screen', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await page.goto('/docs/charts/pie')
+  await waitUntilHydrated(page)
   const example = page.locator('[data-slot="example"]')
   const languages = {
     React: "'@tamiar/charts/react'",
@@ -166,6 +174,7 @@ test('search finds a page', async ({ page }) => {
 
 test('the theme changes the charts', async ({ page, colorScheme }) => {
   await page.goto('/docs/charts/pie')
+  await waitUntilHydrated(page)
   const isDark = () => page.evaluate(() => document.documentElement.classList.contains('dark'))
   expect(await isDark()).toBe(colorScheme === 'dark')
   const chart = page.locator('.tc')
@@ -176,6 +185,30 @@ test('the theme changes the charts', async ({ page, colorScheme }) => {
   if (colorScheme === 'light') await toggle.click()
   expect(await isDark()).toBe(colorScheme !== 'dark')
   expect(await chart.evaluate((node) => getComputedStyle(node).color)).not.toBe(before)
+})
+
+test('a page can be used before the code of its charts is there', async ({ page }) => {
+  const errors = collectErrors(page)
+  await countReplacedPages(page)
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route('**/assets/react-*.js', async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.goto('/docs/charts/pie')
+  const vue = page.getByRole('tab', { name: 'Vue' })
+  await expect(async () => {
+    await vue.click()
+    await expect(vue).toHaveAttribute('aria-selected', 'true', { timeout: 100 })
+  }).toPass()
+  await expect(page.locator('.tc-title')).toBeVisible()
+  await expect(page.locator('.tc canvas')).toHaveCount(0)
+  release()
+  await expect(page.locator('.tc canvas')).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('data-replaced', '0')
+  await expect(vue).toHaveAttribute('aria-selected', 'true')
+  expect(errors).toEqual([])
 })
 
 test('the charts have the stored theme from the first frame on', async ({ page, colorScheme }) => {
