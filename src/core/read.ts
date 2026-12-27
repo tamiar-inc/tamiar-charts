@@ -21,7 +21,17 @@ export type FrameOptions = {
 
 export type Reference = { label: string; value?: number; x?: XValue }
 export type SeriesType = 'line' | 'area' | 'bar' | 'slope'
-export type SeriesInput = { name: string; values: Value[]; previous?: Value[] }
+export type SeriesInput = {
+  name: string
+  /** Shown in place of the name. */
+  label?: string
+  values: Value[]
+  previous?: Value[]
+  /** Drawn below zero although its values count up. */
+  below?: boolean
+  /** How many of its own last values are of periods that have not ended, if series differ. */
+  incomplete?: number
+}
 
 export type SeriesOptions = {
   type: SeriesType

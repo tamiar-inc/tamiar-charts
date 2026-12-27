@@ -286,13 +286,17 @@ test('paper has its own colors, and every mark at its label', async ({ page }) =
   const grid = lines('.8941 .8941 .9059')
   const [goal] = lines('.0941 .0941 .1059')
   expect(grid.length).toBeGreaterThan(3)
+  // The name of the goal stands 8 pixels beside its line, up to the edge.
+  const name = texts.find(
+    (text) => Math.abs(text.y - 4 - goal!.y - goal!.height / 2) < 0.6 && text.x > goal!.x,
+  )
+  expect(name!.x).toBeLessThan(surface.x + surface.width)
   for (const { x, y, width, height } of grid) {
     // A tick label stands 4 pixels under its line.
     const label = texts.find((text) => text.x < x && Math.abs(text.y - 4 - y - height / 2) < 0.6)
     expect(label, `a label at ${y}`).toBeDefined()
-    expect(x + width).toBeCloseTo(surface.x + surface.width - 10, 0)
+    expect(x + width).toBeCloseTo(name!.x - 8, 0)
   }
-  expect(goal).toBeDefined()
 })
 
 // A true scale of the display: an emulated one rounds elements to pixels of the page.

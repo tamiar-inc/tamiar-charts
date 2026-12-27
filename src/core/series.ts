@@ -1,5 +1,4 @@
-import { max } from 'd3-array'
-import { drawnColor } from './color.ts'
+import { assignColors } from './color.ts'
 import { createFormatter, createXFormatter, type Formatter } from './format.ts'
 import type { SeriesOptions, Value } from './read.ts'
 import type { ChartText } from './text.ts'
@@ -7,6 +6,8 @@ import type { ResolvedX, XValue } from './x.ts'
 
 export type SeriesData = {
   name: string
+  /** The name as it is shown. */
+  label: string
   color: string
   /** Place in the palette and marker order. */
   slot: number
@@ -14,6 +15,8 @@ export type SeriesData = {
   previous: Value[] | null
   /** What each mark covers on the value axis: from its base to its end. */
   spans: ([number, number] | null)[]
+  /** Index of its first value whose period has not ended. */
+  firstIncomplete: number
 }
 
 export type SeriesModel = {
@@ -23,31 +26,10 @@ export type SeriesModel = {
   resolved: ResolvedX
   formatX: (value: XValue) => string
   series: SeriesData[]
-  /** Index of the first x whose period has not ended. */
-  firstIncomplete: number
   /** Sum per x of the values there are; only for stacked charts. */
   totals: Value[] | null
-  /** Largest number of values any series has. */
-  arrived: number
   format: Formatter
   notes: string[]
-}
-
-export const PALETTE_SIZE = 8
-
-const paletteColor = (slot: number) => `var(--tc-c${slot <= PALETTE_SIZE ? slot : '-other'})`
-
-/** A palette place per series: pinned ones as asked, the others the free ones in order. */
-function assignSlots({ series, colors }: SeriesOptions): number[] {
-  const pinned = new Set(series.map((item) => colors[item.name]))
-  let next = 0
-  return series.map(({ name }) => {
-    const color = colors[name]
-    if (typeof color === 'number') return color
-    do next++
-    while (pinned.has(next))
-    return next
-  })
 }
 
 function runningTotal(values: Value[]): Value[] {
@@ -88,30 +70,36 @@ export function createSeriesModel(
     return options.cumulative ? runningTotal(sorted) : sorted
   }
 
-  const slots = assignSlots(options)
+  const paletted = assignColors(
+    options.series.map(({ name }) => name),
+    options.colors,
+  )
   const above = x.map(() => 0)
   const below = x.map(() => 0)
   const series = options.series.map((item, index): SeriesData => {
     const values = pick(item.values)
-    const color = options.colors[item.name]
-    const slot = slots[index]!
     const spans = values.map((value, at): [number, number] | null => {
       if (value === null) return null
       if (options.stacked) {
-        const side = value < 0 ? below : above
+        const size = item.below ? -value : value
+        const side = size < 0 ? below : above
         const base = side[at]!
-        side[at] = base + value
-        return [base, base + value]
+        side[at] = base + size
+        return [base, base + size]
       }
       return options.type === 'bar' || options.type === 'area' ? [0, value] : [value, value]
     })
     return {
       name: item.name,
-      color: typeof color === 'string' ? drawnColor(color) : paletteColor(slot),
-      slot,
+      label: item.label ?? item.name,
+      ...paletted[index]!,
       values,
       previous: item.previous ? pick(item.previous) : null,
       spans,
+      firstIncomplete:
+        item.incomplete === undefined
+          ? Math.max(0, x.length - options.incomplete)
+          : values.findLastIndex((value) => value !== null) + 1 - item.incomplete,
     }
   })
 
@@ -126,7 +114,7 @@ export function createSeriesModel(
     for (const item of options.series) {
       for (const values of [item.values, item.previous]) {
         if (values && values.length !== x.length) {
-          notes.push(text.partial(item.name, values.length, x.length))
+          notes.push(text.partial(item.label ?? item.name, values.length, x.length))
         }
       }
     }
@@ -141,9 +129,7 @@ export function createSeriesModel(
     resolved,
     formatX,
     series,
-    firstIncomplete: Math.max(0, x.length - options.incomplete),
     totals,
-    arrived: max(options.series, (item) => item.values.length) ?? 0,
     format: createFormatter(options.format, locale),
     notes,
   }

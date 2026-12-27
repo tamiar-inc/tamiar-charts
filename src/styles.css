@@ -315,6 +315,10 @@ button.tc-key[aria-pressed='true'] {
   stroke-width: 3;
 }
 
+.tc-quiet {
+  fill: var(--tc-dim);
+}
+
 .tc-band {
   fill: var(--tc-fg);
   opacity: 0.07;

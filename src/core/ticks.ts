@@ -1,5 +1,9 @@
+import { extent } from 'd3-array'
 import { clock, DAY, formatDate, HOUR, MINUTE, monthIndex, type DatePrecision } from './date.ts'
+import { areYears, createFormatter, type XFormat } from './format.ts'
 import { type Measure, truncate } from './measure.ts'
+import { niceStep } from './scale.ts'
+import type { ResolvedX, XValue } from './x.ts'
 
 export type Tick = {
   /** Pixels along the axis: the mark's place and the center of its label. */
@@ -173,4 +177,61 @@ export function dateTicks(
     if (rest) return rest
   }
   return thin(coarsest, length, measure)
+}
+
+/** Labels along the points of an x: dates by their periods, categories by their names. */
+export function xTicks({
+  x,
+  resolved: { kind, at, precision },
+  formatX,
+  along,
+  slot,
+  length,
+  locale,
+  measure,
+}: {
+  x: readonly XValue[]
+  resolved: ResolvedX
+  formatX: (value: XValue) => string
+  along: number[]
+  slot: number
+  length: number
+  locale: string
+  measure: Measure
+}): Tick[] {
+  if (kind === 'time') return dateTicks(at, along, precision, length, locale, measure)
+  if (kind === 'number') return numberTicks(along, x.map(formatX), length, measure)
+  return categoryTicks(along, x.map(formatX), slot, length, measure)
+}
+
+/** Round numbers between the lowest and the highest x. */
+export function roundTicks({
+  x,
+  format = 'number',
+  place: placeOf,
+  length,
+  locale,
+  measure,
+}: {
+  x: readonly number[]
+  format: XFormat | undefined
+  /** Pixel of a number along the axis. */
+  place: (value: number) => number
+  length: number
+  locale: string
+  measure: Measure
+}): Tick[] {
+  const [low = 0, high = 0] = extent(x)
+  const xFormat = format === 'date' ? 'number' : format
+  const step = Math.max(
+    x.every(Number.isInteger) ? 1 : 0,
+    niceStep(low, high, Math.max(2, length / 80), xFormat),
+  )
+  const from = Math.ceil(low / step - 1e-9)
+  const to = Math.floor(high / step + 1e-9)
+  const ticks = Array.from({ length: to - from + 1 }, (_, index) => (from + index) * step)
+  const label = areYears(x)
+    ? String
+    : createFormatter(xFormat, locale).ticks(step, Math.max(Math.abs(low), Math.abs(high)))
+  return numberTicks(ticks.map(placeOf), ticks.map(label), length, measure)
 }

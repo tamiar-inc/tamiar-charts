@@ -5,6 +5,8 @@ import { Swatch } from './swatch.tsx'
 
 export type LegendItem = {
   name: string
+  /** Shown in place of the name. */
+  label?: string
   swatch: SwatchData
   /** Explains a style, e.g. dashed, instead of naming a series. */
   passive?: boolean
@@ -41,19 +43,19 @@ export function Legend({
   const hidden = series.length - shown.length
   return (
     <ul className="tc-legend">
-      {shown.map(({ name, swatch }, index) => (
+      {shown.map(({ name, label = name, swatch }, index) => (
         <li key={index}>
           <button
             type="button"
             className="tc-key"
-            title={name}
+            title={label}
             aria-pressed={pinned === name}
             onPointerEnter={(event) => event.pointerType === 'mouse' && hover(name)}
             onPointerLeave={() => hover(null)}
             onClick={() => toggle(name)}
           >
             <Swatch {...swatch} />
-            <span>{name}</span>
+            <span>{label}</span>
           </button>
         </li>
       ))}

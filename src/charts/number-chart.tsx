@@ -163,6 +163,7 @@ function layoutTrend(model: SeriesModel, { width, height }: Size): SeriesLayout 
     xTicks: [],
     topLabel: '',
     bottomLabel: '',
+    shortened: [],
     references: [],
     dataLabels: [],
   }
@@ -203,7 +204,7 @@ function Trend({
             label={range}
             text={text}
             find={(x, at) => findMark(model, layout, x, at)}
-            move={(active, key) => moveMark(model, active, key, false)}
+            move={(active, key) => moveMark([model.x.length], active, key)}
             describe={(active) => {
               if (active.index >= model.x.length) return null
               const content = describeMark(model, active, locale, text)

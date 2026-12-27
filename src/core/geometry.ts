@@ -39,8 +39,12 @@ export function markBox(
 /** The mark the reader is at: an x and one of the series there. */
 export type Active = { index: number; series: number }
 
+/** How far a place is from a stretch. */
 const outside = (value: number, start: number, size: number) =>
   Math.max(start - value, 0, value - start - size)
+
+export const distanceTo = (box: Rect, x: number, y: number): number =>
+  Math.hypot(outside(x, box.x, box.width), outside(y, box.y, box.height))
 
 export function findMark(
   model: SeriesModel,
@@ -56,7 +60,7 @@ export function findMark(
   model.series.forEach((_, order) => {
     const box = markBox(model, layout, order, index)
     if (!box) return
-    const distance = Math.hypot(outside(x, box.x, box.width), outside(y, box.y, box.height))
+    const distance = distanceTo(box, x, y)
     if (distance < nearest) {
       nearest = distance
       series = order
@@ -65,31 +69,35 @@ export function findMark(
   return { index, series }
 }
 
-/** Arrow keys move along x and between the series. */
+/** Arrow keys move along the marks and between the series, given how many marks each has. */
 export function moveMark(
-  model: SeriesModel,
+  counts: number[],
   active: Active | null,
   key: string,
-  horizontal: boolean,
+  horizontal = false,
 ): Active | null {
-  const last = model.x.length - 1
-  const series = model.series.length
-  if (last < 0 || series === 0) return null
+  const series = counts.length
+  const last = (counts[active?.series ?? 0] ?? 0) - 1
+  if (last < 0) return null
   const [back, next, up, down] = horizontal
     ? ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']
     : ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
   if (![back, next, up, down, 'Home', 'End'].includes(key)) return null
   if (!active) return { index: key === 'End' ? last : 0, series: 0 }
   const { index } = active
+  const inSeries = (order: number) => {
+    const count = counts[order]!
+    return count > 0 ? { index: Math.min(index, count - 1), series: order } : active
+  }
   switch (key) {
     case back:
       return { ...active, index: Math.max(0, index - 1) }
     case next:
       return { ...active, index: Math.min(last, index + 1) }
     case up:
-      return { index, series: (active.series + series - 1) % series }
+      return inSeries((active.series + series - 1) % series)
     case down:
-      return { index, series: (active.series + 1) % series }
+      return inSeries((active.series + 1) % series)
     default:
       return { ...active, index: key === 'Home' ? 0 : last }
   }

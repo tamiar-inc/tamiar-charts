@@ -11,10 +11,10 @@ const SYMBOL_SPACE = 26
 const pick = (values: number[], indexes: number[]) => indexes.map((index) => values[index]!)
 
 /** The two parts of a series; the dashed one starts at the last complete point. */
-const parts = ({ firstIncomplete, x }: SeriesModel) => [
+const parts = ({ firstIncomplete, values: { length } }: SeriesData) => [
   { incomplete: false, from: 0, to: firstIncomplete },
-  ...(firstIncomplete < x.length
-    ? [{ incomplete: true, from: Math.max(0, firstIncomplete - 1), to: x.length }]
+  ...(firstIncomplete < length
+    ? [{ incomplete: true, from: Math.max(0, firstIncomplete - 1), to: length }]
     : []),
 ]
 
@@ -30,7 +30,7 @@ export const lineMarks: MarksOf = (model, layout) => {
     const ends = series.spans.map((span) => span && span[1])
     return [
       ...(series.previous ? [{ ...line(series.previous), ...style, ...lineStyles.previous }] : []),
-      ...parts(model).map(({ incomplete, from, to }) => ({
+      ...parts(series).map(({ incomplete, from, to }) => ({
         ...line(ends, from, to),
         ...style,
         ...lineStyles[incomplete ? 'incomplete' : 'line'],
@@ -42,8 +42,8 @@ export const lineMarks: MarksOf = (model, layout) => {
 
 /** The last point, points without neighbors, and all of them when there is space. */
 function symbolMarks(
-  { spans, color, name, slot }: SeriesData,
-  { firstIncomplete, options }: SeriesModel,
+  { spans, color, name, slot, firstIncomplete }: SeriesData,
+  { options }: SeriesModel,
   layout: SeriesLayout,
 ): Mark[] {
   // An area only marks the points that no line shows.
@@ -70,7 +70,7 @@ function symbolMarks(
 export const areaMarks: MarksOf = (model, layout) => {
   const { stacked } = model.options
   const fills = model.series.flatMap((series) =>
-    parts(model).map(({ incomplete, from, to }): Mark => {
+    parts(series).map(({ incomplete, from, to }): Mark => {
       const spans = series.spans.slice(from, to)
       const [low, high] = [0, 1].map((edge) =>
         spans.map((span) => (span ? layout.value(span[edge]!) : NaN)),

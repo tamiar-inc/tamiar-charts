@@ -1,11 +1,13 @@
 import { expect, test } from 'vitest'
 import { parsePartialJson } from '../demo/partial-json.ts'
 import { stories } from '../demo/stories.ts'
+import { axisMarks } from '../src/core/axis-marks.ts'
 import { describeMark, tabulate } from '../src/core/describe.ts'
 import { findMark, markBox } from '../src/core/geometry.ts'
-import { barSlots, layoutSeries, spread } from '../src/core/layout.ts'
+import { barSlots, layoutSeries } from '../src/core/layout.ts'
 import { readSeries, type SeriesType } from '../src/core/read.ts'
 import { createSeriesModel } from '../src/core/series.ts'
+import { spread } from '../src/core/spread.ts'
 import { defaultText } from '../src/core/text.ts'
 import { trimPartialSpec } from '../src/core/trim-partial-spec.ts'
 import { resolveX } from '../src/core/x.ts'
@@ -245,26 +247,54 @@ test('prefixes of every story can be laid out', () => {
   }
 })
 
-test('a goal label stays clear of the values on the bars', () => {
-  const { layout } = draw(
-    'bar',
-    {
-      x: Array.from({ length: 12 }, (_, index) => `${index}`),
-      series: [{ name: 's', values: [10, 20, 30, 40, 50, 60, 70, 80, 85, 90, 95, 98] }],
-      references: [{ label: 'Goal', value: 100 }],
-    },
-    540,
-  )
-  expect(layout.dataLabels).toHaveLength(12)
-  const { text, label } = layout.references[0]!
-  for (const value of layout.dataLabels) {
-    const half = measure(value.label) / 2
-    const apart =
-      !text ||
-      Math.abs(value.y - text.y) >= 14 ||
-      text.x <= value.x - half ||
-      text.x - measure(label) >= value.x + half
-    expect(apart, value.label).toBe(true)
+test('no text lies on a mark, and no line runs through a text', () => {
+  const values = [10, 20, 30, 40, 50, 60, 70, 80, 85, 90, 95, 98]
+  for (const horizontal of [false, true]) {
+    for (const sign of [1, -1]) {
+      const { model, layout } = draw(
+        'bar',
+        {
+          horizontal,
+          x: values.map((_, index) => `${index}`),
+          series: [{ name: 's', values: values.map((value) => value * sign) }],
+          references: [
+            { label: 'Goal', value: 100 * sign },
+            { label: 'Minimum', value: 88 * sign },
+            { label: 'Release', x: '4' },
+          ],
+        },
+        640,
+        400,
+      )
+      const { plot, dataLabels, references } = layout
+      const named = references.filter(({ text }) => text)
+      // There may be no room for the names of two close lines beside each other.
+      expect(named.length).toBeGreaterThanOrEqual(horizontal ? 2 : 3)
+      for (const { text, upright } of named) {
+        expect(upright ? text!.y < plot.y : text!.x > plot.x + plot.width).toBe(true)
+      }
+      expect(dataLabels).toHaveLength(12)
+      dataLabels.forEach(({ x, y, anchor, label }, index) => {
+        const size = measure(label)
+        const start = anchor === 'start' ? x : anchor === 'end' ? x - size : x - size / 2
+        const [left, right, top, bottom] = [start, start + size, y - 9, y]
+        expect(Math.min(left, 640 - right, top)).toBeGreaterThanOrEqual(0)
+        const bar = markBox(model, layout, 0, index)!
+        const apart = horizontal
+          ? left >= bar.x + bar.width || right <= bar.x
+          : bottom <= bar.y || top >= bar.y + bar.height
+        expect(apart, `${label} on its bar`).toBe(true)
+        for (const mark of axisMarks(layout)) {
+          if (mark.kind !== 'box' || mark.fill !== 'var(--tc-fg)') continue
+          const crosses =
+            mark.x < right &&
+            mark.x + mark.width > left &&
+            mark.y < bottom &&
+            mark.y + mark.height > top
+          expect(crosses, `a line through ${label}`).toBe(false)
+        }
+      })
+    }
   }
 })
 

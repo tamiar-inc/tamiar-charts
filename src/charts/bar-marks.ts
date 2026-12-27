@@ -10,12 +10,14 @@ const RADIUS = 2
 export const barMarks: MarksOf = (model, layout) =>
   barWidth(model, layout.slot) < 1 ? denseBars(model, layout) : wideBars(model, layout)
 
-const isNegative = (model: SeriesModel, order: number, index: number) =>
-  (model.series[order]!.values[index] ?? 0) < 0
+const isNegative = (model: SeriesModel, order: number, index: number) => {
+  const span = model.series[order]!.spans[index]
+  return !!span && span[1] < span[0]
+}
 
 const barStyles = (model: SeriesModel, order: number, index: number): Style[] => {
-  const { color, name } = model.series[order]!
-  if (index < model.firstIncomplete) return [{ fill: color, series: name }]
+  const { color, name, firstIncomplete } = model.series[order]!
+  if (index < firstIncomplete) return [{ fill: color, series: name }]
   return [
     { fill: color, opacity: 0.2, series: name },
     { stroke: color, dash: [3, 3], series: name },

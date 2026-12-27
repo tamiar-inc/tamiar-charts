@@ -1,9 +1,22 @@
 import type { ReactElement } from 'react'
-import type { SeriesLayout } from '../core/layout.ts'
-import { DataLabel } from './data-label.tsx'
+import type { AxesLayout } from '../core/axes.ts'
+import type { Tick } from '../core/ticks.ts'
 
-export function Axes({ layout }: { layout: SeriesLayout }): ReactElement {
-  const { plot, horizontal, valueTicks, xTicks, topLabel, bottomLabel, height, width } = layout
+export type AxesProps = Pick<
+  AxesLayout,
+  'plot' | 'horizontal' | 'valueTicks' | 'topLabel' | 'bottomLabel'
+> & { xTicks: Tick[] }
+
+export function Axes({
+  plot,
+  horizontal,
+  valueTicks,
+  xTicks,
+  topLabel,
+  bottomLabel,
+  height,
+  width,
+}: AxesProps & { width: number; height: number }): ReactElement {
   const bottom = plot.y + plot.height
   const [below, beside] = horizontal ? [valueTicks, xTicks] : [xTicks, valueTicks]
   return (
@@ -29,20 +42,5 @@ export function Axes({ layout }: { layout: SeriesLayout }): ReactElement {
         </text>
       )}
     </g>
-  )
-}
-
-export function ReferenceLabels({ layout }: { layout: SeriesLayout }): ReactElement {
-  return (
-    <>
-      {layout.references.map(
-        ({ label, text }, index) =>
-          text && (
-            <DataLabel key={index} x={text.x} y={text.y} anchor="end">
-              {label}
-            </DataLabel>
-          ),
-      )}
-    </>
   )
 }

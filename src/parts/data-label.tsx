@@ -1,20 +1,22 @@
 import type { ReactElement } from 'react'
+import type { DataLabelMark } from '../core/layout.ts'
 
 /** Text on the plot, readable over marks and lines. */
 export function DataLabel({
   x,
   y,
-  anchor,
-  children,
-}: {
-  x: number
-  y: number
-  anchor: 'start' | 'middle' | 'end'
-  children: string
+  anchor = 'start',
+  quiet = false,
+  dimmed = false,
+  label,
+}: Omit<DataLabelMark, 'anchor' | 'series'> & {
+  anchor?: DataLabelMark['anchor']
+  dimmed?: boolean
 }): ReactElement {
+  const names = ['tc-label', quiet && 'tc-quiet', dimmed && 'tc-dimmed']
   return (
-    <text className="tc-label" x={x} y={y} textAnchor={anchor}>
-      {children}
+    <text className={names.filter(Boolean).join(' ')} x={x} y={y} textAnchor={anchor}>
+      {label}
     </text>
   )
 }

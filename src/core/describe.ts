@@ -52,18 +52,21 @@ export function describeMark(
   const { index } = active
   const { full } = model.format
   const shown = listed(model, active)
+  const isIncomplete = ({ firstIncomplete }: SeriesData) => index >= firstIncomplete
+  const unfinished = model.series.every(isIncomplete)
   const rows = model.series.flatMap((series, order): TooltipRow[] => {
     if (!shown.has(order)) return []
     const value = series.values[index] ?? null
     const previous = series.previous?.[index] ?? null
     const row: TooltipRow = {
       swatch: seriesSwatch(model, series),
-      name: series.name,
+      name: series.label,
       value: value === null ? text.noData : full(value),
       active: order === active.series && model.series.length > 1,
     }
+    if (value !== null && isIncomplete(series) && !unfinished) row.change = text.incomplete
     if (previous === null) return [row]
-    if (value !== null && index < model.firstIncomplete) {
+    if (value !== null && !isIncomplete(series)) {
       row.change = formatChange(value, previous, model.options.format, locale, text.points)
     }
     return [
@@ -80,7 +83,7 @@ export function describeMark(
   const hidden = model.series.length - shown.size
   return {
     title: model.formatX(model.x[index]!),
-    ...(index >= model.firstIncomplete && { note: text.incomplete }),
+    ...(unfinished && { note: text.incomplete }),
     rows,
     ...(hidden > 0 && { more: text.more(hidden) }),
   }
@@ -95,11 +98,17 @@ export const speak = ({ title, note, rows }: TooltipContent): string => {
   ].join('. ')
 }
 
+export const joinSentences = (sentences: string[]): string =>
+  sentences
+    .filter(Boolean)
+    .map((sentence) => (/[.!?。]$/.test(sentence) ? sentence : `${sentence}.`))
+    .join(' ')
+
 export function summarize(model: SeriesModel, text: ChartText): string {
-  const { x, formatX, series, format, options } = model
-  const sentences = [text.types[options.type]]
+  const { x, formatX, series, format } = model
+  const sentences = []
   if (x.length > 0) sentences.push(`${formatX(x[0]!)} – ${formatX(x.at(-1)!)}`)
-  for (const { name, values } of series.slice(0, 5)) {
+  for (const { label: name, values } of series.slice(0, 5)) {
     const known = values.filter((value) => value !== null)
     if (known.length === 0) {
       sentences.push(`${name}: ${text.noData}`)
@@ -117,7 +126,7 @@ export function summarize(model: SeriesModel, text: ChartText): string {
     )
   }
   if (series.length > 5) sentences.push(text.more(series.length - 5))
-  return sentences.join('. ').replaceAll('..', '.')
+  return joinSentences(sentences)
 }
 
 export function tabulate(model: SeriesModel, text: ChartText): TableData {
@@ -125,16 +134,18 @@ export function tabulate(model: SeriesModel, text: ChartText): TableData {
   const cell = (value: number | null | undefined) => (value == null ? '–' : format.full(value))
   const compare = options.compareLabel ?? text.previous
   const summed = totals !== null && series.length > 1
+  const unfinished = (index: number) =>
+    series.length > 0 && series.every(({ firstIncomplete }) => index >= firstIncomplete)
   return {
     columns: [
       options.xLabel ?? '',
-      ...series.flatMap(({ name, previous }) =>
+      ...series.flatMap(({ label: name, previous }) =>
         previous ? [name, `${name} (${compare})`] : [name],
       ),
       ...(summed ? [text.total] : []),
     ],
     rows: model.x.map((x, index) => [
-      `${model.formatX(x)}${index >= model.firstIncomplete ? ` (${text.incomplete})` : ''}`,
+      model.formatX(x) + (unfinished(index) ? ` (${text.incomplete})` : ''),
       ...series.flatMap(({ values, previous }) =>
         previous ? [cell(values[index]), cell(previous[index])] : [cell(values[index])],
       ),

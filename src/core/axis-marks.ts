@@ -1,5 +1,7 @@
-import type { SeriesLayout } from './layout.ts'
+import type { AxesLayout } from './axes.ts'
 import { colors, type Mark } from './marks.ts'
+import type { ReferenceMark } from './references.ts'
+import type { Tick } from './ticks.ts'
 
 /** A straight line, one pixel thick, that starts at (x, y). */
 const rule = (x: number, y: number, length: number, upright: boolean, fill: string): Mark => ({
@@ -19,7 +21,7 @@ export function gridMarks({
   tear,
   valueTicks,
   value,
-}: SeriesLayout): Mark[] {
+}: AxesLayout): Mark[] {
   const across = (at: number, color: string) =>
     horizontal
       ? rule(at, plot.y, plot.height, true, color)
@@ -48,16 +50,31 @@ function tornLine(x: number, y: number, width: number): Mark {
 }
 
 /** What lies over the marks of the series: ticks along x and reference lines. */
-export function axisMarks({ plot, horizontal, xTicks, references }: SeriesLayout): Mark[] {
+export function axisMarks({
+  plot,
+  horizontal,
+  xTicks,
+  references,
+}: AxesLayout & { xTicks: Tick[]; references: ReferenceMark[] }): Mark[] {
   const ticks = horizontal
     ? []
     : xTicks.map(({ at }) => rule(at, plot.y + plot.height, 4, true, colors.rule))
   return [
     ...ticks,
-    ...references.map(({ upright, at }) =>
-      upright
-        ? rule(at, plot.y, plot.height, true, colors.text)
-        : rule(plot.x, at, plot.width, false, colors.text),
-    ),
+    ...references.flatMap((reference) => {
+      const { upright, at } = reference
+      const [from, to] = upright ? [plot.y, plot.y + plot.height] : [plot.x, plot.x + plot.width]
+      return pieces(reference, from, to).map(([start, end]) =>
+        upright
+          ? rule(at, start, end - start, true, colors.text)
+          : rule(start, at, end - start, false, colors.text),
+      )
+    }),
   ]
+}
+
+function pieces({ breaks }: ReferenceMark, from: number, to: number): [number, number][] {
+  const starts = [from, ...breaks.map(([, end]) => end)]
+  const ends = [...breaks.map(([start]) => start), to]
+  return starts.flatMap((start, index) => (ends[index]! > start ? [[start, ends[index]!]] : []))
 }
