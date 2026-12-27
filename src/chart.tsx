@@ -7,6 +7,11 @@ import { NumberChart } from './charts/number-chart.tsx'
 import type { SeriesExtras } from './charts/series-kind.tsx'
 import { SlopeChart } from './charts/slope-chart.tsx'
 import { StickinessChart } from './charts/stickiness-chart.tsx'
+import { DonutChart } from './charts/donut-chart.tsx'
+import { FunnelChart } from './charts/funnel-chart.tsx'
+import { PieChart } from './charts/pie-chart.tsx'
+import { ProportionChart } from './charts/proportion-chart.tsx'
+import type { PartExtras } from './charts/parts-kind.tsx'
 import type { Issue } from './core/issue.ts'
 import { type Props, readFrame } from './core/read.ts'
 import { type ChartExtras, Frame, type Problem } from './parts/frame.tsx'
@@ -15,12 +20,10 @@ import { useChartConfig } from './parts/provider.tsx'
 import type { ChartSpec, ChartType } from './schema/specs.ts'
 
 /** What onSelect gives, by type. */
-type Extras = Record<
-  'line' | 'area' | 'bar' | 'slope' | 'lifecycle' | 'stickiness',
-  SeriesExtras
-> & {
-  number: ChartExtras
-}
+type Extras = Record<'line' | 'area' | 'bar' | 'slope' | 'lifecycle' | 'stickiness', SeriesExtras> &
+  Record<'pie' | 'donut' | 'proportion' | 'funnel', PartExtras> & {
+    number: ChartExtras
+  }
 
 export type ChartProps = {
   [Type in ChartType]: Extract<ChartSpec, { type: Type }> & Extras[Type]
@@ -34,6 +37,10 @@ const charts: { [Type in ChartType]: ComponentType<Extract<ChartProps, { type: T
   number: NumberChart,
   lifecycle: LifecycleChart,
   stickiness: StickinessChart,
+  pie: PieChart,
+  donut: DonutChart,
+  proportion: ProportionChart,
+  funnel: FunnelChart,
 }
 
 /** Draws any spec; each type is also a component of its own with the same props. */

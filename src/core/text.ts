@@ -22,7 +22,16 @@ export type ChartText = {
   stages: Record<LifecycleStage, string>
   /** What stickiness counts. */
   activePeriods: Record<Interval, string>
+  value: string
   share: string
+  /** The part of a total that no listed part has. */
+  rest: string
+  overlapping: string
+  allZero: string
+  ofFirstStep: string
+  ofPreviousStep: string
+  /** Who was at the step before but not at this one. */
+  lost: string
   more: (count: number) => string
   axisStart: (value: string) => string
   /** For an axis that ends below 0. */
@@ -61,6 +70,10 @@ export const defaultText: ChartText = {
     number: 'Number',
     lifecycle: 'Lifecycle chart',
     stickiness: 'Stickiness chart',
+    pie: 'Pie chart',
+    donut: 'Donut chart',
+    proportion: 'Proportion bar',
+    funnel: 'Funnel',
   },
   stages: {
     new: 'New',
@@ -69,7 +82,14 @@ export const defaultText: ChartText = {
     dormant: 'Dormant',
   },
   activePeriods: { day: 'Active days', week: 'Active weeks', month: 'Active months' },
+  value: 'Value',
   share: 'Share',
+  rest: 'Not listed',
+  overlapping: 'The parts overlap, so they do not add up to the total.',
+  allZero: 'All values are 0.',
+  ofFirstStep: 'Of the first step',
+  ofPreviousStep: 'Of the step before',
+  lost: 'Lost since the step before',
   more: (count) => `${count} more`,
   axisStart: (value) => `The axis starts at ${value}, not at 0.`,
   axisEnd: (value) => `The axis ends at ${value}, not at 0.`,

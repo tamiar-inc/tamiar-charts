@@ -4,11 +4,11 @@ import { areaMarks, lineMarks, type MarksOf } from '../src/charts/line-marks.ts'
 import { axisMarks, gridMarks } from '../src/core/axis-marks.ts'
 import { markBox } from '../src/core/geometry.ts'
 import { layoutSeries } from '../src/core/layout.ts'
-import type { Mark } from '../src/core/marks.ts'
 import { type Props, readSeries, type SeriesType } from '../src/core/read.ts'
 import { createSeriesModel } from '../src/core/series.ts'
 import { defaultText } from '../src/core/text.ts'
 import { thin } from '../src/core/thin.ts'
+import { only } from './draw.ts'
 
 const marksOf: Record<SeriesType, MarksOf> = {
   line: lineMarks,
@@ -24,9 +24,6 @@ function draw(type: SeriesType, props: object, width = 600, height = 300) {
   const layout = layoutSeries(model, width, height, (text) => text.length * 6, 'en-US')
   return { model, layout, marks: marksOf[type](model, layout) }
 }
-
-const only = <Kind extends Mark['kind']>(marks: Mark[], kind: Kind) =>
-  marks.filter((mark): mark is Extract<Mark, { kind: Kind }> => mark.kind === kind)
 
 const names = (count: number) => Array.from({ length: count }, (_, index) => `n${index}`)
 

@@ -163,6 +163,20 @@
   cursor: pointer;
 }
 
+.tc-scroll {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+}
+
+.tc-scroll > div {
+  position: relative;
+}
+
+.tc-scroll .tc-surface {
+  touch-action: auto;
+}
+
 .tc-canvas {
   position: absolute;
   inset-inline-start: 0;
@@ -317,6 +331,19 @@ button.tc-key[aria-pressed='true'] {
 
 .tc-quiet {
   fill: var(--tc-dim);
+}
+
+.tc-large {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Around the active mark, readable on any color. */
+.tc-outline {
+  fill: none;
+  stroke: var(--tc-fg);
+  stroke-width: 2;
+  stroke-linejoin: round;
 }
 
 .tc-band {

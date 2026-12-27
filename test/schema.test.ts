@@ -159,13 +159,16 @@ test('times that differ by less than a second are different', () => {
 })
 
 test('what decides the look of a chart comes before its data', () => {
-  const look = ['format', 'height', 'xFormat', 'incomplete', 'stacked', 'horizontal', 'cumulative']
+  const look =
+    'format height xFormat incomplete stacked horizontal cumulative interval total additive'
+  const dataProps = new Set(['x', 'value', 'parts', 'steps'])
   for (const type of Object.keys(stories) as ChartType[]) {
     const { properties } = jsonSchema(type) as { properties: object }
     const keys = Object.keys(properties)
-    const data = keys.indexOf(type === 'number' ? 'value' : 'x')
+    const data = keys.findIndex((key) => dataProps.has(key))
+    expect(data, type).toBeGreaterThan(1)
     expect(keys.slice(0, 2)).toEqual(['type', 'title'])
-    for (const key of look) {
+    for (const key of look.split(' ')) {
       // The x of a number only names the points of its trend.
       if (type === 'number' && key === 'xFormat') continue
       expect(keys.indexOf(key), `${type}: ${key}`).toBeLessThan(data)

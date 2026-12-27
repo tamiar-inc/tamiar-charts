@@ -93,7 +93,7 @@ export const speak = ({ title, note, rows }: TooltipContent): string => {
   const active = rows.find((row) => row.active)
   const read = active ? [active, ...rows.filter((row) => row !== active)] : rows
   return [
-    note ? `${title}, ${note}` : title,
+    ...(title ? [note ? `${title}, ${note}` : title] : []),
     ...read.map((row) => `${row.name} ${row.value}${row.change ? ` ${row.change}` : ''}`),
   ].join('. ')
 }

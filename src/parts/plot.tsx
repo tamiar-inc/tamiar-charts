@@ -72,6 +72,15 @@ export function Plot({
     return () => document.removeEventListener('pointerdown', close)
   }, [open])
 
+  const { x, y } = point ?? {}
+  const byKey = state?.by === 'key'
+  useEffect(() => {
+    const scroller = root.current!.closest('.tc-scroll')
+    if (!scroller || !byKey || x === undefined || y === undefined) return
+    const { clientWidth, clientHeight } = scroller
+    scroller.scrollTo({ left: x - clientWidth / 2, top: y - clientHeight / 2 })
+  }, [byKey, x, y])
+
   const at = (event: { clientX: number; clientY: number }): Active | null => {
     const box = root.current!.getBoundingClientRect()
     return find(event.clientX - box.left, event.clientY - box.top)

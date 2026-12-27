@@ -89,6 +89,27 @@ const series = {
   compareLabel,
 }
 
+const other = z
+  .boolean()
+  .optional()
+  .describe('Whether it collects everything not listed on its own; drawn gray')
+
+const parts = {
+  total: z
+    .number()
+    .min(0)
+    .optional()
+    .describe('The whole, if the parts are not all of it; the difference is shown as not listed'),
+  additive: z
+    .boolean()
+    .optional()
+    .describe('false: something can be in several parts, so they do not add up to the total'),
+  parts: z.array(z.strictObject({ label: z.string(), value: z.number().min(0), other })),
+  ...texts,
+  legend,
+  colors,
+}
+
 const people = z.array(z.number().min(0).nullable())
 
 export const specSchemas = {
@@ -171,6 +192,25 @@ export const specSchemas = {
       compareLabel,
     })
     .describe('How many periods people come back in'),
+  pie: z
+    .strictObject({ type: z.literal('pie'), ...first, ...parts })
+    .describe('Up to about 6 parts of a whole'),
+  donut: z
+    .strictObject({ type: z.literal('donut'), ...first, ...parts })
+    .describe('A pie with the total in the middle'),
+  proportion: z
+    .strictObject({ type: z.literal('proportion'), ...first, ...parts })
+    .describe('Parts of a whole as one flat bar, where there is little height'),
+  funnel: z
+    .strictObject({
+      type: z.literal('funnel'),
+      ...first,
+      steps: z
+        .array(z.strictObject({ label: z.string(), value: z.number().min(0) }))
+        .describe('In order. value: who did this step and all before; the conversion is computed'),
+      ...texts,
+    })
+    .describe('How many people get through the steps of a process'),
 }
 
 export const chartSchema = z.discriminatedUnion('type', [
@@ -181,6 +221,10 @@ export const chartSchema = z.discriminatedUnion('type', [
   specSchemas.number,
   specSchemas.lifecycle,
   specSchemas.stickiness,
+  specSchemas.pie,
+  specSchemas.donut,
+  specSchemas.proportion,
+  specSchemas.funnel,
 ])
 
 export type LineSpec = z.infer<typeof specSchemas.line>
@@ -190,5 +234,9 @@ export type SlopeSpec = z.infer<typeof specSchemas.slope>
 export type NumberSpec = z.infer<typeof specSchemas.number>
 export type LifecycleSpec = z.infer<typeof specSchemas.lifecycle>
 export type StickinessSpec = z.infer<typeof specSchemas.stickiness>
+export type PieSpec = z.infer<typeof specSchemas.pie>
+export type DonutSpec = z.infer<typeof specSchemas.donut>
+export type ProportionSpec = z.infer<typeof specSchemas.proportion>
+export type FunnelSpec = z.infer<typeof specSchemas.funnel>
 export type ChartSpec = z.infer<typeof chartSchema>
 export type ChartType = ChartSpec['type']

@@ -122,6 +122,8 @@ const needed: Record<string, string> = {
   name: 'Give every series a name, as a string.',
   values: 'Give one number per x, and null where there is no data.',
   value: 'Give a number, or null if there is no value.',
+  parts: 'Give an array of {label, value}.',
+  steps: 'Give an array of {label, value}.',
 }
 
 function explain(

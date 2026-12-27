@@ -35,7 +35,8 @@ export type ChartModel<Selection> = {
   /** Total height unless the spec has one. */
   height?: number
   legend: LegendItem[]
-  showLegend: boolean
+  /** Default: when the drawing needs it. */
+  showLegend: boolean | undefined
   notes: string[]
   /** What the chart says, for those who do not see it. */
   summary: string
@@ -54,6 +55,8 @@ export type Drawing = {
   axes?: AxesProps
   references?: ReferenceMark[]
   labels?: DataLabelMark[]
+  /** There is no room for names beside the marks, so the legend has to give them. */
+  needsLegend?: boolean
   notes?: string[]
   find: (x: number, y: number) => Active | null
   move: (active: Active | null, key: string) => Active | null
@@ -66,6 +69,8 @@ export type Drawing = {
 /** What makes a type: everything else is the same for all of them. */
 export type Kind<Model extends ChartModel<Selection>, Selection> = {
   type: ChartType
+  /** Total height before there is data to tell. */
+  height?: number
   read: (spec: Props, context: Context) => { model: Model; issues: Issue[] }
   layout: (
     model: Model,
@@ -91,7 +96,12 @@ export function PlottedChart<Model extends ChartModel<Selection>, Selection>({
 }: PlottedProps<Model, Selection>): ReactElement {
   const config = useChartConfig(props.locale)
   return (
-    <Guard type={kind.type} props={props} text={config.text} defaultHeight={DEFAULT_HEIGHT}>
+    <Guard
+      type={kind.type}
+      props={props}
+      text={config.text}
+      defaultHeight={kind.height ?? DEFAULT_HEIGHT}
+    >
       <PlottedBody kind={kind} props={props} {...config} />
     </Guard>
   )
@@ -129,8 +139,12 @@ function PlottedBody<Model extends ChartModel<Selection>, Selection>({
       loading={loading}
       problem={issues.length > 0 ? { message: text.error, fixes: issues } : null}
       empty={model.empty}
-      defaultHeight={model.height ?? DEFAULT_HEIGHT}
-      legend={model.showLegend && <Legend items={model.legend} text={text} {...legend} />}
+      defaultHeight={model.height ?? kind.height ?? DEFAULT_HEIGHT}
+      legend={
+        (model.showLegend ?? drawing?.needsLegend) && (
+          <Legend items={model.legend} text={text} {...legend} />
+        )
+      }
       notes={[...(drawing?.notes ?? []), ...model.notes]}
       table={model.table}
       actions={props.actions}
@@ -138,26 +152,28 @@ function PlottedBody<Model extends ChartModel<Selection>, Selection>({
       plotRef={plotRef}
     >
       {drawing ? (
-        <Plot
-          {...drawing}
-          emphasis={emphasis}
-          label={joinSentences([title ?? '', type, model.summary])}
-          text={text}
-          describe={model.describe}
-          onSelect={onSelect && ((active) => onSelect(model.select(active)))}
-        >
-          {drawing.axes && <Axes {...drawing.axes} {...drawing} />}
-          {drawing.references?.map(
-            ({ label, text }, index) => text && <DataLabel key={index} label={label} {...text} />,
-          )}
-          {drawing.labels?.map(({ series, ...label }, index) => (
-            <DataLabel
-              key={index}
-              {...label}
-              dimmed={emphasis !== null && !!series && series !== emphasis}
-            />
-          ))}
-        </Plot>
+        <Scroller drawing={drawing} size={size!}>
+          <Plot
+            {...drawing}
+            emphasis={emphasis}
+            label={joinSentences([title ?? '', type, model.summary])}
+            text={text}
+            describe={model.describe}
+            onSelect={onSelect && ((active) => onSelect(model.select(active)))}
+          >
+            {drawing.axes && <Axes {...drawing.axes} {...drawing} />}
+            {drawing.references?.map(
+              ({ label, text }, index) => text && <DataLabel key={index} label={label} {...text} />,
+            )}
+            {drawing.labels?.map(({ series, ...label }, index) => (
+              <DataLabel
+                key={index}
+                {...label}
+                dimmed={emphasis !== null && !!series && series !== emphasis}
+              />
+            ))}
+          </Plot>
+        </Scroller>
       ) : (
         <PlotFallback
           summary={joinSentences([type, model.summary])}
@@ -166,5 +182,23 @@ function PlottedBody<Model extends ChartModel<Selection>, Selection>({
         />
       )}
     </Frame>
+  )
+}
+
+/** A drawing that needs more space than there is scrolls inside its chart. */
+function Scroller({
+  drawing: { width, height },
+  size,
+  children,
+}: {
+  drawing: Drawing
+  size: { width: number; height: number }
+  children: ReactElement
+}): ReactElement {
+  if (width <= size.width && height <= size.height) return children
+  return (
+    <div className="tc-scroll">
+      <div style={{ width, height }}>{children}</div>
+    </div>
   )
 }

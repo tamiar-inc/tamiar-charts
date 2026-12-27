@@ -24,6 +24,8 @@ export type DataLabelMark = {
   label: string
   /** Less important than the others. */
   quiet?: boolean
+  /** The one number that matters most. */
+  large?: boolean
   /** Name of the series that it steps back with. */
   series?: string
 }

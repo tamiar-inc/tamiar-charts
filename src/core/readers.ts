@@ -1,5 +1,6 @@
 import type { ChartType } from '../schema/specs.ts'
 import { type FrameOptions, type Props, type Read, readNumber, readSeries } from './read.ts'
+import { readFunnel, readParts } from './read-parts.ts'
 import { readLifecycle, readStickiness } from './read-presets.ts'
 
 /** What reads the props of each type. */
@@ -14,4 +15,8 @@ export const readers: Record<
   number: readNumber,
   lifecycle: readLifecycle,
   stickiness: readStickiness,
+  pie: readParts,
+  donut: readParts,
+  proportion: readParts,
+  funnel: readFunnel,
 }

@@ -189,7 +189,19 @@ test('keeps drawn data while it loads again', async () => {
 
 test('garbage shows a reason instead of throwing, also while loading', async () => {
   const garbage: unknown[] = [
-    { type: 'pie' },
+    { type: 'gauge' },
+    { type: 'pie', parts: 'many' },
+    { type: 'donut', total: 1, parts: [{ label: 'a', value: 2 }, null, 3] },
+    { type: 'proportion', additive: 'no', parts: [{ label: {}, value: '4' }] },
+    {
+      type: 'funnel',
+      steps: [
+        { label: 'a', value: 1 },
+        { label: 'a', value: 2 },
+      ],
+    },
+    { type: 'lifecycle', x: ['a'], series: [{ name: 'gone', values: [1] }] },
+    { type: 'stickiness', x: [0], series: [], interval: 3 },
     { type: 'line', x: 5, series: 'no' },
     { type: 'line', x: [null, {}], series: [null, 1, { values: 'x' }] },
     { type: 'bar', x: ['a'], series: [{ name: 's', values: [Number.NaN] }], references: [3] },

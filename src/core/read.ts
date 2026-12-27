@@ -90,10 +90,9 @@ export function createReader(props: Props, loading = false) {
     if (value != null) report(key, `${key} is ${show(value)}`, 'Use a string.')
     return undefined
   }
-  const flag = (key: string): boolean | undefined => {
-    const value = props[key]
+  const flag = (value: unknown, path: string): boolean | undefined => {
     if (typeof value === 'boolean') return value
-    if (value != null) report(key, `${key} is ${show(value)}`, 'Use true or false.')
+    if (value != null) report(path, `${path} is ${show(value)}`, 'Use true or false.')
     return undefined
   }
   const list = (value: unknown, path: string, items: string): readonly unknown[] => {
@@ -243,6 +242,7 @@ export function createReader(props: Props, loading = false) {
   }
 
   return {
+    props,
     issues,
     report,
     reportMissing,
@@ -302,14 +302,14 @@ export function readSeries(type: SeriesType, props: Props, loading = false): Rea
     xFormat,
     xLabel: read.text('xLabel'),
     yLabel: read.text('yLabel'),
-    legend: read.flag('legend'),
+    legend: read.flag(props.legend, 'legend'),
     colors: read.colors(),
     references,
     compareLabel: read.text('compareLabel'),
     incomplete: read.count(props.incomplete, 'incomplete'),
-    stacked: type !== 'line' && type !== 'slope' && read.flag('stacked') === true,
-    cumulative: type === 'line' && read.flag('cumulative') === true,
-    horizontal: type === 'bar' && read.flag('horizontal') === true,
+    stacked: type !== 'line' && type !== 'slope' && read.flag(props.stacked, 'stacked') === true,
+    cumulative: type === 'line' && read.flag(props.cumulative, 'cumulative') === true,
+    horizontal: type === 'bar' && read.flag(props.horizontal, 'horizontal') === true,
   }
   if (x.length === 0 && series.some(({ values }) => values.some((value) => value !== null))) {
     reportMissing(
