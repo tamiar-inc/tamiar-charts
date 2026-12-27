@@ -4,8 +4,10 @@ import {
   defineComponent,
   type DefinedComponent,
   type OpenUIError,
+  useDataSources,
   useIsQueryLoading,
   useIsStreaming,
+  useRendererQuery,
 } from '@openuidev/react-lang'
 import { memo, type ReactElement, useContext, useEffect, useId, useMemo } from 'react'
 import * as z from 'zod'
@@ -18,7 +20,7 @@ import { validate } from '../schema/validate.ts'
 import { arrangeTypes, callOf, nameOf, positionalProps } from './arrange.ts'
 import { CurrentProgram, type ProgramContext } from './chart-renderer.tsx'
 import { notesFor } from './notes.ts'
-import { CUT } from './program.ts'
+import { CUT } from './statement.ts'
 
 export type ChartComponents = {
   components: DefinedComponent[]
@@ -68,25 +70,66 @@ function ProgramChart({
   const program = useContext(CurrentProgram)
   const isStreaming = useIsStreaming()
   const isQuerying = useIsQueryLoading()
-  // Without a ChartRenderer nobody knows what is cut off.
-  const { isComplete, mustWait, variables, issue } = program?.progressOf(source) ?? {
-    isComplete: !isStreaming,
-    mustWait: isStreaming,
-    variables: [],
-    issue: undefined,
+  if (!program) {
+    // Nobody knows what is cut off, or which of the charts use a Query.
+    const isArriving = isStreaming || isQuerying
+    return <CheckedChart {...{ type, given, source, isArriving }} mustWait={isStreaming} />
   }
-  const hasOldState = !!program && !variables.every(program.isSet)
+  const { isComplete, mustWait, variables, unset, queries, issue } = program.progressOf(source)
+  const hasOldState = !variables.every(program.isSet)
+  const chart = {
+    type,
+    given,
+    source,
+    isArriving: !isComplete || hasOldState,
+    mustWait: mustWait || hasOldState,
+    problem: issue && `${issue.message}. ${issue.fix}`,
+    report: program.report,
+  }
+  const isLive = !isStreaming && !issue && queries.length + unset.length > 0
+  return isLive ? <LiveChart {...{ chart, queries, unset }} /> : <CheckedChart {...chart} />
+}
+
+/** A chart with values that come after the program: from a Query, or a `$variable` of the host. */
+function LiveChart({
+  chart,
+  queries,
+  unset,
+}: {
+  chart: CheckedChartProps
+  queries: string[]
+  unset: string[]
+}): ReactElement {
+  const { isAnswer } = useContext(CurrentProgram)!
+  const sources = useDataSources()
+  const { errors } = useRendererQuery()
+  const waiting = queries.filter((name) => !isAnswer(sources?.queries[name]?.data))
+  const isWaiting =
+    waiting.length > 0 || unset.some((name) => (sources?.state[name] ?? null) === null)
+  const isLoading = queries.some((name) => sources?.queries[name]?.loading)
+  const failed = errors.find(({ statementId }) => waiting.includes(statementId!))
   return (
     <CheckedChart
-      type={type}
-      given={given}
-      source={source}
-      isArriving={!isComplete || hasOldState || (isQuerying && !isStreaming)}
-      mustWait={mustWait || hasOldState}
-      problem={issue && `${issue.message}. ${issue.fix}`}
-      report={program?.report}
+      {...chart}
+      isArriving={chart.isArriving || isWaiting}
+      mustWait={chart.mustWait || isWaiting}
+      isRefreshing={isLoading}
+      problem={failed && !isLoading ? failed.message : chart.problem}
     />
   )
+}
+
+type CheckedChartProps = {
+  type: ChartType
+  given: Record<string, unknown>
+  source: string | undefined
+  /** What is missing or wrong can still come. */
+  isArriving: boolean
+  mustWait: boolean
+  /** All is there, and newer data is on its way. */
+  isRefreshing?: boolean
+  problem?: string | undefined
+  report?: ProgramContext['report'] | undefined
 }
 
 /** Not drawn again for every piece of text that another chart gets. */
@@ -96,17 +139,10 @@ const CheckedChart = memo(function CheckedChart({
   source,
   isArriving,
   mustWait,
+  isRefreshing = false,
   problem,
   report,
-}: {
-  type: ChartType
-  given: Record<string, unknown>
-  source: string | undefined
-  isArriving: boolean
-  mustWait: boolean
-  problem: string | undefined
-  report: ProgramContext['report'] | undefined
-}): ReactElement {
+}: CheckedChartProps): ReactElement {
   const id = useId()
   const { spec, issues } = useMemo(
     () => readProps(type, given, isArriving),
@@ -126,7 +162,7 @@ const CheckedChart = memo(function CheckedChart({
   const [first] = issues
   if (first?.path === 'options')
     return <Chart {...frame} error={`${first.message}. ${first.fix}`} />
-  return <Chart {...(spec as ChartProps)} loading={isArriving} />
+  return <Chart {...(spec as ChartProps)} loading={isArriving || isRefreshing} />
 })
 
 const isObject = (value: unknown): value is object =>

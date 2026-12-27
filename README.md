@@ -152,9 +152,14 @@ pro = {name: "Pro", values: [31000, 32500, 12400]}
 ```
 
 - All types add 3,300 tokens to the prompt, the four above 900.
-- `ChartRenderer` is the `Renderer` of OpenUI with the same props. While text arrives, it holds back each value until something ends it, wherever it stands. A chart is finished as soon as the statements with its data are. In a plain `Renderer`, charts wait for the end of the text.
-- Once the whole text is there, `onError` also gets what is wrong with charts, and all that is not clear in the program, which OpenUI would misread or leave out without a word: `48k`, `48,200`, a second value, a name that is not defined, a chart that nothing shows, an answer that was cut off. These errors have a `hint` that a model can act on. Other text is fine outside of a code block.
-- Charts whose data is computed, or comes from a `Query` or a `$variable`, wait until all of it is there.
+- `ChartRenderer` is the `Renderer` of OpenUI with the same props. While text arrives, it holds back each value until something ends it, wherever it stands. A chart is finished as soon as the statements with its data are. In a plain `Renderer`, charts wait for the end of the text, and then draw the default of a `Query` like data.
+- Once the whole text is there, `onError` also gets what is wrong with charts, and what OpenUI would misread or leave out of the program without a word, each with a `hint` that a model can act on:
+  - What is no value or has no place: `48k`, a second value, a name that is not defined, a chart that nothing shows, an answer that was cut off. Other text is fine outside of a code block.
+  - What can be read in two ways: `4500-30`, `2026-01` and `5/3` without quotes or spaces, `1,200` in a list with spaces after its commas, `[5 -3]`, `12% - 5`, `1 < x < 9`.
+  - Functions without their `@`, with too many or too few arguments, or with an operator or direction that they do not have.
+  - Literal data that a computation would take for 0 or nothing: a field or item that is not there, a text or null, a division by 0.
+- A chart that uses a `Query` shows its placeholder until the first answer, never the default, and the error if the tool fails. Later it keeps its data, with `loading`, until there is newer data. A `$variable` that the program does not set is awaited in the same way.
+- Not checked is what OpenUI makes of the data of tools and `$variables`: a field that they do not have, or a null in a computation, counts as 0 there. So does the result of a `Mutation` that has not run.
 
 ## Theme and language
 

@@ -25,6 +25,12 @@ const wrongNumbers = [
   { value: 12, text: '12 +' },
   { value: 1200, text: "1'200" },
   { value: 3, text: '3)' },
+  { value: 4470, text: '4500-30' },
+  { value: 2025, text: '2026-01' },
+  { value: 150, text: '4500/30' },
+  { value: 7, text: '@Sum(5, 2)' },
+  { value: 0, text: '@Avg([])' },
+  { value: 3, text: '@Each([1], "r", r) + r' },
 ]
 
 /**
@@ -66,7 +72,7 @@ export function randomProgram(seed: number, kind: 'right' | 'wrong' | 'plain'): 
       { value: -size, text: `-${plain}` },
       { value: -size, text: `−${plain}` },
       { value: size, text: `+${plain}` },
-      { value: size * 100, text: `${plain}e2` },
+      { value: Number(`${plain}e2`), text: `${plain}e2` },
       { value: 1200, text: '1_200' },
       { value: 0.5, text: '.5' },
       { value: 15 / 1000, text: '1.5e-2' },
@@ -76,9 +82,12 @@ export function randomProgram(seed: number, kind: 'right' | 'wrong' | 'plain'): 
 
   const number = (depth = 0, isInList = false): Written => {
     if (depth > 2 || chance(0.5)) return literal(isInList)
-    const form = count(7)
+    const form = count(11)
     if (form === 0) return define(number(depth + 1), chance(0.3))
-    if (form > 4) return literal(isInList)
+    if (form === 5) return literal(isInList)
+    if (form === 6) return glued(depth + 1)
+    if (form === 7) return spoil(called(depth + 1))
+    if (form > 7) return spoil(fromData(depth + 1))
     // Not in ( ) of its own.
     const isBare = isInList && form === 2
     const a = number(depth + 1, form === 3 || isBare)
@@ -100,7 +109,94 @@ export function randomProgram(seed: number, kind: 'right' | 'wrong' | 'plain'): 
       const text = `${variable.text} == "${isAll ? 'all' : 'one'}"${gap}? ${a.text}${gap}: ${b.text}`
       return { value: isAll ? x : y, text }
     }
-    return { value: x + y, text: `@Sum([${a.text},${space()}${b.text}])` }
+    return spoil({ value: x + y, text: `@Sum([${a.text},${space()}${b.text}])` })
+  }
+
+  /** A function can miss its @, and a field have a name that is not there. */
+  const spoil = (written: Written): Written => {
+    const text = pick([
+      written.text.replace(/@(?=[A-Z])/, ''),
+      written.text.replace(/\.[anv]\b/, (name) => `${name}s`),
+    ])
+    if (mistakes === 0 || text === written.text || !chance(0.3)) return written
+    mistakes--
+    return { ...written, text }
+  }
+
+  /** An operator without a space around it. */
+  const glued = (depth: number): Written => {
+    const a = define(number(depth))
+    const b = chance(0.5) ? define(number(depth)) : { value: 3, text: '3' }
+    const [x, y] = [a.value as number, b.value as number]
+    const left = chance(0.5) ? a.text : `(${a.text})`
+    return pick([
+      { value: x - y, text: `${left}-${b.text}` },
+      { value: x + y, text: `${left}+${b.text}` },
+      { value: x * y, text: `${left}*${b.text}` },
+      { value: x / 4, text: `${left}/4` },
+      { value: x - 3, text: `${left}-3` },
+    ])
+  }
+
+  const called = (depth: number): Written => {
+    if (chance(0.4)) {
+      const { value, text } = number(depth)
+      const x = value as number
+      return pick([
+        { value: Math.round(x * 10) / 10, text: `@Round(${text}, 1)` },
+        { value: Math.round(x), text: `@Round(${text})` },
+        { value: Math.abs(x), text: `@Abs(${text})` },
+        { value: Math.floor(x), text: `@Floor(${text})` },
+        { value: Math.ceil(x), text: `@Ceil(${text})` },
+      ])
+    }
+    const items = [number(depth, true), number(depth, true), number(depth, true)]
+    const numbers = items.map(({ value }) => value as number)
+    const { text } = list(items)
+    const sorted = numbers.toSorted((a, b) => a - b)
+    return pick([
+      { value: numbers.reduce((a, b) => a + b, 0) / 3, text: `@Avg(${text})` },
+      { value: sorted[2], text: `@Max(${text})` },
+      { value: sorted[0], text: `@Min(${space()}${text})` },
+      { value: 3, text: `@Count(${text})` },
+      { value: numbers[0], text: `@First(${text})` },
+      { value: numbers[2], text: `@Last(${text})` },
+      { value: sorted[0], text: `@Sort(${text}, "")[0]` },
+      { value: sorted[2], text: `@First(@Sort(${text}, "", "desc"))` },
+    ])
+  }
+
+  type Row = { n: string; v: number }
+  const rows = (depth: number): Written => {
+    const items = ['TW', 'US', 'DE'].map((label) =>
+      object({ n: { value: label, text: `"${label}"` }, v: number(depth) }),
+    )
+    return define(list(items))
+  }
+  /** A value of an object or of a list of them. */
+  const fromData = (depth: number): Written => {
+    if (chance(0.3)) {
+      const own = number(depth)
+      const data = define(object({ a: own, b: number(depth) }))
+      return { value: own.value, text: `${data.text}.a` }
+    }
+    const data = rows(depth)
+    const items = data.value as Row[]
+    const values = items.map(({ v }) => v)
+    const total = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0)
+    const above = values.filter((value) => value > 10)
+    return pick([
+      { value: total(values), text: `@Sum(${data.text}.v)` },
+      { value: values[1], text: `${data.text}[1].v` },
+      { value: values[2], text: `${data.text}.v[2]` },
+      { value: 3, text: `${data.text}.length` },
+      { value: total(values.map((v) => v * 2)), text: `@Sum(@Each(${data.text}, "r", r.v*2))` },
+      { value: total(values), text: `@Sum(@Each(${data.text}, "r", r.v))` },
+      above.length > 0
+        ? { value: total(above), text: `@Sum(@Filter(${data.text}, "v", ">", 10).v)` }
+        : { value: 0, text: `@Count(@Filter(${data.text}, "v", ">", 10))` },
+      { value: values[1], text: `@First(@Filter(${data.text}, "n", "==", "US")).v` },
+    ])
   }
 
   const text = (): Written => {
@@ -149,6 +245,16 @@ export function randomProgram(seed: number, kind: 'right' | 'wrong' | 'plain'): 
         }),
       }
       return `NumberChart("${title}", "number",${space()}${value.text}${more})`
+    }
+    if (form === 1 && chance(0.4)) {
+      const data = rows(1)
+      const parts = (data.value as Row[]).map(({ n, v }) => ({ label: n, value: v - 1 }))
+      const template = object({
+        label: spoil({ value: '', text: 'r.n' }),
+        value: spoil({ value: 0, text: 'r.v-1' }),
+      })
+      specs[letter] = { type: 'map', title, format: 'number', parts }
+      return `MapChart("${title}", "number", @Each(${data.text}, "r",${space()}${template.text}))`
     }
     if (form === 1) {
       const parts = list(

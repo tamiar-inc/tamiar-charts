@@ -132,28 +132,58 @@ test('what is read without an error is what the parser of OpenUI reads', () => {
     '=',
     '~',
     '*',
+    '+',
+    '/',
+    '%',
+    '!',
+    '-3',
+    '\n',
     '.',
     '@',
     '$',
   ]
-  // Written in a way that is read here, but not by the parser.
-  const isCorrected = (text: string) =>
-    /_|−|\+|[^\d]\.\d|\d\.(?!\d)|\d{4}-\d{2}|=\s*(?:[#/][^\n]*)?\n|\n\s*[-*/%<>&|.=!]|[-*/%<>=&|.!]\s*(?:\/\/[^\n]*)?\n/.test(
-      text,
-    )
+  /** Each way to write something that is read here, but not by the parser. */
+  const corrections = {
+    digits: /\d_\d/,
+    minus: /−|\n\s*-\d/,
+    plus: /(?:^|[-=([,{:?+*/%<>&|!])\s*\+/,
+    fraction: /(?<![\w)\]"])\.\d|\d\.(?!\w)/,
+  }
+  /** Outside of brackets, which are "" here, a line of the parser ends a statement. */
+  const lineBreak = /[-=+*/%<>&|.!?:]\s*\n|\n\s*[-+*/%<>&|.=!"]/
+  const isCorrected = (text: string) => {
+    const texts = /"(?:\\.|[^"\\])*"/g
+    // The parser shows the escapes of a text over several lines as they are.
+    if (text.match(texts)?.some((own) => /\n/.test(own) && /\\/.test(own))) return true
+    let code = text.replace(texts, '""')
+    if (Object.values(corrections).some((pattern) => pattern.test(code))) return true
+    for (let inner = ''; inner !== code;) {
+      inner = code
+      code = code.replace(/\([^()[\]{}]*\)|\[[^()[\]{}]*\]|\{[^()[\]{}]*\}/g, '""')
+    }
+    return lineBreak.test(code)
+  }
   let same = 0
+  let corrected = 0
   for (let seed = 1; seed <= count * 40; seed++) {
     const next = random(seed * 31 + 7)
     const { source } = randomProgram(seed, 'plain')
+    const whole = readProgram(source, false)
+    expect(whole.issues, source).toEqual([])
+    expect(parse(whole.text), source).toEqual(parse(source))
     const at = Math.floor(next() * source.length)
     const cut = Math.floor(next() * 3)
     const spoiled =
       source.slice(0, at) + signs[Math.floor(next() * signs.length)] + source.slice(at + cut)
-    if (isCorrected(spoiled)) continue
     const { text, issues } = readProgram(spoiled, false)
     if (issues.length > 0 || parser.parse(text).meta.errors.length > 0) continue
+    if (isCorrected(spoiled)) {
+      corrected++
+      continue
+    }
     same++
     expect(parse(text), spoiled).toEqual(parse(spoiled))
   }
   expect(same).toBeGreaterThan(count)
-})
+  expect(corrected).toBeLessThan(same / 4)
+}, 600_000)
