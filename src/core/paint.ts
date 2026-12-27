@@ -1,4 +1,3 @@
-import { area, line } from 'd3-shape'
 import type { Mark } from './marks.ts'
 
 const DIMMED = 0.15
@@ -47,32 +46,48 @@ export function paint(
   }
 }
 
-const isKnown = (value: number) => !Number.isNaN(value)
-
 function trace(mark: Mark, ratio: number): Path2D {
   if (mark.kind === 'path' || mark.kind === 'points') return new Path2D(mark.path)
   const path = new Path2D()
-  // d3 only draws a path, but its types ask for a whole context.
-  const target = path as unknown as CanvasRenderingContext2D
-  if (mark.kind === 'line') {
-    line<number>((_, index) => mark.x[index]!, Number)
-      .defined(isKnown)
-      .context(target)(mark.y)
-  } else if (mark.kind === 'area') {
-    area<number>(
-      (_, index) => mark.x[index]!,
-      (_, index) => mark.low[index]!,
-      Number,
-    )
-      .defined(isKnown)
-      .context(target)(mark.high)
-  } else if (mark.sharp) {
+  if (mark.kind === 'line') traceLine(path, mark.x, mark.y)
+  else if (mark.kind === 'area') traceArea(path, mark.x, mark.low, mark.high)
+  else if (mark.sharp) {
     const [left, width] = snap(mark.x, mark.width, ratio)
     const [top, height] = snap(mark.y, mark.height, ratio)
     path.rect(left, top, width, height)
   } else if (mark.radii) path.roundRect(mark.x, mark.y, mark.width, mark.height, mark.radii)
   else path.rect(mark.x, mark.y, mark.width, mark.height)
   return path
+}
+
+function traceLine(path: Path2D, x: number[], y: number[]): void {
+  for (const [first, last] of findStretches(y)) {
+    path.moveTo(x[first]!, y[first]!)
+    for (let index = first + 1; index <= last; index++) path.lineTo(x[index]!, y[index]!)
+    // One point alone is only drawn, as a dot, if its path is closed.
+    if (first === last) path.closePath()
+  }
+}
+
+function traceArea(path: Path2D, x: number[], low: number[], high: number[]): void {
+  for (const [first, last] of findStretches(high)) {
+    path.moveTo(x[first]!, high[first]!)
+    for (let index = first + 1; index <= last; index++) path.lineTo(x[index]!, high[index]!)
+    for (let index = last; index >= first; index--) path.lineTo(x[index]!, low[index]!)
+    path.closePath()
+  }
+}
+
+/** The first and last index of each run of values without a gap. */
+function findStretches(values: number[]): [first: number, last: number][] {
+  const stretches: [number, number][] = []
+  values.forEach((value, index) => {
+    if (Number.isNaN(value)) return
+    const current = stretches.at(-1)
+    if (current?.[1] === index - 1) current[1] = index
+    else stretches.push([index, index])
+  })
+  return stretches
 }
 
 function snap(start: number, size: number, ratio: number): [start: number, size: number] {

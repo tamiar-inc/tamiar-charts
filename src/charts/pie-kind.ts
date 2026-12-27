@@ -1,11 +1,11 @@
 import { max } from 'd3-array'
-import { arc, pie, type PieArcDatum } from 'd3-shape'
 import { moveMark } from '../core/geometry.ts'
 import type { DataLabelMark } from '../core/layout.ts'
 import { colors, type Mark } from '../core/marks.ts'
 import { type Measure, truncate } from '../core/measure.ts'
 import type { PartData } from '../core/parts.ts'
 import { LINE_HEIGHT } from '../core/references.ts'
+import { divideCircle, pointAt, type Sector, sectorPath } from '../core/sector.ts'
 import { spread } from '../core/spread.ts'
 import { type PartsKind, partsKind } from './parts-kind.ts'
 
@@ -17,7 +17,7 @@ const MIN_RADIUS = 60
 const REACH = 10
 const HOLE = 0.62
 
-type Slice = PieArcDatum<PartData>
+type Slice = Sector & { part: PartData }
 type Size = { width: number; height: number }
 
 /** Labels along the edge of a pie, and how far one had to move from its slice. */
@@ -27,18 +27,18 @@ function labelSlices(
   { width, height }: Size,
   measure: Measure,
 ): { labels: DataLabelMark[]; radius: number; moved: number } {
-  const widest = max(slices, ({ data }) => measure(nameOf(data))) ?? 0
+  const widest = max(slices, ({ part }) => measure(nameOf(part))) ?? 0
   const beside = Math.min(widest, width * 0.3) + REACH + 4
   const radius = Math.max(24, Math.min(height / 2 - LINE_HEIGHT, width / 2 - beside))
   const edge = radius + REACH
   let moved = 0
   const labels = ([1, -1] as const).flatMap((side) => {
     const own = slices
-      .map(({ startAngle, endAngle, data }) => ({ angle: (startAngle + endAngle) / 2, data }))
+      .map(({ start, end, part }) => ({ angle: (start + end) / 2, part }))
       .filter(({ angle }) => angle < Math.PI === side > 0)
     const wanted = own.map(({ angle }) => height / 2 - Math.cos(angle) * edge)
     const placed = spread(wanted, LINE_HEIGHT - 1, 0, height)
-    return own.map(({ data }, index): DataLabelMark => {
+    return own.map(({ part }, index): DataLabelMark => {
       const y = placed[index]!
       moved = Math.max(moved, Math.abs(y - wanted[index]!))
       const away = Math.sqrt(Math.max(0, edge ** 2 - (y - height / 2) ** 2)) + 4
@@ -46,8 +46,8 @@ function labelSlices(
         x: width / 2 + side * away,
         y: y + 4,
         anchor: side > 0 ? 'start' : 'end',
-        label: truncate(nameOf(data), width / 2 - away, measure),
-        series: data.label,
+        label: truncate(nameOf(part), width / 2 - away, measure),
+        series: part.label,
       }
     })
   })
@@ -61,9 +61,8 @@ export const pieKind = (type: 'pie' | 'donut'): PartsKind =>
     hasLegend: ({ parts }) => parts.length > MAX_NAMED,
     layout({ data }, { width, height }, measure, { text }) {
       const { options, parts, whole, isKnown, format } = data
-      const slices = pie<PartData>()
-        .sort(null)
-        .value(({ value }) => value)(parts)
+      const sectors = divideCircle(parts.map(({ value }) => value))
+      const slices = parts.map((part, index): Slice => ({ ...sectors[index]!, part }))
       const size = { width, height }
       const shareOf = ({ share }: PartData) => share ?? ''
       const named = labelSlices(
@@ -75,8 +74,7 @@ export const pieKind = (type: 'pie' | 'donut'): PartsKind =>
       const isNamed =
         options.legend === false ||
         (parts.length <= MAX_NAMED && named.moved <= LINE_HEIGHT && named.radius >= MIN_RADIUS)
-      const isWide = ({ startAngle, endAngle }: Slice) =>
-        (endAngle - startAngle) * named.radius > LINE_HEIGHT
+      const isWide = ({ start, end }: Slice) => (end - start) * named.radius > LINE_HEIGHT
       const { labels, radius } = isNamed
         ? named
         : labelSlices(slices.filter(isWide), shareOf, size, measure)
@@ -85,13 +83,7 @@ export const pieKind = (type: 'pie' | 'donut'): PartsKind =>
       const [middleX, middleY] = [width / 2, height / 2]
       const total = format.short(whole ?? 0)
       const isRoomy = (isKnown || !whole) && measure(total) * 1.5 < inner * 1.7
-      const shape = arc<Slice>().innerRadius(inner).outerRadius(radius)
-      const full = arc()({
-        innerRadius: inner,
-        outerRadius: radius,
-        startAngle: 0,
-        endAngle: 2 * Math.PI,
-      })!
+      const shape = (sector: Sector) => sectorPath(sector, inner, radius)
       const place = { kind: 'path' as const, x: middleX, y: middleY }
 
       return {
@@ -100,14 +92,14 @@ export const pieKind = (type: 'pie' | 'donut'): PartsKind =>
         marks: whole
           ? slices.map((slice): Mark => ({
               ...place,
-              path: shape(slice)!,
-              fill: slice.data.color,
+              path: shape(slice),
+              fill: slice.part.color,
               // One slice alone has no neighbor to stand apart from.
               ...(slices.length > 1 && { stroke: colors.background, lineWidth: 1 }),
-              series: slice.data.label,
+              series: slice.part.label,
             }))
           : // Nothing to divide, which is not the same as no data.
-            [{ ...place, path: full, stroke: colors.axis }],
+            [{ ...place, path: shape({ start: 0, end: 2 * Math.PI }), stroke: colors.axis }],
         labels: [
           ...(whole ? labels : []),
           ...(inner > 0 && isRoomy
@@ -124,14 +116,13 @@ export const pieKind = (type: 'pie' | 'donut'): PartsKind =>
           const distance = Math.hypot(right, up)
           if (!whole || distance > radius + 4 || distance < inner - 4) return null
           const angle = (Math.atan2(right, up) + 2 * Math.PI) % (2 * Math.PI)
-          const index = slices.findIndex(
-            ({ startAngle, endAngle }) => angle >= startAngle && angle < endAngle,
-          )
+          const index = slices.findIndex(({ start, end }) => angle >= start && angle < end)
           return index < 0 ? null : { index, series: 0 }
         },
         move: (active, key) => moveMark([parts.length], active, key),
         anchor({ index }) {
-          const [x, y] = shape.centroid(slices[index]!)
+          const { start, end } = slices[index]!
+          const [x, y] = pointAt((inner + radius) / 2, (start + end) / 2)
           return { x: middleX + x, y: middleY + y }
         },
         highlight: ({ index }) => [
@@ -139,7 +130,7 @@ export const pieKind = (type: 'pie' | 'donut'): PartsKind =>
             kind: 'path',
             class: 'tc-outline',
             transform: `translate(${middleX} ${middleY})`,
-            d: shape(slices[index]!)!,
+            d: shape(slices[index]!),
           },
         ],
       }

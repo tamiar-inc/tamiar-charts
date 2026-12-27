@@ -239,6 +239,31 @@ test('every country is painted at its place', async ({ page }) => {
   }
 })
 
+test('a donut of nearly one part is whole, around its hole', async ({ page }) => {
+  await open(page, {
+    type: 'donut',
+    title: 'Plans',
+    parts: [
+      { label: 'Free', value: 1e9 },
+      { label: 'Pro', value: 1 },
+    ],
+  })
+  await page.locator('.tc-surface').focus()
+  await page.keyboard.press('ArrowRight')
+  const box = (await page.locator('.tc-outline').boundingBox())!
+  const at = (right: number, down: number) =>
+    pixel(page, box.x + (box.width * (1 + right)) / 2, box.y + (box.height * (1 + down)) / 2)
+  for (const [right, down] of [
+    [0.8, 0],
+    [0, 0.8],
+    [-0.8, 0],
+    [-0.1, -0.8],
+  ] as const) {
+    expect((await at(right, down)).slice(0, 3)).toEqual(BLUE)
+  }
+  expect((await at(0, 0))[3]).toBe(0)
+})
+
 test('pointer, touch and keyboard find the same value', async ({ browser, baseURL }) => {
   const page = await browser.newPage({ hasTouch: true, baseURL })
   await open(page, {

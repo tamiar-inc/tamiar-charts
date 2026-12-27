@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const core = ['d3-array', 'd3-shape']
+const core = ['d3-array']
 const react = [...core, 'react', 'react-dom']
 const allowed: Record<string, string[]> = {
   index: core,

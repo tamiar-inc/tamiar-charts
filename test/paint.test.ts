@@ -25,6 +25,11 @@ test('a line is interrupted at a gap', () => {
   ])
 })
 
+test('a point alone between gaps is a dot', () => {
+  const [line] = draw([{ kind: 'line', x: [0, 1, 2, 3], y: [NaN, 6, NaN, NaN], stroke: 'a' }])
+  expect(line!.steps).toEqual([['moveTo', 1, 6], ['closePath']])
+})
+
 test('an area is closed before a gap', () => {
   const [area] = draw([
     { kind: 'area', x: [0, 1, 2, 3], low: [9, 9, NaN, 9], high: [5, 6, NaN, 7], fill: '#123' },
