@@ -1,0 +1,110 @@
+---
+title: Metric tree
+---
+
+What makes and drives the top metric of a product. Links go from a part or cause to what it acts on: a `component` is a part of its target, a `driver` has an effect on it.
+
+A metric can have several targets, on any layer. It then stands below all of them, and pointing at it shows all its ways to the top.
+
+```json chart
+{
+  "type": "metric-tree",
+  "title": "What makes and drives the recurring revenue",
+  "compareLabel": "Last month",
+  "nodes": [
+    {
+      "id": "mrr",
+      "label": "Recurring revenue",
+      "sublabel": "This month",
+      "value": 128400,
+      "previous": 119800,
+      "format": "currency:USD"
+    },
+    {
+      "id": "subscribers",
+      "label": "Subscribers",
+      "sublabel": "Today",
+      "value": 10700,
+      "previous": 10150
+    },
+    {
+      "id": "arpu",
+      "label": "Revenue per user",
+      "sublabel": "Per subscriber",
+      "value": 12,
+      "previous": 11.8,
+      "format": "currency:USD"
+    },
+    {
+      "id": "new",
+      "label": "New subscribers",
+      "sublabel": "Last 30 days",
+      "value": 1240,
+      "previous": 1110
+    },
+    {
+      "id": "churn",
+      "label": "Churn",
+      "sublabel": "Last 30 days",
+      "value": 0.064,
+      "previous": 0.058,
+      "format": "percent"
+    },
+    {
+      "id": "onboarding",
+      "label": "Onboarding finished",
+      "sublabel": "On the first day",
+      "value": 0.57,
+      "previous": 0.49,
+      "format": "percent"
+    }
+  ],
+  "links": [
+    { "source": "subscribers", "target": "mrr", "kind": "component", "label": "×" },
+    { "source": "arpu", "target": "mrr", "kind": "component", "label": "×" },
+    { "source": "new", "target": "subscribers", "kind": "component" },
+    { "source": "churn", "target": "subscribers", "kind": "component" },
+    { "source": "onboarding", "target": "new", "kind": "driver" },
+    { "source": "onboarding", "target": "churn", "kind": "driver" }
+  ]
+}
+```
+
+Exactly one metric, the one on top, has no target, and links do not go in a circle. For metrics that act on each other or several on top, use a [graph](/docs/charts/graph); for another hierarchy, a [tree](/docs/charts/tree).
+
+## To the right
+
+With many parts or little width, set `direction` to `right`. A `value` of `null` says that there is none; without `value`, a card has only its name.
+
+```json chart
+{
+  "type": "metric-tree",
+  "title": "Daily active users",
+  "direction": "right",
+  "nodes": [
+    { "id": "dau", "label": "Daily active users", "value": 64900000, "previous": 50300000 },
+    {
+      "id": "current",
+      "label": "Current users",
+      "sublabel": "Active in the last week",
+      "value": 58400000
+    },
+    { "id": "new", "label": "New users", "sublabel": "First day", "value": null },
+    { "id": "back", "label": "Back again", "sublabel": "After 7 days or more", "value": null },
+    { "id": "streak", "label": "Streaks" },
+    { "id": "reminders", "label": "Reminders" }
+  ],
+  "links": [
+    { "source": "current", "target": "dau", "kind": "component" },
+    { "source": "new", "target": "dau", "kind": "component" },
+    { "source": "back", "target": "dau", "kind": "component" },
+    { "source": "streak", "target": "current", "kind": "driver" },
+    { "source": "reminders", "target": "current", "kind": "driver" },
+    { "source": "reminders", "target": "back", "kind": "driver" }
+  ]
+}
+```
+
+## Props
+
+<Props type="metric-tree" />

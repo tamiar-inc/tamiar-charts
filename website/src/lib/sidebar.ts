@@ -44,7 +44,10 @@ export const sidebar: readonly SidebarSection[] = [
       'charts/journey',
     ],
   },
-  { title: 'Metrics and tables', slugs: ['charts/tree', 'charts/graph', 'charts/table'] },
+  {
+    title: 'Metrics and tables',
+    slugs: ['charts/metric-tree', 'charts/tree', 'charts/graph', 'charts/table'],
+  },
 ]
 
 export const sidebarSlugs: string[] = sidebar.flatMap((section) => section.slugs)

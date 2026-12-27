@@ -2,45 +2,32 @@
 title: Tree
 ---
 
+A hierarchy with numbers, where every node but the root has one target. For what makes and drives a metric, use a [metric tree](/docs/charts/metric-tree).
+
 Links go from a part or cause to the whole. A `component` is a part of its target, a `driver` has an effect on it. With many children or little width, set `direction` to `right`.
 
 ```json chart
 {
   "type": "tree",
-  "title": "What makes the revenue",
-  "compareLabel": "Last month",
+  "title": "Sales by team",
+  "format": "currency:USD",
+  "compareLabel": "Last quarter",
   "nodes": [
-    {
-      "id": "revenue",
-      "label": "Revenue",
-      "value": 128400,
-      "previous": 119800,
-      "format": "currency:USD",
-      "status": "good"
-    },
-    { "id": "orders", "label": "Orders", "value": 2140, "previous": 2210, "status": "warning" },
-    {
-      "id": "aov",
-      "label": "Order value",
-      "value": 60,
-      "previous": 54.2,
-      "format": "currency:USD"
-    },
-    { "id": "visitors", "label": "Visitors", "value": 71300, "previous": 66900, "status": "good" },
-    {
-      "id": "conversion",
-      "label": "Conversion",
-      "value": 0.03,
-      "previous": 0.033,
-      "format": "percent",
-      "status": "bad"
-    }
+    { "id": "all", "label": "All teams", "value": 912000, "previous": 861000, "status": "good" },
+    { "id": "emea", "label": "EMEA", "value": 402000, "previous": 418000, "status": "warning" },
+    { "id": "apac", "label": "APAC", "value": 510000, "previous": 443000, "status": "good" },
+    { "id": "berlin", "label": "Berlin", "value": 121000, "previous": 149000, "status": "bad" },
+    { "id": "paris", "label": "Paris", "value": 281000, "previous": 269000 },
+    { "id": "taipei", "label": "Taipei", "value": 298000, "previous": 251000 },
+    { "id": "tokyo", "label": "Tokyo", "value": 212000, "previous": 192000 }
   ],
   "links": [
-    { "source": "orders", "target": "revenue", "kind": "component", "label": "×" },
-    { "source": "aov", "target": "revenue", "kind": "component", "label": "×" },
-    { "source": "visitors", "target": "orders", "kind": "component", "label": "×" },
-    { "source": "conversion", "target": "orders", "kind": "component", "label": "×" }
+    { "source": "emea", "target": "all", "kind": "component" },
+    { "source": "apac", "target": "all", "kind": "component" },
+    { "source": "berlin", "target": "emea", "kind": "component" },
+    { "source": "paris", "target": "emea", "kind": "component" },
+    { "source": "taipei", "target": "apac", "kind": "component" },
+    { "source": "tokyo", "target": "apac", "kind": "component" }
   ]
 }
 ```
