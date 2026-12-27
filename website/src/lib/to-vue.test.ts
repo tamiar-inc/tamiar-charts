@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test'
-import { readdirSync, readFileSync } from 'node:fs'
 import { compile, type VNode } from 'vue'
-import type { ChartSpec } from '../../../src/schema/index.ts'
+import { exampleSpecs } from './example-specs.ts'
 import { componentName } from './to-jsx.ts'
 import { toVue } from './to-vue.ts'
 
@@ -19,21 +18,10 @@ function read(code: string): object {
 }
 
 test('every example has the code of its spec', async () => {
-  const folder = 'content/docs/charts'
-  const specs = readdirSync(folder).flatMap((file) =>
-    [...readFileSync(`${folder}/${file}`, 'utf8').matchAll(/```json chart\n(.*?)```/gs)].map(
-      ([, json]) => JSON.parse(json!) as ChartSpec,
-    ),
-  )
-  expect(specs.length).toBeGreaterThan(23)
-  const quoted = {
-    type: 'line',
-    title: `"a" & 'b' &lt; <c>`,
-    x: [`"a" & 'b' &lt; <c>`],
-    series: [],
-  }
-  for (const { type, ...props } of [...specs, quoted as unknown as ChartSpec]) {
-    const code = await toVue({ type, ...props } as ChartSpec)
+  expect(exampleSpecs.length).toBeGreaterThan(24)
+  for (const spec of exampleSpecs) {
+    const { type, ...props } = spec
+    const code = await toVue(spec)
     expect(code).toContain(`import { ${componentName(type)} } from '@tamiar/charts/vue'`)
     expect(read(code)).toEqual({ component: componentName(type), props })
   }

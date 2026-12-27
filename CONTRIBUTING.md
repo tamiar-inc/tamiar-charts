@@ -4,9 +4,11 @@
 
 A chart type is a `Kind` ([`plotted-chart.ts`](src/charts/plotted-chart.ts)): it reads the props into a model, and lays the model out at a size, e.g. [`funnel-chart.ts`](src/charts/funnel-chart.ts). States, legend, tooltip, table and keyboard are the same for all. The layout has marks: lines, areas, boxes and paths in pixels, as plain data ([`marks.ts`](src/core/marks.ts)). [`paint.ts`](src/core/paint.ts) is the only code that draws them on a `<canvas>`. Texts, tooltip and highlights are elements over it ([`plot.ts`](src/view/plot.ts)), and pointer, touch and keyboard find values in the data ([`geometry.ts`](src/core/geometry.ts)).
 
-The core knows no framework, which the linter and the build check. A view describes its elements as plain data ([`element.ts`](src/view/element.ts)), which become HTML on a server or change the page ([`patch.ts`](src/view/patch.ts)). State is in the closure that creates the view, and `host.refresh()` draws again. [`create-chart.ts`](src/create-chart.ts) runs one chart, and the wrapper of a framework ([React](src/react/component.tsx), [Vue](src/vue/component.ts)) only gives it props and a place for `actions`, and pauses it where the framework hides it. What more than one wrapper needs belongs in the core. All of them pass one contract, [`frameworks.test.ts`](test/frameworks.test.ts): another framework needs a file in [`test/frameworks`](test/frameworks), and a gallery in [`demo`](demo) that is compared with that of React pixel by pixel.
+The core knows no framework, which the linter and the build check. A view describes its elements as plain data ([`element.ts`](src/view/element.ts)), which become HTML on a server or change the page ([`patch.ts`](src/view/patch.ts)). State is in the closure that creates the view, and `host.refresh()` draws again. [`create-chart.ts`](src/create-chart.ts) runs one chart, and the wrapper of a framework ([React](src/react/component.tsx), [Vue](src/vue/component.ts), [Svelte](src/svelte/chart-view.svelte)) only gives it props and a place for `actions`, and pauses it where the framework hides it. What more than one wrapper needs belongs in the core. All of them pass one contract, [`frameworks.test.ts`](test/frameworks.test.ts): another framework needs a file in [`test/frameworks`](test/frameworks), and a gallery in [`demo`](demo) that is compared with that of React pixel by pixel.
 
 The Vue wrapper lists all props ([`props.ts`](src/vue/props.ts)), because Vue has to know which are booleans, and copies what is reactive ([`snapshot.ts`](src/vue/snapshot.ts)), because the core takes the same array for the same data.
+
+Svelte cannot tell what is reactive, so its wrapper copies all data ([`copy-spec.ts`](src/core/copy-spec.ts)). Its `.svelte` files are published as source, without types ([`svelte-source.ts`](scripts/svelte-source.ts)), because compiled ones only fit one version of Svelte, and either a server or a browser. They import the core only through [`core.ts`](src/svelte/core.ts), which has a file of its own in the package.
 
 [`theme.ts`](src/core/theme.ts) turns `theme` and `mode` into the style of the element around a chart, as CSS variables that are not an interface for hosts; defaults that come from the page are in [`styles.css`](src/styles.css). Charts name colors only by these variables, so another theme is only another style, and [`canvas.ts`](src/view/canvas.ts) paints again when the browser resolves them to other colors. A mark in `CUT_OUT` shows the page behind it. A new preset goes into [`src/themes`](src/themes) and has to pass [`palette.test.ts`](test/palette.test.ts).
 
@@ -18,8 +20,8 @@ Requires [Bun](https://bun.sh).
 
 ```sh
 bun install
-bun run dev          # gallery on localhost:5199, /vue/ for that of Vue, ?play to stream JSON and OpenUI Lang next to their charts, ?large for 50,000 points, ?scheme, ?theme and ?mode for colors, /openui/ for OpenUI Lang; all with TanStack Devtools
-bun run check        # tsc, and vue-tsc with TypeScript 6, as it cannot run 7 yet
+bun run dev          # gallery on localhost:5199, /vue/ and /svelte/ for those of Vue and Svelte, ?play to stream JSON and OpenUI Lang next to their charts, ?large for 50,000 points, ?scheme, ?theme and ?mode for colors, /openui/ for OpenUI Lang; all with TanStack Devtools
+bun run check        # tsc, svelte-check, and vue-tsc with TypeScript 6, as it cannot run 7 yet
 bun run lint         # oxlint
 bun run fmt          # oxfmt
 bun run test         # vitest

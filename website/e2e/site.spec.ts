@@ -99,11 +99,35 @@ test('the choice of code is kept for all examples, on other pages and after a re
   expect(errors).toEqual([])
 })
 
+test('every code can be chosen on a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('/docs/charts/pie')
+  const example = page.locator('[data-slot="example"]')
+  const languages = {
+    React: "'@tamiar/charts/react'",
+    Vue: "'@tamiar/charts/vue'",
+    Svelte: "'@tamiar/charts/svelte'",
+    JSON: '"type": "pie"',
+  }
+  await expect(example.getByRole('tab')).toHaveText(Object.keys(languages))
+  for (const [label, text] of Object.entries(languages)) {
+    const tab = example.getByRole('tab', { name: label })
+    const { x, width } = (await tab.boundingBox())!
+    expect(x).toBeGreaterThanOrEqual(0)
+    expect(x + width).toBeLessThanOrEqual(320)
+    await tab.click()
+    await expect(example.getByRole('tabpanel', { name: label })).toContainText(text)
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+})
+
 test('Markdown has the code for React and Vue once per page', async ({ request }) => {
   const markdown = await (await request.get(markdownUrl('charts/line'))).text()
   const languages = [...markdown.matchAll(/^```(\w+)$/gm)].map(([, language]) => language)
   expect(languages).toEqual(['json', 'tsx', 'vue', 'json', 'json'])
-  expect(await (await request.get('/llms.txt')).text()).toContain('`@tamiar/charts/vue`')
+  expect(await (await request.get('/llms.txt')).text()).toMatch(
+    /`@tamiar\/charts\/vue`.*`@tamiar\/charts\/svelte`/,
+  )
 })
 
 test('search finds a page', async ({ page }) => {

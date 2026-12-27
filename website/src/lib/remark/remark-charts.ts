@@ -14,13 +14,15 @@ import {
 } from '../../../../src/schema/index.ts'
 import { componentName, toJsx } from '../to-jsx.ts'
 import { propsTable } from '../props-table.ts'
+import { toSvelte } from '../to-svelte.ts'
 import { toVue } from '../to-vue.ts'
 
 const markdown = remark().use(remarkGfm)
 
 /**
- * - A `json chart` code block becomes an `<Example>`: the chart, and its code for React, for Vue and
- *   as JSON. The Markdown output has the JSON, and for the first one of a page the other code too.
+ * - A `json chart` code block becomes an `<Example>`: the chart, and its code for every framework and
+ *   as JSON. The Markdown output has the JSON, and for the first one of a page the code for React and
+ *   Vue too; that of the others differs from React only around the tag.
  * - `<Props type="line" />` becomes the table of the props of a type, from its schema. The page
  *   gets the description of the type.
  * - Other components only show what the text around them says, so the Markdown output is without them.
@@ -47,22 +49,20 @@ export function remarkCharts(): Transformer<Root, Root> {
 async function toExample(node: Code, file: VFile, isFirst: boolean): Promise<MdxJsxFlowElement> {
   const spec = readSpec(node, file)
   const json: Code = { type: 'code', lang: 'json', value: node.value }
-  const code: Code[] = [
-    { type: 'code', lang: 'tsx', value: await toJsx(spec) },
-    { type: 'code', lang: 'vue', value: await toVue(spec) },
-  ]
-  const written = isFirst ? [json, ...code] : [json]
-  replaceSource(
-    file,
-    node,
-    written.map(({ lang, value }) => `\`\`\`${lang}\n${value}\n\`\`\``).join('\n\n'),
+  const react: Code = { type: 'code', lang: 'tsx', value: await toJsx(spec) }
+  const vue: Code = { type: 'code', lang: 'vue', value: await toVue(spec) }
+  const svelte: Code = { type: 'code', lang: 'svelte', value: await toSvelte(spec) }
+  const written = (isFirst ? [json, react, vue] : [json]).map(
+    ({ lang, value }) => `\`\`\`${lang}\n${value}\n\`\`\``,
   )
+  if (isFirst) written.push('In Svelte the tag is that of React, from `@tamiar/charts/svelte`.')
+  replaceSource(file, node, written.join('\n\n'))
   return {
     type: 'mdxJsxFlowElement',
     name: 'Example',
     attributes: [{ type: 'mdxJsxAttribute', name: 'spec', value: node.value }],
     // In the order of lib/code-choice.ts.
-    children: [...code, json],
+    children: [react, vue, svelte, json],
   }
 }
 

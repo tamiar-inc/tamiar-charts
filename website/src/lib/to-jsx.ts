@@ -6,15 +6,19 @@ import type { ChartSpec } from '../../../src/schema/index.ts'
 export const componentName = (type: string): string =>
   `${type.replace(/(?:^|-)(\w)/g, (_, letter: string) => letter.toUpperCase())}Chart`
 
-/** The code that draws a spec in React. */
-export async function toJsx({ type, ...props }: ChartSpec): Promise<string> {
-  const name = componentName(type)
+/** The tag of a chart, as React and Svelte write it. */
+export function tagOf({ type, ...props }: ChartSpec): string {
   const attributes = Object.entries(props).map(([key, value]) => {
     if (value === true) return key
-    const isPlain = typeof value === 'string' && !/["\\&]/.test(value)
+    const isPlain = typeof value === 'string' && !/["\\&{]/.test(value)
     return isPlain ? `${key}="${value}"` : `${key}={${JSON.stringify(value)}}`
   })
-  const source = `import { ${name} } from '@tamiar/charts/react'\n\n<${name} ${attributes.join(' ')} />`
+  return `<${componentName(type)} ${attributes.join(' ')} />`
+}
+
+/** The code that draws a spec in React. */
+export async function toJsx(spec: ChartSpec): Promise<string> {
+  const source = `import { ${componentName(spec.type)} } from '@tamiar/charts/react'\n\n${tagOf(spec)}`
   const { code, errors } = await format('example.tsx', source, {
     singleQuote: true,
     printWidth: 80,

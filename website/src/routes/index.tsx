@@ -69,8 +69,8 @@ function Home() {
           Charts from one plain JSON spec
         </h1>
         <p className="text-muted-foreground mt-6 max-w-2xl text-lg text-pretty">
-          For React, Vue and pages without a framework. Easy to write by hand for a dashboard, and
-          by a model for generative UI.
+          For React, Vue, Svelte and pages without a framework. Easy to write by hand for a
+          dashboard, and by a model for generative UI.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <Button size="lg" render={<Link to="/docs/$" params={{ _splat: 'getting-started' }} />}>

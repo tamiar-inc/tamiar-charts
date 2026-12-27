@@ -1,6 +1,6 @@
 # Tamiar Charts
 
-Charts from one plain JSON spec, for React, Vue and pages without a framework: easy to write by hand for a dashboard, and by a model for generative UI. Fast with 50,000 points, light and dark, accessible, responsive from 280 px.
+Charts from one plain JSON spec, for React, Vue, Svelte and pages without a framework: easy to write by hand for a dashboard, and by a model for generative UI. Fast with 50,000 points, light and dark, accessible, responsive from 280 px.
 
 ```sh
 npm install @tamiar/charts
@@ -35,6 +35,20 @@ const series = [{ name: 'Revenue', values: [31000, 32500, 34100] }]
 <template>
   <LineChart title="Monthly recurring revenue" format="currency:USD" :x="x" :series="series" />
 </template>
+```
+
+And in Svelte:
+
+```svelte
+<script>
+  import { LineChart } from '@tamiar/charts/svelte'
+  import '@tamiar/charts/styles.css'
+
+  const x = ['2026-01', '2026-02', '2026-03']
+  const series = [{ name: 'Revenue', values: [31000, 32500, 34100] }]
+</script>
+
+<LineChart title="Monthly recurring revenue" format="currency:USD" {x} {series} />
 ```
 
 Without a framework, the same charts and props are in the root entry:
@@ -93,6 +107,43 @@ const open = ({ x }: Selection) => console.log(x)
 - `<KeepAlive>`, `<Suspense>` and a server need nothing special. For Nuxt, add `@tamiar/charts/styles.css` to `css` in `nuxt.config.ts`.
 - `vue-tsc` checks props, `@select` and slots. Turn on `strictTemplates` in `vueCompilerOptions` to check as much as TypeScript does in React: props and events that a type does not have, and the `@select` of `Chart`.
 
+## Svelte
+
+`@tamiar/charts/svelte` needs Svelte 5.29 or later, and has the same components and props as React. `onSelect` is `onselect`, and `actions` is a snippet:
+
+```svelte
+<script lang="ts">
+  import { ChartProvider, LineChart, type Selection } from '@tamiar/charts/svelte'
+
+  let mode = $state<'light' | 'dark'>('dark')
+  const rows = $state([
+    { month: '2026-01', revenue: 31000 },
+    { month: '2026-02', revenue: 32500 },
+  ])
+  const open = ({ x }: Selection) => console.log(x)
+</script>
+
+<ChartProvider {mode} locale="de-DE">
+  <LineChart
+    title="Revenue"
+    xLabel="Month"
+    x={rows.map(({ month }) => month)}
+    series={[{ name: 'Revenue', values: rows.map(({ revenue }) => revenue) }]}
+    onselect={open}
+  >
+    {#snippet actions()}
+      <button onclick={() => rows.push({ month: '2026-03', revenue: 34100 })}>Add March</button>
+    {/snippet}
+  </LineChart>
+</ChartProvider>
+```
+
+- `$state` can be changed in place, as here, and so can the `theme` and `text` of a provider. Data in a `$state.raw` has to be replaced. Give plain objects and arrays, not instances of a class.
+- Data is copied with every change of its chart. For 50,000 points that takes about 65 ms with `$state`, and 25 ms with `$state.raw`.
+- `class` is on the chart itself, and can be a list or an object too. Anything else that is no prop is left out, because a model may write any key into a spec: `<Chart {...spec} />` is safe with every spec. For an `id`, a `style`, `onclick` or a `transition:`, put an element of your own around the chart.
+- SvelteKit and other servers need nothing special; import `@tamiar/charts/styles.css` in `+layout.svelte`. Several apps on one page, e.g. islands, each need their own `idPrefix` in `render`.
+- `svelte-check` checks props, `onselect` and snippets.
+
 ## Types
 
 The component of a type has its name: `retention-curve` is `RetentionCurveChart`.
@@ -147,7 +198,7 @@ Only the data is required. A prop means the same in every type that has it.
 | `incomplete`                       | How many of the last `x` have not ended yet; drawn dashed                          |
 | `interval`                         | Length of a period: `day`, `week` or `month`                                       |
 
-Only in code, not part of the spec: `loading`, `error`, `locale`, `className`, `theme` and `mode` (see Theme and language), and `onSelect` (not for numbers and tables), which gets the data that was selected. React has `actions` too, elements at the top right; in Vue they are a slot.
+Only in code, not part of the spec: `loading`, `error`, `locale`, `className`, `theme` and `mode` (see Theme and language), and `onSelect` (not for numbers and tables), which gets the data that was selected. React has `actions` too, elements at the top right; in Vue they are a slot, in Svelte a snippet.
 
 ## What it draws
 
@@ -261,7 +312,7 @@ chart = OrdersChart(orders.rows)
 Without a theme, charts blend into the page: no background, the text color of the page, and lighter shades of it for axes and grid. `theme` sets colors, in hex, and `mode` whether the light or the dark ones are used. Both are props of every chart and of the `ChartProvider`, and in the third argument of `createChart`.
 
 ```tsx
-import { ChartProvider, LineChart, type Theme } from '@tamiar/charts/react' // or /vue
+import { ChartProvider, LineChart, type Theme } from '@tamiar/charts/react' // or /vue, /svelte
 import { ocean } from '@tamiar/charts/themes'
 
 const brand: Theme = { ...ocean, color1: { light: '#be123c', dark: '#fb7185' } }

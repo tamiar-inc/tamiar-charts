@@ -40,20 +40,37 @@ import { RetentionCurveChart } from '@tamiar/charts/vue'
   />
 </template>`
 
-test('a chart is an example with code for React, for Vue and as JSON', async () => {
+const svelte = `<script>
+  import { RetentionCurveChart } from '@tamiar/charts/svelte'
+</script>
+
+<RetentionCurveChart
+  title={'Say "hi"'}
+  x={[0, 1]}
+  series={[{ name: 'iOS', size: 4, values: [4, 2] }]}
+/>`
+
+test('a chart is an example with code for every framework and as JSON', async () => {
   const { tree, markdown } = await run(spec, spec)
   expect(tree.children[0]).toMatchObject({
     name: 'Example',
     children: [
       { lang: 'tsx', value: jsx },
       { lang: 'vue', value: vue },
+      { lang: 'svelte', value: svelte },
       { lang: 'json', value: JSON.stringify(spec) },
     ],
   })
   const json = `\`\`\`json\n${JSON.stringify(spec)}\n\`\`\``
   // Once is enough to see how.
   expect(markdown.trim()).toBe(
-    [json, `\`\`\`tsx\n${jsx}\n\`\`\``, `\`\`\`vue\n${vue}\n\`\`\``, json].join('\n\n'),
+    [
+      json,
+      `\`\`\`tsx\n${jsx}\n\`\`\``,
+      `\`\`\`vue\n${vue}\n\`\`\``,
+      'In Svelte the tag is that of React, from `@tamiar/charts/svelte`.',
+      json,
+    ].join('\n\n'),
   )
 })
 
