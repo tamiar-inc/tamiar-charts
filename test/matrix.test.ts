@@ -58,6 +58,17 @@ test('a missing day leaves its place, if the days ascend', () => {
   expect(down[2]! - down[1]!).toBeCloseTo(2 * (down[1]! - down[0]!))
 })
 
+test('many cells are no error, in one row or in one column', () => {
+  const many = Array.from({ length: 200_000 }, (_, index) => index)
+  for (const [x, y] of [
+    [many, ['a']],
+    [['a'], many],
+  ]) {
+    const { drawing } = draw(heatmap, { x, y, values: y!.map(() => x!.map(() => 1)) })
+    expect(only(drawing.marks, 'box')).toHaveLength(200_000)
+  }
+})
+
 test('a cell per value, nothing where there is none, and the pointer reads both', () => {
   const { model, drawing } = draw(heatmap, {
     x: ['a', 'b'],

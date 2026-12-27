@@ -1,3 +1,4 @@
+import { max } from 'd3-array'
 import type { AxesLayout } from '../core/axes.ts'
 import { moveMark } from '../core/geometry.ts'
 import type { DataLabelMark, Rect, Slots } from '../core/layout.ts'
@@ -43,7 +44,7 @@ export function drawCells(
   measure: Measure,
 ): Drawing {
   const names = rows.names.map((name) => truncate(name, width * MAX_NAME, measure))
-  const left = Math.max(0, ...names.map(measure)) + LABEL_GAP
+  const left = (max(names, measure) ?? 0) + LABEL_GAP
   const top = TOP + (yLabel ? LINE_HEIGHT + 4 : 0)
   const bottom = BOTTOM + (xLabel ? LINE_HEIGHT : 0)
   const plot: Rect = {
@@ -78,7 +79,7 @@ export function drawCells(
       ]
     }),
   )
-  const widest = Math.max(0, ...cells.flat().map((cell) => (cell ? measure(cell.label) : 0)))
+  const widest = max(cells.flat(), (cell) => (cell ? measure(cell.label) : 0)) ?? 0
   const labels: DataLabelMark[] =
     widest + 4 > slot || row < LINE_HEIGHT
       ? []
