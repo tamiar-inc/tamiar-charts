@@ -162,6 +162,29 @@ describe.each(Object.entries(frameworks))('%s', (name, framework) => {
     expect(texts('.tc-actions .counter')).toEqual(['1'])
   })
 
+  test('5. actions stay in place, with the focus, while other things change', async () => {
+    const { change } = await open({
+      providers: [{ mode: 'light', text: { showTable: 'Table' } }],
+      charts: [{ props: line(), hasCounter: true }],
+    })
+    const counter = find('.counter')
+    counter.focus()
+    const changes: ((scene: Scene) => void)[] = [
+      ({ providers: [config] }) => (config!.mode = 'dark'),
+      ({ providers: [config] }) => (config!.theme = { color1: '#111111' }),
+      ({ providers: [config] }) => (config!.locale = 'de-DE'),
+      ({ providers: [config] }) => (config!.text = { showTable: 'Tabelle' }),
+      ({ charts: [chart] }) => (chart!.props.title = 'New'),
+      ({ charts: [chart] }) => (chart!.props.onSelect = () => {}),
+    ]
+    for (const edit of changes) {
+      await change(edit)
+      // An element that is taken out loses it, also when it is put back.
+      expect(document.activeElement === counter, String(edit)).toBe(true)
+    }
+    expect([find('figure').style.colorScheme, find('.tc-tool').title]).toEqual(['dark', 'Tabelle'])
+  })
+
   test('6. a selection goes to the last listener, and only with one it can be made', async () => {
     const [first, last] = [vi.fn(), vi.fn()]
     const { change } = await open(one({ onSelect: first }))

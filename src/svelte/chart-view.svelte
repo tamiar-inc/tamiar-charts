@@ -15,13 +15,15 @@
   const config = getConfig()
   let container: HTMLElement
   let target = $state.raw<HTMLElement | null>(null)
+  // One for good: the core gives the place again to a new one, and `actions` would lose the focus.
+  const setTarget = (node: HTMLElement | null) => (target = node)
 
   const actions = $derived(typeof given.actions === 'function' ? given.actions : null)
   const chartProps = $derived(chartPropsOf(given))
   const chartHost: ChartHost = $derived({
     ...config(),
     idPrefix,
-    onActionsTarget: actions ? (node) => (target = node) : null,
+    onActionsTarget: actions ? setTarget : null,
   })
   const chart = untrack(() => createChart(component, chartProps, chartHost))
   // Only a server needs it. The browser keeps what is there, but takes nothing over for an empty text.
