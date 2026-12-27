@@ -27,7 +27,6 @@ export {
   type PointSelection,
 } from './charts/scatter-chart.ts'
 export { SlopeChart, type SlopeChartProps } from './charts/slope-chart.ts'
-export { StickinessChart, type StickinessChartProps } from './charts/stickiness-chart.ts'
 export { TableChart, type TableChartProps } from './charts/table-chart.ts'
 export { TreeChart, type TreeChartProps } from './charts/tree-chart.ts'
 export type { GraphSelection } from './charts/graph.ts'

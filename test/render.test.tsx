@@ -231,7 +231,6 @@ test('garbage shows a reason instead of throwing, also while loading', async () 
     { type: 'table', columns: ['a', { label: 1 }], rows: [1, [{}]] },
     { type: 'histogram', bins: { from: 1 } },
     { type: 'lifecycle', x: ['a'], series: [{ name: 'gone', values: [1] }] },
-    { type: 'stickiness', x: [0], series: [], interval: 3 },
     { type: 'line', x: 5, series: 'no' },
     { type: 'line', x: [null, {}], series: [null, 1, { values: 'x' }] },
     { type: 'bar', x: ['a'], series: [{ name: 's', values: [Number.NaN] }], references: [3] },

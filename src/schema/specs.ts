@@ -278,27 +278,6 @@ export const specSchemas = {
       references,
     })
     .describe('Active people per period by whether they are new, returning or back, and who left'),
-  stickiness: z
-    .strictObject({
-      type: z.literal('stickiness'),
-      ...first,
-      interval,
-      x: z.array(z.int().min(1)).describe('Number of active periods: 1, 2, 3 and so on'),
-      series: z.array(
-        z.strictObject({
-          name: z.string(),
-          values: people.describe('How many people were active in exactly as many periods'),
-          previous: people.optional().describe('The same of the period to compare with'),
-        }),
-      ),
-      ...texts,
-      ...axisLabels,
-      legend,
-      colors,
-      references,
-      compareLabel,
-    })
-    .describe('How many periods people come back in'),
   pie: z
     .strictObject({ type: z.literal('pie'), ...first, ...parts })
     .describe('Up to about 6 parts of a whole'),
@@ -510,7 +489,6 @@ export const chartSchema = z.discriminatedUnion('type', [
   specSchemas.slope,
   specSchemas.number,
   specSchemas.lifecycle,
-  specSchemas.stickiness,
   specSchemas.pie,
   specSchemas.donut,
   specSchemas.proportion,
@@ -536,7 +514,6 @@ export type BarSpec = z.infer<typeof specSchemas.bar>
 export type SlopeSpec = z.infer<typeof specSchemas.slope>
 export type NumberSpec = z.infer<typeof specSchemas.number>
 export type LifecycleSpec = z.infer<typeof specSchemas.lifecycle>
-export type StickinessSpec = z.infer<typeof specSchemas.stickiness>
 export type PieSpec = z.infer<typeof specSchemas.pie>
 export type DonutSpec = z.infer<typeof specSchemas.donut>
 export type ProportionSpec = z.infer<typeof specSchemas.proportion>

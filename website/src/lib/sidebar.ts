@@ -39,7 +39,6 @@ export const sidebar: readonly SidebarSection[] = [
       'charts/retention',
       'charts/retention-curve',
       'charts/lifecycle',
-      'charts/stickiness',
       'charts/path',
       'charts/journey',
     ],

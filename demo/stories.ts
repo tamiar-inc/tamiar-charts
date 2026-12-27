@@ -6,7 +6,7 @@ import { graph, tree } from './stories/metrics.ts'
 import { heatmap, retention, retentionCurve } from './stories/matrix.ts'
 import { donut, funnel, map, pie, proportion } from './stories/parts.ts'
 import { box, histogram, scatter } from './stories/points.ts'
-import { lifecycle, stickiness } from './stories/presets.ts'
+import { lifecycle } from './stories/presets.ts'
 import { bell, DAY, days, months, random, START, type Story, wave } from './story.ts'
 
 export type { Story } from './story.ts'
@@ -576,7 +576,6 @@ export const stories: Record<ChartType, Story[]> = {
   slope,
   number,
   lifecycle,
-  stickiness,
   pie,
   donut,
   proportion,

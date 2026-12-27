@@ -62,7 +62,6 @@ In Solid 2, everything is as in React, but from `@tamiar/charts/solid`.
 - slope: Change of several series between exactly two x
 - number: One key figure
 - lifecycle: Active people per period by whether they are new, returning or back, and who left
-- stickiness: How many periods people come back in
 - pie: Up to about 6 parts of a whole
 - donut: A pie with the total in the middle
 - proportion: Parts of a whole as one flat bar, where there is little height

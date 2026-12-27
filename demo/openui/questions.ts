@@ -52,9 +52,9 @@ payment = ProportionChart("Payment methods used", "number", [{label: "Card", val
   },
   {
     question: 'When do people use the product?',
-    answer: `root = Stack([hours, stick])
+    answer: `root = Stack([hours, days])
 hours = HeatmapChart("Sessions by weekday and time", "number", ["06:00", "10:00", "14:00", "18:00", "22:00"], ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], [[120, 840, 910, 430, 160], [132, 865, 902, 415, 148], [118, 890, 931, 440, 171], [125, 812, 870, 402, 155], [98, 640, 580, 260, 120]], {xLabel: "Hour", yLabel: "Weekday"})
-stick = StickinessChart("Active days per week", "number", [1, 2, 3, 4, 5, 6, 7], [{name: "Users", values: [2100, 1240, 890, 760, 980, 310, 220]}], {interval: "day"})`,
+days = BarChart("Active days per week", "number", [1, 2, 3, 4, 5, 6, 7], [{name: "Users", values: [2100, 1240, 890, 760, 980, 310, 220]}], {xLabel: "Active days"})`,
   },
   {
     question: 'What drives our revenue?',

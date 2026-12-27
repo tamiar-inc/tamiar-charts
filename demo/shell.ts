@@ -25,7 +25,6 @@ const topics: Record<ChartType, string> = {
   retention: 'Users',
   'retention-curve': 'Users',
   lifecycle: 'Users',
-  stickiness: 'Users',
   path: 'Users',
   journey: 'Users',
   number: 'Metrics',

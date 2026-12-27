@@ -39,7 +39,6 @@ export type RetentionChartProps = SolidProps<core.RetentionChartProps>
 export type RetentionCurveChartProps = SolidProps<core.RetentionCurveChartProps>
 export type ScatterChartProps = SolidProps<core.ScatterChartProps>
 export type SlopeChartProps = SolidProps<core.SlopeChartProps>
-export type StickinessChartProps = SolidProps<core.StickinessChartProps>
 export type TableChartProps = SolidProps<core.TableChartProps>
 export type TreeChartProps = SolidProps<core.TreeChartProps>
 
@@ -66,6 +65,5 @@ export const RetentionChart = /* @__PURE__ */ toSolid(core.RetentionChart)
 export const RetentionCurveChart = /* @__PURE__ */ toSolid(core.RetentionCurveChart)
 export const ScatterChart = /* @__PURE__ */ toSolid(core.ScatterChart)
 export const SlopeChart = /* @__PURE__ */ toSolid(core.SlopeChart)
-export const StickinessChart = /* @__PURE__ */ toSolid(core.StickinessChart)
 export const TableChart = /* @__PURE__ */ toSolid(core.TableChart)
 export const TreeChart = /* @__PURE__ */ toSolid(core.TreeChart)

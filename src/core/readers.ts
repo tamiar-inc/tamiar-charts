@@ -7,7 +7,7 @@ import { readTable } from './read-table.ts'
 import { readRetention } from './read-retention.ts'
 import { readPoints } from './read-points.ts'
 import { readFunnel, readParts, readRegions } from './read-parts.ts'
-import { readLifecycle, readStickiness } from './read-presets.ts'
+import { readLifecycle } from './read-presets.ts'
 
 /** What reads the props of each type. */
 export const readers: Record<
@@ -20,7 +20,6 @@ export const readers: Record<
   slope: (...given) => readSeries('slope', ...given),
   number: readNumber,
   lifecycle: readLifecycle,
-  stickiness: readStickiness,
   pie: readParts,
   donut: readParts,
   proportion: readParts,

@@ -41,7 +41,6 @@ export type RetentionChartProps = SvelteProps<core.RetentionChartProps>
 export type RetentionCurveChartProps = SvelteProps<core.RetentionCurveChartProps>
 export type ScatterChartProps = SvelteProps<core.ScatterChartProps>
 export type SlopeChartProps = SvelteProps<core.SlopeChartProps>
-export type StickinessChartProps = SvelteProps<core.StickinessChartProps>
 export type TableChartProps = SvelteProps<core.TableChartProps>
 export type TreeChartProps = SvelteProps<core.TreeChartProps>
 
@@ -71,6 +70,5 @@ export const RetentionChart = /* @__PURE__ */ toSvelte(core.RetentionChart)
 export const RetentionCurveChart = /* @__PURE__ */ toSvelte(core.RetentionCurveChart)
 export const ScatterChart = /* @__PURE__ */ toSvelte(core.ScatterChart)
 export const SlopeChart = /* @__PURE__ */ toSvelte(core.SlopeChart)
-export const StickinessChart = /* @__PURE__ */ toSvelte(core.StickinessChart)
 export const TableChart = /* @__PURE__ */ toSvelte(core.TableChart)
 export const TreeChart = /* @__PURE__ */ toSvelte(core.TreeChart)

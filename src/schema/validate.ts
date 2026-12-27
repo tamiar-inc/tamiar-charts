@@ -80,7 +80,6 @@ function checkExact(spec: ChartSpec, options: object): Issue[] {
     case 'bar':
     case 'slope':
     case 'lifecycle':
-    case 'stickiness':
       return checkSeries(spec, options as SeriesOptions)
     case 'pie':
     case 'donut':

@@ -65,21 +65,3 @@ export function readLifecycle(props: Props, loading = false): Read<SeriesOptions
   )
   return { options: { ...options, series, colors: stageColors }, issues }
 }
-
-export type StickinessOptions = SeriesOptions & { interval: Interval }
-
-export function readStickiness(props: Props, loading = false): Read<StickinessOptions> {
-  const { options, issues } = readSeries('bar', props, loading)
-  const report = reporter(issues)
-  const interval = readInterval(props, report)
-  checkCounts(options.series, report)
-  options.x.forEach((value, index) => {
-    if (value === index + 1) return
-    report(
-      `x[${index}]`,
-      `x[${index}] is ${show(value)}`,
-      `Use ${index + 1}: x counts the active ${interval}s from 1 up. Where nobody has as many, the value is 0.`,
-    )
-  })
-  return { options: { ...options, interval }, issues }
-}

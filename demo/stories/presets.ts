@@ -1,4 +1,4 @@
-import type { LifecycleSpec, StickinessSpec } from '../../src/schema/index.ts'
+import type { LifecycleSpec } from '../../src/schema/index.ts'
 import { days, START, DAY, states, type Story, wave } from '../story.ts'
 
 const weeks = days(84, START + 4 * DAY).filter((_, index) => index % 7 === 0)
@@ -44,44 +44,4 @@ export const lifecycle: Story[] = [
   ...states(lifecycleSpec, ['x', 'series'], {
     series: [{ name: 'churned', values: [-20] }],
   }),
-]
-
-const stickinessSpec: StickinessSpec = {
-  type: 'stickiness',
-  title: 'Active days in the last week',
-  x: [1, 2, 3, 4, 5, 6, 7],
-  series: [{ name: 'People', values: [1240, 610, 402, 290, 214, 160, 205] }],
-}
-
-export const stickiness: Story[] = [
-  { name: 'days', chart: stickinessSpec },
-  {
-    name: 'weeks, two groups, comparison',
-    chart: {
-      type: 'stickiness',
-      title: 'Active weeks in the last month',
-      interval: 'week',
-      x: [1, 2, 3, 4],
-      series: [
-        { name: 'Web', values: [820, 540, 330, 610], previous: [860, 500, 300, 520] },
-        { name: 'Mobile', values: [410, 380, 290, 720], previous: [450, 370, 310, 600] },
-      ],
-      compareLabel: 'Month before',
-    },
-  },
-  {
-    name: '30 days',
-    chart: {
-      type: 'stickiness',
-      title: 'Active days in the last month',
-      x: Array.from({ length: 30 }, (_, index) => index + 1),
-      series: [
-        {
-          name: 'People',
-          values: Array.from({ length: 30 }, (_, index) => Math.round(9000 / (index + 1.5))),
-        },
-      ],
-    },
-  },
-  ...states(stickinessSpec, ['x', 'series'], { x: [1, 3, 4], interval: 'daily' }),
 ]

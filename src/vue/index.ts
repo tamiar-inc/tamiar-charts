@@ -34,7 +34,6 @@ export type {
   ScatterChartProps,
   Selection,
   SlopeChartProps,
-  StickinessChartProps,
   TableChartProps,
   Theme,
   ThemeColor,
@@ -68,6 +67,5 @@ export const RetentionCurveChart = /* @__PURE__ */ toVue(
 )
 export const ScatterChart = /* @__PURE__ */ toVue('ScatterChart', core.ScatterChart)
 export const SlopeChart = /* @__PURE__ */ toVue('SlopeChart', core.SlopeChart)
-export const StickinessChart = /* @__PURE__ */ toVue('StickinessChart', core.StickinessChart)
 export const TableChart = /* @__PURE__ */ toVue('TableChart', core.TableChart)
 export const TreeChart = /* @__PURE__ */ toVue('TreeChart', core.TreeChart)

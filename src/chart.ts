@@ -5,7 +5,6 @@ import { LineChart } from './charts/line-chart.ts'
 import { NumberChart } from './charts/number-chart.ts'
 import type { SeriesExtras } from './charts/series-kind.ts'
 import { SlopeChart } from './charts/slope-chart.ts'
-import { StickinessChart } from './charts/stickiness-chart.ts'
 import { type BinExtras, HistogramChart } from './charts/histogram-chart.ts'
 import { BoxChart, type BoxExtras } from './charts/box-chart.ts'
 import { type PointExtras, ScatterChart } from './charts/scatter-chart.ts'
@@ -35,7 +34,7 @@ import { createFrame } from './view/frame.ts'
 
 /** What onSelect gives, by type. */
 type Extras = Record<
-  'line' | 'area' | 'bar' | 'slope' | 'lifecycle' | 'stickiness' | 'retention' | 'retention-curve',
+  'line' | 'area' | 'bar' | 'slope' | 'lifecycle' | 'retention' | 'retention-curve',
   SeriesExtras
 > &
   Record<'path' | 'journey' | 'metric-tree' | 'tree' | 'graph', SelectExtras<GraphSelection>> &
@@ -59,7 +58,6 @@ const charts: { [Type in ChartType]: ChartComponent<Extract<ChartProps, { type: 
   slope: SlopeChart,
   number: NumberChart,
   lifecycle: LifecycleChart,
-  stickiness: StickinessChart,
   pie: PieChart,
   donut: DonutChart,
   proportion: ProportionChart,

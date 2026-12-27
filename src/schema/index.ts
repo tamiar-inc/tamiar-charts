@@ -26,7 +26,6 @@ export {
   type RetentionSpec,
   type ScatterSpec,
   type SlopeSpec,
-  type StickinessSpec,
   type TableSpec,
   type TreeSpec,
   specSchemas,

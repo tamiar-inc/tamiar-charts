@@ -21,8 +21,6 @@ export type ChartText = {
   types: Record<ChartType, string>
   /** How a person takes part in a period. */
   stages: Record<LifecycleStage, string>
-  /** What stickiness counts. */
-  activePeriods: Record<Interval, string>
   series: string
   value: string
   share: string
@@ -58,8 +56,6 @@ export type ChartText = {
   next: string
   stopped: string
   shareOf: (share: string, whole: string) => string
-  /** Of all people in a series. */
-  shareOfAll: (share: string) => string
   size: string
   /** For a number of points, by series. */
   pointCount: (count: string) => string
@@ -110,7 +106,6 @@ export const defaultText: ChartText = {
     slope: 'Slope chart',
     number: 'Number',
     lifecycle: 'Lifecycle chart',
-    stickiness: 'Stickiness chart',
     pie: 'Pie chart',
     donut: 'Donut chart',
     proportion: 'Proportion bar',
@@ -135,7 +130,6 @@ export const defaultText: ChartText = {
     resurrecting: 'Resurrecting',
     dormant: 'Dormant',
   },
-  activePeriods: { day: 'Active days', week: 'Active weeks', month: 'Active months' },
   series: 'Series',
   value: 'Value',
   share: 'Share',
@@ -168,7 +162,6 @@ export const defaultText: ChartText = {
   next: 'Next',
   stopped: 'Stopped here',
   shareOf: (share, whole) => `${share} of ${whole}`,
-  shareOfAll: (share) => `${share} of all`,
   size: 'Size',
   pointCount: (count) => `${count} points`,
   areaMeans: (name) => `The area of a point is its ${name}.`,
