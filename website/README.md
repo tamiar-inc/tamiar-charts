@@ -28,7 +28,7 @@ Run `bun install` in the root of the repo too. Linting and formatting are those 
 
 ```sh
 bun install
-bun run dev      # localhost:3000
+bun run dev      # localhost:3000, with TanStack Devtools
 bun run build    # to dist/client; also writes the types that check needs
 bun run preview  # the built site with Wrangler, on localhost:8787
 bun run check    # tsc

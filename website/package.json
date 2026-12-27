@@ -32,6 +32,9 @@
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/devtools-vite": "^0.8.8",
+    "@tanstack/react-devtools": "^0.10.17",
+    "@tanstack/react-router-devtools": "^1.167.7",
     "@types/bun": "^1.5.0",
     "@types/mdast": "^4.0.4",
     "@types/mdx": "^2.0.14",

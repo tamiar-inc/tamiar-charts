@@ -1,5 +1,6 @@
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
+import { devtools } from '@tanstack/devtools-vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import { redact } from '@tanstack/redact/vite'
 import react from '@vitejs/plugin-react'
@@ -37,6 +38,8 @@ export default defineConfig({
   // Redact also has to redirect the react imports of server dependencies.
   ssr: { noExternal: true },
   plugins: [
+    // Has to be first; also removes the devtools from the build.
+    devtools(),
     mdx(await import('./source.config.ts')),
     docsBundle(path.resolve('content/docs')),
     tailwindcss(),
