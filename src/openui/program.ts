@@ -1,8 +1,15 @@
-import { type ChartCall, createReader, type ProgramChart, type Statement } from './chart-reader.ts'
+import {
+  type ChartCall,
+  createReader,
+  DEEPEST,
+  type ProgramChart,
+  type Range,
+  type Statement,
+} from './chart-reader.ts'
 import { CLOSED, closeOf, codeOf, type Token, tokensOf } from './tokens.ts'
 
 export type Program = {
-  /** The program for OpenUI, in which each chart has nothing but its key. */
+  /** The program for OpenUI: charts have nothing but their key, and what only they use is null. */
   text: string
   charts: ReadonlyMap<string, ProgramChart>
 }
@@ -21,17 +28,56 @@ function statementsOf(tokens: Token[], isOpen: boolean): Statement[] {
     const end = starts[index + 1] ?? tokens.length
     let to = from
     let depth = 0
-    let isBroken = false
+    let deepest = 0
+    let isTextOpen = false
     for (; to < end; to++) {
       const token = tokens[to]!
       if (to > from && depth === 0 && isAfter(token)) break
-      if (/^[[({]$/.test(token.raw)) depth++
+      if (/^[[({]$/.test(token.raw)) deepest = Math.max(deepest, ++depth)
       if (/^[\])}]$/.test(token.raw) && depth > 0) depth--
-      if (/["']/.test(token.raw) && !CLOSED.test(token.raw)) isBroken = true
+      if (/["']/.test(token.raw) && !CLOSED.test(token.raw)) isTextOpen = true
     }
     const isEnded = to < tokens.length || !isOpen
-    return { name: tokens[start]!.raw, from, to, end, isEnded, isBroken: isBroken || depth > 0 }
+    const isBroken = deepest > DEEPEST || (isEnded && (isTextOpen || depth > 0))
+    return { name: tokens[start]!.raw, from, to, end, isEnded, isBroken }
   })
+}
+
+/** Data of charts that OpenUI does not need, as nothing else uses it, or cannot read. */
+function dataOf(calls: Pick<Range, 'from' | 'to'>[], tokens: Token[], statements: Statement[]) {
+  const named = new Map<string, Statement[]>()
+  for (const own of statements) named.set(own.name, [...(named.get(own.name) ?? []), own])
+  const inCalls = new Set(calls.flatMap(({ from, to }) => tokens.slice(from, to)))
+
+  const outsideOfCalls = ({ from, end }: Statement) =>
+    tokens.slice(from, end).filter((token) => !inCalls.has(token))
+  /** All statements that these tokens use, also by the names of others. */
+  const usedBy = (first: Token[]) => {
+    const found = new Set<Statement>()
+    const queue = [first]
+    for (const part of queue) {
+      const words = part.filter(({ raw }) => !/^["']/.test(raw))
+      for (const name of words.flatMap(({ raw }) => raw.match(/\$?[A-Za-z_]\w*/g) ?? [])) {
+        for (const own of named.get(name) ?? []) {
+          if (found.has(own)) continue
+          found.add(own)
+          queue.push(outsideOfCalls(own))
+        }
+      }
+    }
+    return found
+  }
+  const data = [...usedBy([...inCalls])].filter(
+    ({ name, from, to, end }) =>
+      // OpenUI starts at the root and tells the host about each $variable; charts are no data.
+      !/^(?:root$|\$)/.test(name) &&
+      to > from &&
+      !tokens.slice(from, end).some((own) => inCalls.has(own)),
+  )
+  const isData = new Set(data)
+  const others = statements.filter((own) => !isData.has(own))
+  const needed = usedBy(others.flatMap(outsideOfCalls))
+  return data.filter((own) => own.isBroken || !needed.has(own))
 }
 
 /** `callOf` knows the components that are charts. */
@@ -44,10 +90,10 @@ export function readProgram(
   const tokens = tokensOf(code)
   const isOpen = isStreaming && !isClosed
   const statements = statementsOf(tokens, isOpen)
-  const broken = new Set<Statement>()
-  const read = createReader(code, tokens, statements, isStreaming, broken)
+  const read = createReader(code, tokens, statements, isStreaming)
 
   const charts = new Map<string, ProgramChart>()
+  const calls: Pick<Range, 'from' | 'to'>[] = []
   const changes: { start: number; end: number; text: string }[] = []
   for (const statement of statements) {
     const { from, end: to } = statement
@@ -61,11 +107,13 @@ export function readProgram(
       charts.set(key, read(call, at, until, statement))
       const args = [`"${key}"`, ...call.props.slice(1).fill('null')]
       const start = tokens[at]!.end - name.length
-      at = closeOf(tokens, at + 1, to) ?? to - 1
+      const last = closeOf(tokens, at + 1, to) ?? to - 1
+      calls.push({ from: at + 1, to: last + 1 })
+      at = last
       changes.push({ start, end: tokens[at]!.end, text: `${name}(${args.join(', ')})` })
     }
   }
-  for (const { from, to } of broken) {
+  for (const { from, to } of dataOf(calls, tokens, statements)) {
     changes.unshift({ start: tokens[from]!.start, end: tokens[to - 1]!.end, text: 'null' })
   }
 

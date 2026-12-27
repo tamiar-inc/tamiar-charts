@@ -103,7 +103,7 @@ test('what is wrong is in the chart at once, and reported when the whole text is
   expect(content()).toContain('$48,000')
 })
 
-test('data that is nested without end is an error in its chart, and the others stay', async () => {
+test('data without end is an error in its chart, and the others stay', async () => {
   const [open, closed] = ['['.repeat(20_000), ']'.repeat(20_000)]
   const names = Array.from({ length: 5000 }, (_, index) => `v${index} = [v${index + 1}]`)
   const tooDeep = 'value is nested too deeply'
@@ -114,6 +114,14 @@ test('data that is nested without end is an error in its chart, and the others s
     [`${open}${closed})`, false, tooDeep],
     ['{a: '.repeat(20_000), true, tooDeep],
     [`v0)\n${names.join('\n')}`, false, tooDeep],
+    // OpenUI would give up on the whole program.
+    [`v)\nv = ${open}`, true, tooDeep],
+    [`v)\nv = ${open}${closed}`, true, tooDeep],
+    [`v)\nv = ${open}${closed}`, false, tooDeep],
+    [`v)\nv = ${'{a: '.repeat(20_000)}`, true, tooDeep],
+    [`v)\nv = ${'-'.repeat(20_000)}`, false, '… in v is not a finished value'],
+    [`v)\nv = 1${' + 1'.repeat(20_000)}`, false, '… in v is not a finished value'],
+    [`48k, v)\nv = ${open}${closed}`, false, '48k is not a finished value'],
   ] as const) {
     const fine = 'b = NumberChart("Fine", "number", 7)'
     await show(

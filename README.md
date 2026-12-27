@@ -152,7 +152,7 @@ pro = {name: "Pro", values: [31000, 32500, 12400]}
 ```
 
 - All types add 3,500 tokens to the prompt, the four above 1,100.
-- `ChartRenderer` is the `Renderer` of OpenUI with the same props. Its `onParseResult` gives a key in place of what a chart draws. In a plain `Renderer`, a chart is an error that says to use `ChartRenderer`.
+- `ChartRenderer` is the `Renderer` of OpenUI with the same props. Its `onParseResult` gives a key in place of what a chart draws, and null for data that only charts use. In a plain `Renderer`, a chart is an error that says to use `ChartRenderer`.
 - Charts take finished data: texts, numbers, `true`, `false`, `null`, lists, objects, and names of statements with such data. They draw exactly what is written. The rest of a program can compute, query and use `$variables` as OpenUI does.
 - Anything else in a chart is one error, which says how to write it: `@Sum(plans)`, `4500 - 30`, `sales.rows`, a `Query` or `$variable`, and what can be read in two ways: `48,200`, `48k`, `12%`, `–5`, `2026-01` without quotes.
 - While text arrives, a value is drawn once its comma, bracket or statement has ended, and a chart is finished as soon as its data is.

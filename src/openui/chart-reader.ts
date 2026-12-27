@@ -39,7 +39,7 @@ export type ProgramChart = {
 export type Range = { from: number; to: number; isEnded: boolean }
 export type Statement = Range & {
   name: string
-  /** A bracket or quote is not closed, so OpenUI would take the next statements for its rest. */
+  /** OpenUI would take the next statements for its rest, or give up on the whole program. */
   isBroken: boolean
   /** Where the next one starts; other text can stand before it. */
   end: number
@@ -68,7 +68,7 @@ const textOf = (raw: string) =>
     )
 
 /** More levels of values than any chart has, also when each has a name. */
-const DEEPEST = 20
+export const DEEPEST = 20
 
 /** How to write what is not a finished value. */
 function adviceFor(raw: string): string {
@@ -93,8 +93,6 @@ export function createReader(
   tokens: Token[],
   statements: Statement[],
   isStreaming: boolean,
-  /** Gets the broken statements that charts use. */
-  broken: Set<Statement>,
 ): (call: ChartCall, at: number, until: Range, statement: Statement) => ProgramChart {
   /** How often something was left out because it has not ended. */
   let missing = 0
@@ -275,7 +273,6 @@ export function createReader(
     }
     if (other) fail(path, `${name} is defined twice`, 'Give every statement a name of its own.')
     if (names.includes(name)) fail(path, `${name} uses itself`, `Write the values of ${name}.`)
-    if (statement.isEnded && statement.isBroken) broken.add(statement)
     return read(statement, path, [...names, name], key)
   }
 
