@@ -183,6 +183,35 @@ test('settings change the charts in place, and another type starts at the top', 
   await expect(story(page, 'two series').locator('canvas')).toBeVisible()
 })
 
+test('the theme is chosen from a menu, by mouse or keyboard', async ({ page }) => {
+  await page.goto('?type=line')
+  const button = page.getByRole('button', { name: 'Theme' })
+  const menu = page.getByRole('menu', { name: 'Theme' })
+  const item = (name: string) => menu.getByRole('menuitemradio', { name, exact: true })
+  await expect(button).toHaveText('Theme: Primer')
+
+  await button.click()
+  await expect(item('Primer')).toBeFocused()
+  await item('Lancet').click()
+  await expect(menu).toBeHidden()
+  await expect(button).toHaveText('Theme: Lancet')
+  await expect(page).toHaveURL(/theme=lancet/)
+
+  await button.press('Enter')
+  await expect(item('Lancet')).toBeFocused()
+  await page.keyboard.press('Home')
+  await expect(item('Primer')).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(page).toHaveURL(/theme=primer/)
+  await expect(button).toBeFocused()
+
+  await button.press('Enter')
+  await expect(item('Primer')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeHidden()
+  await expect(button).toBeFocused()
+})
+
 test.describe('touch', () => {
   test.use({ hasTouch: true })
 

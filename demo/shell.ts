@@ -1,7 +1,8 @@
 import { type ChartType, specSchemas } from '../src/schema/specs.ts'
 import { themeStyle } from '../src/core/theme.ts'
-import { type Child, h, type Props } from '../src/view/element.ts'
+import { type Child, h } from '../src/view/element.ts'
 import { patchChildren } from '../src/view/patch.ts'
+import { dropdownMenu } from './dropdown-menu.ts'
 import { currentPage, link, onPageChange, presets } from './page.ts'
 import './shell.css'
 
@@ -37,16 +38,19 @@ const topics: Record<ChartType, string> = {
 const words = (name: string) =>
   (name === 'kpi' ? 'KPI' : name[0]!.toUpperCase() + name.slice(1)).replace('-', ' ')
 
-const anchor = (href: string, isChosen: boolean, content: Child, props?: Props) =>
-  h('a', { ...props, href, 'aria-current': isChosen ? 'true' : undefined }, content)
+const anchor = (href: string, isChosen: boolean, content: Child) =>
+  h('a', { href, 'aria-current': isChosen ? 'true' : undefined }, content)
 
-const choice = (label: string, ...links: Child[]) =>
+const labelled = (label: string, content: Child) =>
   h(
     'div',
     { key: label, class: 'choice', role: 'group', 'aria-label': label },
     h('span', null, label),
-    h('div', { class: 'segments' }, links),
+    content,
   )
+
+const choice = (label: string, ...links: Child[]) =>
+  labelled(label, h('div', { class: 'segments' }, links))
 
 function setting(
   label: string,
@@ -64,25 +68,28 @@ function setting(
 
 const swatches = ['--tc-c1', '--tc-c2', '--tc-c3', '--tc-c4']
 
-const themeChoice = () =>
-  choice(
+function themeChoice() {
+  const { theme: chosen } = currentPage().settings
+  return labelled(
     'Theme',
-    Object.entries(presets).map(([name, theme]) =>
-      anchor(
-        link({ theme: name }),
-        name === currentPage().settings.theme,
-        [
+    dropdownMenu(
+      'theme-menu',
+      'Theme',
+      Object.entries(presets).map(([name, theme]) => ({
+        href: link({ theme: name }),
+        isChosen: name === (presets[chosen] ? chosen : 'primer'),
+        content: [
           h(
             'span',
-            { class: 'swatches' },
+            { class: 'swatches', style: themeStyle(theme, undefined) },
             swatches.map((color) => h('i', { style: { background: `var(${color})` } })),
           ),
           words(name),
         ],
-        { style: themeStyle(theme, undefined) },
-      ),
+      })),
     ),
   )
+}
 
 function streamingChoice() {
   const { groups, isPlaying } = currentPage()

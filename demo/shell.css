@@ -69,11 +69,6 @@ aside nav p {
   background: var(--fill);
 }
 
-.segments:has(.swatches) {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-}
-
 .segments a {
   display: flex;
   flex: auto;
