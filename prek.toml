@@ -1,0 +1,60 @@
+default_install_hook_types = ["pre-commit", "pre-push"]
+default_stages = ["pre-commit"]
+
+[[repos]]
+repo = "builtin"
+hooks = [
+  { id = "check-added-large-files" },
+  { id = "check-case-conflict" },
+  { id = "check-merge-conflict" },
+  { id = "detect-private-key" },
+]
+
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "fmt"
+name = "oxfmt"
+language = "system"
+entry = "bun run fmt --no-error-on-unmatched-pattern"
+types = ["text"]
+
+[[repos.hooks]]
+id = "lint"
+name = "oxlint"
+language = "system"
+entry = "bun run lint"
+pass_filenames = false
+
+[[repos.hooks]]
+id = "check"
+name = "types"
+language = "system"
+entry = "bun run check"
+pass_filenames = false
+stages = ["pre-push"]
+
+[[repos.hooks]]
+id = "test"
+name = "tests"
+language = "system"
+entry = "bun run test"
+pass_filenames = false
+stages = ["pre-push"]
+
+[[repos.hooks]]
+id = "website-check"
+name = "types of the website"
+language = "system"
+entry = "bun run --cwd website check"
+pass_filenames = false
+stages = ["pre-push"]
+
+[[repos.hooks]]
+id = "website-test"
+name = "tests of the website"
+language = "system"
+entry = "bun run --cwd website test"
+pass_filenames = false
+stages = ["pre-push"]

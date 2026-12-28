@@ -18,10 +18,11 @@ Props are defined once, in [`specs.ts`](src/schema/specs.ts), with the descripti
 
 ## Development
 
-Requires [Bun](https://bun.sh).
+Requires [Bun](https://bun.sh), and [prek](https://prek.j178.dev) for the Git hooks.
 
 ```sh
 bun install
+prek install         # hooks of prek.toml: format and lint on commit; types and tests on push, which also need `bun install` in website/
 bun run dev          # gallery on localhost:5199, with a menu for types, frameworks, colors, locale and streaming, and TanStack Devtools
 bun run check        # tsc, svelte-check, and vue-tsc with TypeScript 6, as it cannot run 7 yet
 bun run lint         # oxlint
