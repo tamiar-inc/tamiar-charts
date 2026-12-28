@@ -178,13 +178,19 @@ const flowLinks = z
 
 const treeDirection = direction.describe('Default: down; right for many children or little width')
 
+const previous = z
+  .number()
+  .nullable()
+  .optional()
+  .describe('Value to compare with; shows the change')
+
 const metric = {
   value: z
     .number()
     .nullable()
     .optional()
     .describe('null shows No data; leave it out to show only the name'),
-  previous: z.number().optional().describe('Value to compare with; shows the change'),
+  previous,
   format: valueFormat.optional().describe('Default: format of the chart'),
 }
 
@@ -265,11 +271,7 @@ export const specSchemas = {
       ...first,
       value: z.number().nullable(),
       ...texts,
-      previous: z
-        .number()
-        .nullable()
-        .optional()
-        .describe('Value to compare with; shows the change'),
+      previous,
       compareLabel,
       trend: values.optional().describe('Values over time for a small line'),
       x: x.optional().describe('The x of each value in trend'),
