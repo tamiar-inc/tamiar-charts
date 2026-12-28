@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { expect, test, vi } from 'vitest'
+import { expect, test, vi } from 'bun:test'
 import { stories } from '../demo/stories.ts'
 import { random } from '../demo/story.ts'
 import { Chart, type ChartProps } from '../src/react/index.ts'

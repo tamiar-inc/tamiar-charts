@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { expect, test, vi } from 'vitest'
+import { expect, test, vi } from 'bun:test'
 import { mapKind } from '../src/charts/map-chart.ts'
 import { MapChart } from '../src/react/index.ts'
 import { validate } from '../src/schema/index.ts'

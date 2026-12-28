@@ -3,7 +3,7 @@ import { createLibrary, defineComponent, type OpenUIError, Renderer } from '@ope
 import { readFileSync } from 'node:fs'
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'bun:test'
 import * as z from 'zod'
 import { createDemoLibrary } from '../demo/openui/library.tsx'
 import { questions } from '../demo/openui/questions.ts'

@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test } from 'bun:test'
 import { barMarks } from '../src/charts/bar-marks.ts'
 import { areaMarks, lineMarks, type MarksOf } from '../src/charts/line-marks.ts'
 import { gridMarks, referenceMarks } from '../src/core/axis-marks.ts'

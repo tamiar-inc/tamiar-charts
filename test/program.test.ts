@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test } from 'bun:test'
 import { questions } from '../demo/openui/questions.ts'
 import { writeProgram } from '../demo/openui/write-program.ts'
 import { stories } from '../demo/stories.ts'

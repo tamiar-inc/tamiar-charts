@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test } from 'bun:test'
 import { createFormatter } from '../src/core/format.ts'
 import { createShades } from '../src/core/shades.ts'
 import * as presets from '../src/themes/index.ts'

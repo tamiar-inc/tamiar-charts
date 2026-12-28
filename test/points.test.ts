@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test } from 'bun:test'
 import { bell, random } from '../demo/story.ts'
 import { boxplot } from '../src/charts/boxplot-chart.ts'
 import { histogram } from '../src/charts/histogram-chart.ts'

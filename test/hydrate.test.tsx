@@ -1,6 +1,6 @@
+import { afterAll, afterEach, beforeAll, expect, test, vi } from 'bun:test'
+import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import { renderToString } from 'react-dom/server'
-import { afterEach, beforeAll, expect, test, vi } from 'vitest'
-import { builtinEnvironments } from 'vitest/runtime'
 import { LineChart } from '../src/react/index.ts'
 
 const props = {
@@ -18,11 +18,12 @@ expect(typeof document).toBe('undefined')
 const html = renderToString(<LineChart {...props} />)
 
 // From here on there is a browser, with modules of its own.
-beforeAll(async () => {
-  const { teardown } = await builtinEnvironments['happy-dom'].setup(globalThis, {})
+beforeAll(() => {
+  GlobalRegistrator.register()
   vi.resetModules()
-  return () => teardown(globalThis)
 })
+
+afterAll(() => GlobalRegistrator.unregister())
 
 afterEach(() => vi.restoreAllMocks())
 

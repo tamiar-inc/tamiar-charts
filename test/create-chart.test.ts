@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'bun:test'
 import { stories } from '../demo/stories.ts'
 import { Chart, type ChartProps, createChart, LineChart, TableChart } from '../src/index.ts'
 import { countListeners, fakeObserver } from './listening.ts'

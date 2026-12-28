@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test } from 'bun:test'
 import { divideCircle, sectorPath } from '../src/core/sector.ts'
 
 test('sectors follow each other from the top, and nothing has no angle', () => {

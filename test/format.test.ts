@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test } from 'bun:test'
 import { createValueScale } from '../src/core/scale.ts'
 import {
   createFormatter,
@@ -77,12 +77,12 @@ test('a change is relative only where that means something', () => {
 test('x values: dates as written, years without separators', () => {
   const print = (x: (string | number)[], format?: Parameters<typeof createXFormatter>[1]) =>
     x.map(createXFormatter(x, format, 'en-US'))
-  expect(print(['2026-01-05T23:30:00-08:00'])).toEqual(['Jan 5, 2026, 23:30'])
+  expect(print(['2026-01-05T23:30:00-08:00'])[0]).toMatch(/^Jan 5, 2026(,| at) 23:30$/)
   expect(print(['2026-01-05', '2026-02'])).toEqual(['Jan 5, 2026', 'Feb 2026'])
   expect(print([2024, 2025])).toEqual(['2024', '2025'])
   expect(print([1000, 2500])).toEqual(['1,000', '2,500'])
   expect(print([1850, 2000], 'year')).toEqual(['1850', '2000'])
-  expect(print([0], 'date')).toEqual(['Jan 1, 1970, 00:00'])
+  expect(print([0], 'date')[0]).toMatch(/^Jan 1, 1970(,| at) 00:00$/)
   expect(print(['Monday'])).toEqual(['Monday'])
 })
 

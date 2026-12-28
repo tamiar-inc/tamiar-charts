@@ -2,7 +2,7 @@
 import { createParser, type OpenUIError } from '@openuidev/react-lang'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { expect, test, vi } from 'vitest'
+import { expect, test, vi } from 'bun:test'
 import { createDemoLibrary } from '../demo/openui/library.tsx'
 import { ChartRenderer } from '../src/openui/index.ts'
 import { validate } from '../src/schema/index.ts'

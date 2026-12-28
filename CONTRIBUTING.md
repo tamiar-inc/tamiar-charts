@@ -18,7 +18,7 @@ Props are defined once, in [`specs.ts`](src/schema/specs.ts), with the descripti
 
 ## Development
 
-Requires [Bun](https://bun.sh), and [prek](https://prek.j178.dev) for the Git hooks.
+Requires [Bun](https://bun.sh) 1.5 or later, and [prek](https://prek.j178.dev) for the Git hooks.
 
 ```sh
 bun install
@@ -27,7 +27,7 @@ bun run dev          # gallery on localhost:5199, with a menu for types, framewo
 bun run check        # tsc, svelte-check, and vue-tsc with TypeScript 6, as it cannot run 7 yet
 bun run lint         # oxlint
 bun run fmt          # oxfmt
-bun run test         # vitest
+bun run test         # bun test, with the names of files to run only these
 bun run e2e          # playwright, needs `bunx playwright install chromium-headless-shell firefox webkit`; also builds apps with the packed package
 bun run screenshots  # gallery as images, while dev runs
 bun run build        # tsdown, then publint, attw and what each entry imports

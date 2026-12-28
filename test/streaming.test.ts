@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test } from 'bun:test'
 import { parsePartialJson } from '../demo/partial-json.ts'
 import { stories } from '../demo/stories.ts'
 import {

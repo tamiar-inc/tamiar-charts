@@ -2,7 +2,7 @@
 import { act, Activity, type ReactNode, StrictMode, Suspense, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'bun:test'
 import { Chart, ChartProvider, type ChartProps, LineChart } from '../src/react/index.ts'
 import { type Drawn, recordedContext } from './recorded-canvas.ts'
 

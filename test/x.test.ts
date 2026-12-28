@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test } from 'bun:test'
 import { parseDate } from '../src/core/date.ts'
 import { resolveX } from '../src/core/x.ts'
 

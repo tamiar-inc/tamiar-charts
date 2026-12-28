@@ -1,5 +1,5 @@
 import { renderToString } from 'react-dom/server'
-import { expect, test } from 'vitest'
+import { expect, test } from 'bun:test'
 import { mergeThemes, type Theme, themeStyle } from '../src/core/theme.ts'
 import { createChart, LineChart, KpiChart } from '../src/index.ts'
 import {

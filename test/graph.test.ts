@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test } from 'bun:test'
 import { stories } from '../demo/stories.ts'
 import { flowKind } from '../src/charts/flow-kind.ts'
 import { LINKS, NODES } from '../src/charts/graph.ts'

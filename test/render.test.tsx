@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'bun:test'
 import { parsePartialJson } from '../demo/partial-json.ts'
 import { stories } from '../demo/stories.ts'
 import { trimPartialSpec } from '../src/index.ts'
@@ -252,7 +252,7 @@ test('garbage shows a reason instead of throwing, also while loading', async () 
 test('a chart that throws is contained and recovers with new props', async () => {
   const thrown = vi.spyOn(Intl, 'NumberFormat').mockImplementation(function () {
     throw new Error('No formats here')
-  })
+  } as never)
   logged.mockImplementation(() => {})
   await render(<KpiChart value={123} locale="fr-CA" />)
   expect(texts('[role=alert]')).toEqual(['No formats here'])

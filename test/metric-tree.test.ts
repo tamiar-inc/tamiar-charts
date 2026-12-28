@@ -1,4 +1,4 @@
-import { expect, test, vi } from 'vitest'
+import { expect, test, vi } from 'bun:test'
 import { stories } from '../demo/stories.ts'
 import { random } from '../demo/story.ts'
 import { arrangeMetricTree } from '../src/charts/arrange-metric-tree.ts'

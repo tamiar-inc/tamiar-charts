@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { beforeEach, expect, test, vi } from 'vitest'
+import { beforeEach, expect, test, vi } from 'bun:test'
 import { h, toHtml } from '../src/view/element.ts'
 import { patchChildren } from '../src/view/patch.ts'
 import { markup } from './markup.ts'

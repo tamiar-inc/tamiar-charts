@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { execFileSync } from 'node:child_process'
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'bun:test'
 import { nameOf } from '../src/openui/arrange.ts'
 import { type ChartType, specSchemas } from '../src/schema/specs.ts'
 import { frameworks } from './frameworks/index.ts'

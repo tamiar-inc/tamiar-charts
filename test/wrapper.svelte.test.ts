@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { type Component, createRawSnippet, flushSync, mount, unmount } from 'svelte'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'bun:test'
 import {
   Chart,
   type ChartProps,
@@ -164,7 +164,7 @@ test('data that contains itself is an error, not the end of the page', () => {
   const series: unknown[] = $state([])
   series.push(series, series, series)
   show(LineChart, { x: [1], series: series as LineChartProps['series'] })
-  expect(texts('[role=alert]')[0]).toContain('circular')
+  expect(texts('[role=alert]')[0]).toMatch(/circular|cyclic/)
   expect(logged[0]).toHaveBeenCalledTimes(1)
   logged[0]!.mockClear()
 })

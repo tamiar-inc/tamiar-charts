@@ -1,5 +1,5 @@
 import { Window } from 'happy-dom'
-import { expect, test } from 'vitest'
+import { expect, test } from 'bun:test'
 import { stories } from '../demo/stories.ts'
 import { Chart, type ChartProps, createChart } from '../src/index.ts'
 import { h, toHtml } from '../src/view/element.ts'

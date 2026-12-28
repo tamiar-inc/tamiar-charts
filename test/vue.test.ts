@@ -11,7 +11,7 @@ import {
   shallowReactive,
   shallowRef,
 } from 'vue'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'bun:test'
 import { specSchemas } from '../src/schema/index.ts'
 import * as charts from '../src/vue/index.ts'
 import { chartProps } from '../src/vue/props.ts'
@@ -248,7 +248,7 @@ test('data that contains itself is an error, not the end of the page', async () 
   const series: unknown[] = []
   series.push(series, series, series)
   await show('<LineChart :x="[1]" :series="series" />', { series: reactive(series) })
-  expect(texts('[role=alert]')[0]).toContain('circular')
+  expect(texts('[role=alert]')[0]).toMatch(/circular|cyclic/)
   expect(logged[0]).toHaveBeenCalledTimes(1)
   logged[0]!.mockClear()
 })

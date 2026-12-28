@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test } from 'bun:test'
 import { days, months } from '../demo/story.ts'
 import { parseDate } from '../src/core/date.ts'
 import { categoryTicks, dateTicks, type Tick } from '../src/core/ticks.ts'

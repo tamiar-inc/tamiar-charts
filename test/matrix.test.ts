@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test } from 'bun:test'
 import { heatmap } from '../src/charts/heatmap-chart.ts'
 import { retentionHeatmap } from '../src/charts/retention-heatmap-chart.ts'
 import { retentionCurve } from '../src/charts/retention-curve-chart.ts'

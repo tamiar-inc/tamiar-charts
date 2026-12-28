@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test } from 'bun:test'
 import { lifecycleBar } from '../src/charts/lifecycle-bar-chart.ts'
 import { describeMark, tabulate } from '../src/core/describe.ts'
 import { layoutSeries } from '../src/core/layout.ts'

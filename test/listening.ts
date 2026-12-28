@@ -1,4 +1,4 @@
-import { vi } from 'vitest'
+import { vi } from 'bun:test'
 
 /** Tells what it observes with `isIntersecting`, when its entry in the list is called. */
 export const fakeObserver = (list: (() => void)[]) =>

@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test } from 'bun:test'
 import { isSame } from '../src/core/is-same.ts'
 
 test('specs are the same when they say the same', () => {

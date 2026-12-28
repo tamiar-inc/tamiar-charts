@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test } from 'bun:test'
 import { funnel } from '../src/charts/funnel-chart.ts'
 import { pieKind } from '../src/charts/pie-kind.ts'
 import { proportionBar } from '../src/charts/proportion-bar-chart.ts'

@@ -1,4 +1,4 @@
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'bun:test'
 import { elbowPath } from '../src/core/elbow.ts'
 import { colors, CUT_OUT, type Mark } from '../src/core/marks.ts'
 import { paint, type PaintOptions } from '../src/core/paint.ts'

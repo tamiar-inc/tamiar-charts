@@ -1,7 +1,7 @@
 import { Window } from 'happy-dom'
 import { useLayoutEffect } from 'react'
 import { renderToString } from 'react-dom/server'
-import { expect, test, vi } from 'vitest'
+import { expect, test, vi } from 'bun:test'
 import { createSSRApp } from 'vue'
 import { renderToString as renderVue } from 'vue/server-renderer'
 import { createDemoLibrary } from '../demo/openui/library.tsx'
