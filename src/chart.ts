@@ -16,7 +16,7 @@ import type { PartExtras } from './charts/parts-kind.ts'
 import { type CellExtras, HeatmapChart } from './charts/heatmap-chart.ts'
 import { RetentionHeatmapChart } from './charts/retention-heatmap-chart.ts'
 import { RetentionCurveChart } from './charts/retention-curve-chart.ts'
-import { MapChart } from './charts/map-chart.ts'
+import { type CountryExtras, MapChart } from './charts/map-chart.ts'
 import type { GraphSelection } from './charts/graph.ts'
 import { NetworkChart } from './charts/network-chart.ts'
 import { TableChart } from './charts/table-chart.ts'
@@ -41,7 +41,8 @@ type Extras = Record<
     'sankey' | 'funnel-flow' | 'metric-tree' | 'tree' | 'network',
     SelectExtras<GraphSelection>
   > &
-  Record<'pie' | 'donut' | 'proportion-bar' | 'map' | 'funnel', PartExtras> & {
+  Record<'pie' | 'donut' | 'proportion-bar' | 'funnel', PartExtras> & {
+    map: CountryExtras
     kpi: HostProps
     table: HostProps
     scatter: PointExtras

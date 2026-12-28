@@ -2,26 +2,26 @@
 title: Map
 ---
 
-Countries are ISO 3166-1 alpha-2 codes. What is not on the map is listed under it.
+Countries are ISO 3166-1 alpha-2 codes. What is not one country goes into `unmapped`; it is listed under the map, as are countries without a place on it.
 
 ```json chart
 {
   "type": "map",
   "title": "Active users by country",
-  "parts": [
-    { "label": "US", "value": 18400 },
-    { "label": "DE", "value": 9200 },
-    { "label": "TW", "value": 8700 },
-    { "label": "JP", "value": 7600 },
-    { "label": "BR", "value": 5400 },
-    { "label": "FR", "value": 4900 },
-    { "label": "IN", "value": 4600 },
-    { "label": "GB", "value": 4300 },
-    { "label": "CA", "value": 3100 },
-    { "label": "AU", "value": 2200 },
-    { "label": "SG", "value": 1400 },
-    { "label": "Unknown", "value": 620, "other": true }
-  ]
+  "countries": [
+    { "code": "US", "value": 18400 },
+    { "code": "DE", "value": 9200 },
+    { "code": "TW", "value": 8700 },
+    { "code": "JP", "value": 7600 },
+    { "code": "BR", "value": 5400 },
+    { "code": "FR", "value": 4900 },
+    { "code": "IN", "value": 4600 },
+    { "code": "GB", "value": 4300 },
+    { "code": "CA", "value": 3100 },
+    { "code": "AU", "value": 2200 },
+    { "code": "SG", "value": 1400 }
+  ],
+  "unmapped": [{ "label": "Unknown", "value": 620 }]
 }
 ```
 

@@ -33,7 +33,7 @@ export type PartsOptions = {
 const EXACT = 1 + 1e-9
 
 /** The items of parts and steps that have a value. */
-function readLabeled(read: Reader, key: 'parts' | 'steps', min = 0): Part[] {
+function readLabeled(read: Reader, key: 'parts' | 'steps' | 'unmapped', min = 0): Part[] {
   const labels = new Set<string>()
   const { items, name, amount, flag, props } = read
   return items(props[key], key, '{label, value}').flatMap((found): Part[] => {
@@ -106,29 +106,48 @@ export function readFunnel(props: Props, loading = false): Read<FunnelOptions> {
   }
 }
 
-const codeFix =
-  'Use ISO 3166-1 alpha-2 codes, e.g. TW, or set other to true if it is not one country.'
+export type Country = {
+  /** ISO 3166-1 alpha-2. */
+  code: string
+  value: number
+}
 
-/** Parts whose labels are countries. */
-export function readRegions(
-  props: Props,
-  loading = false,
-): Read<Omit<PartsOptions, 'total' | 'colors'>> {
+export type CountriesOptions = {
+  frame: FrameOptions
+  format: ValueFormat
+  countries: Country[]
+  /** Values that are not of one country. */
+  unmapped: Part[]
+  legend?: boolean
+}
+
+const codeFix =
+  'Use an ISO 3166-1 alpha-2 code, e.g. TW. What is not one country belongs in unmapped.'
+
+export function readCountries(props: Props, loading = false): Read<CountriesOptions> {
   const read = createReader(props, loading)
-  const parts = readLabeled(read, 'parts', -Infinity)
-  read.items(props.parts, 'parts', '{label, value}').forEach(({ item, path, isLast }) => {
-    const { label, other } = item
-    if (typeof label !== 'string' || label === '' || other === true) return
-    if (/^[A-Z]{2}$/.test(label) && label !== 'UK') return
-    // The rest of a code, or that it is none, may still come.
-    const how = isLast ? read.reportMissing : read.report
-    how(`${path}.label`, `${path}.label is ${show(label)}`, label === 'UK' ? 'Use GB.' : codeFix)
-  })
+  const codes = new Set<string>()
+  const countries = read
+    .items(props.countries, 'countries', '{code, value}')
+    .flatMap((found): Country[] => {
+      const { path, isLast } = found
+      const code = read.name(found, 'code', codes, codeFix)
+      codes.add(code)
+      const isCode = /^[A-Z]{2}$/.test(code) && code !== 'UK'
+      if (code && !isCode) {
+        // The rest of a code may still come.
+        const how = isLast ? read.reportMissing : read.report
+        how(`${path}.code`, `${path}.code is ${show(code)}`, code === 'UK' ? 'Use GB.' : codeFix)
+      }
+      const value = read.amount(found, 'value', 'Give a number, or leave the country out.')
+      return isCode && value !== null ? [{ code, value }] : []
+    })
   return {
     options: {
       frame: read.frame(),
       format: read.format('format') ?? 'number',
-      parts: parts.filter(({ label, other }) => other || /^[A-Z]{2}$/.test(label)),
+      countries,
+      unmapped: readLabeled(read, 'unmapped', -Infinity),
       legend: read.flag(props.legend, 'legend'),
     },
     issues: read.issues,

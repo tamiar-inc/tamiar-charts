@@ -47,7 +47,7 @@ april = {name: "2026-04", size: 980, values: [980], incomplete: 1}`,
   {
     question: 'Where do our users live, and how do they pay?',
     answer: `root = Stack([countries, payment])
-countries = MapChart("Active users by country", "compact", [{label: "TW", value: 48200}, {label: "US", value: 31500}, {label: "JP", value: 12800}, {label: "DE", value: 6400}, {label: "SG", value: 2100}, {label: "Unknown", value: 900, other: true}])
+countries = MapChart("Active users by country", "compact", [{code: "TW", value: 48200}, {code: "US", value: 31500}, {code: "JP", value: 12800}, {code: "DE", value: 6400}, {code: "SG", value: 2100}], {unmapped: [{label: "Unknown", value: 900}]})
 payment = ProportionBarChart("Orders by payment method", "number", [{label: "Card", value: 7200}, {label: "Bank transfer", value: 2100}, {label: "Apple Pay", value: 3300}])`,
   },
   {

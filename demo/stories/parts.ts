@@ -152,17 +152,17 @@ export const funnel: Story[] = [
 const signups: MapSpec = {
   type: 'map',
   title: 'Signups by country',
-  parts: [
-    { label: 'TW', value: 4210 },
-    { label: 'US', value: 3120 },
-    { label: 'JP', value: 1890 },
-    { label: 'DE', value: 920 },
-    { label: 'FR', value: 610 },
-    { label: 'BR', value: 480 },
-    { label: 'SG', value: 450 },
-    { label: 'AU', value: 300 },
-    { label: 'IN', value: 120 },
-    { label: 'ZA', value: 12 },
+  countries: [
+    { code: 'TW', value: 4210 },
+    { code: 'US', value: 3120 },
+    { code: 'JP', value: 1890 },
+    { code: 'DE', value: 920 },
+    { code: 'FR', value: 610 },
+    { code: 'BR', value: 480 },
+    { code: 'SG', value: 450 },
+    { code: 'AU', value: 300 },
+    { code: 'IN', value: 120 },
+    { code: 'ZA', value: 12 },
   ],
 }
 
@@ -174,14 +174,14 @@ export const map: Story[] = [
       type: 'map',
       title: 'Change of the revenue',
       format: 'currency:USD',
-      parts: [
-        { label: 'US', value: 12_000 },
-        { label: 'CN', value: -8400 },
-        { label: 'RU', value: -2100 },
-        { label: 'HK', value: 3900 },
-        { label: 'AQ', value: 12 },
-        { label: 'Unknown', value: 640, other: true },
+      countries: [
+        { code: 'US', value: 12_000 },
+        { code: 'CN', value: -8400 },
+        { code: 'RU', value: -2100 },
+        { code: 'HK', value: 3900 },
+        { code: 'AQ', value: 12 },
       ],
+      unmapped: [{ label: 'Unknown', value: 640 }],
     },
   },
   {
@@ -190,15 +190,15 @@ export const map: Story[] = [
       type: 'map',
       title: 'Uptime by region',
       format: 'percent',
-      parts: ['CA', 'MX', 'AR', 'GB', 'ES', 'IT', 'PL', 'KR', 'ID', 'NZ', 'EG', 'KE'].map(
-        (label, index) => ({ label, value: 0.99 + ((index * 7) % 10) / 1100 }),
+      countries: ['CA', 'MX', 'AR', 'GB', 'ES', 'IT', 'PL', 'KR', 'ID', 'NZ', 'EG', 'KE'].map(
+        (code, index) => ({ code, value: 0.99 + ((index * 7) % 10) / 1100 }),
       ),
     },
   },
-  ...states(signups, ['parts'], {
-    parts: [
-      { label: 'Taiwan', value: 4 },
-      { label: 'UK', value: 4 },
+  ...states(signups, ['countries'], {
+    countries: [
+      { code: 'Taiwan', value: 4 },
+      { code: 'UK', value: 4 },
     ],
   }),
 ]

@@ -317,15 +317,16 @@ export const specSchemas = {
     .strictObject({
       type: z.literal('map'),
       ...first,
-      parts: z.array(
+      countries: z.array(
         z.strictObject({
-          label: z.string().describe('ISO 3166-1 alpha-2 code of a country, e.g. TW'),
+          code: z.string().describe('ISO 3166-1 alpha-2, e.g. TW'),
           value: z.number(),
-          other: other.describe(
-            'Whether it is not one country, e.g. Unknown; listed below the map',
-          ),
         }),
       ),
+      unmapped: z
+        .array(z.strictObject({ label: z.string(), value: z.number() }))
+        .optional()
+        .describe('Values that are not of one country, e.g. Unknown; listed below the map'),
       ...texts,
       legend,
     })

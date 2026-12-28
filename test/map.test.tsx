@@ -21,16 +21,16 @@ test('every country with borders is found at its middle, by its own code', () =>
   expect(names.of('TW')).toBe('Taiwan')
 })
 
-const parts = [
-  { label: 'US', value: 30 },
-  { label: 'TW', value: 60 },
-  { label: 'SG', value: 10 },
-  { label: 'AQ', value: 5 },
-  { label: 'Unknown', value: 7, other: true },
+const countries = [
+  { code: 'US', value: 30 },
+  { code: 'TW', value: 60 },
+  { code: 'SG', value: 10 },
+  { code: 'AQ', value: 5 },
 ]
+const unmapped = [{ label: 'Unknown', value: 7 }]
 
 test('small countries are points, and what has no place is listed', () => {
-  const { model, drawing } = draw(mapKind(world), { parts }, 300, 200)
+  const { model, drawing } = draw(mapKind(world), { countries, unmapped }, 300, 200)
   expect(model.notes).toEqual(['Not on the map: Antarctica 5, Unknown 7.'])
   expect(model.table().rows).toHaveLength(5)
   for (const index of [0, 1, 2]) {
@@ -52,20 +52,26 @@ test('the data is there before the borders are', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   const container = document.body.appendChild(document.createElement('div'))
   const root = createRoot(container)
-  await act(async () => root.render(<MapChart title="Signups" parts={parts} />))
+  await act(async () => root.render(<MapChart title="Signups" countries={countries} />))
   await act(async () => container.querySelector<HTMLElement>('.tc-tool')!.click())
   expect(container.querySelector('tbody')!.textContent).toContain('Taiwan60')
   await act(async () => root.unmount())
 })
 
-test('labels are codes of countries', () => {
-  const errors = (label: string) => {
-    const result = validate({ type: 'map', parts: [{ label, value: 1 }] })
+test('countries have a code of their own', () => {
+  const errors = (...codes: string[]) => {
+    const result = validate({ type: 'map', countries: codes.map((code) => ({ code, value: 1 })) })
     return result.ok ? [] : result.errors
   }
-  expect(errors('TW')).toEqual([])
+  expect(errors('TW', 'JP')).toEqual([])
   expect(errors('Taiwan')).toMatchObject([
-    { path: 'parts[0].label', fix: expect.stringContaining('alpha-2') },
+    { path: 'countries[0].code', fix: expect.stringMatching(/alpha-2 .* unmapped/) },
   ])
   expect(errors('UK')).toMatchObject([{ fix: 'Use GB.' }])
+  expect(errors('TW', 'TW')).toMatchObject([{ path: 'countries[1].code' }])
+})
+
+test('a country is selected by its code', () => {
+  const { model } = draw(mapKind(world), { countries, unmapped })
+  expect(model.select({ index: 1, series: 0 })).toEqual({ code: 'TW', value: 60 })
 })

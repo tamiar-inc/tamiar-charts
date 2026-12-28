@@ -12,6 +12,7 @@ export type {
   ChartSpec,
   ChartText,
   ChartType,
+  CountrySelection,
   DonutChartProps,
   FunnelChartProps,
   FunnelFlowChartProps,

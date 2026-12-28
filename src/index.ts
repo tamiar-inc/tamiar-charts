@@ -10,7 +10,7 @@ export { HistogramChart, type HistogramChartProps } from './charts/histogram-cha
 export { KpiChart, type KpiChartProps } from './charts/kpi-chart.ts'
 export { LifecycleBarChart, type LifecycleBarChartProps } from './charts/lifecycle-bar-chart.ts'
 export { LineChart, type LineChartProps } from './charts/line-chart.ts'
-export { MapChart, type MapChartProps } from './charts/map-chart.ts'
+export { type CountrySelection, MapChart, type MapChartProps } from './charts/map-chart.ts'
 export { MetricTreeChart, type MetricTreeChartProps } from './charts/metric-tree-chart.ts'
 export { NetworkChart, type NetworkChartProps } from './charts/network-chart.ts'
 export { PieChart, type PieChartProps } from './charts/pie-chart.ts'

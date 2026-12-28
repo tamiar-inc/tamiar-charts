@@ -2,13 +2,12 @@ import { createFormatter, type Formatter } from '../core/format.ts'
 import { moveMark } from '../core/geometry.ts'
 import { colors, CUT_OUT, type Mark, type Style, symbolPath } from '../core/marks.ts'
 import { listValues } from '../core/parts.ts'
-import { type Part, readRegions } from '../core/read-parts.ts'
+import { type Country, readCountries } from '../core/read-parts.ts'
 import { createShades, type Shades } from '../core/shades.ts'
 import type { MapSpec } from '../schema/specs.ts'
 import type { ChartComponent } from '../view/chart.ts'
 import { errorFrame } from '../view/frame.ts'
 import type { World } from '../world/index.ts'
-import type { PartSelection } from './parts-kind.ts'
 import {
   type ChartModel,
   createPlotted,
@@ -17,11 +16,13 @@ import {
   type SelectExtras,
 } from './plotted-chart.ts'
 
-export type MapChartProps = Omit<MapSpec, 'type'> & SelectExtras<PartSelection>
+export type CountrySelection = { code: string; value: number }
+export type CountryExtras = SelectExtras<CountrySelection>
+export type MapChartProps = Omit<MapSpec, 'type'> & CountryExtras
 
-type Region = Part & { name: string }
+type Region = Country & { name: string }
 
-type MapModel = ChartModel<PartSelection> & {
+type MapModel = ChartModel<CountrySelection> & {
   /** Those on the map, which are the ones to point at. */
   regions: Region[]
   format: Formatter
@@ -32,20 +33,22 @@ type MapModel = ChartModel<PartSelection> & {
 const POINT = 3.5
 const REACH = 8
 
-export const mapKind = (world: World | null): Kind<MapModel, PartSelection> => ({
+export const mapKind = (world: World | null): Kind<MapModel, CountrySelection> => ({
   type: 'map',
   read(spec, { locale, text, loading }) {
-    const { options, issues } = readRegions(spec, loading)
+    const { options, issues } = readCountries(spec, loading)
     const format = createFormatter(options.format, locale)
     const names = new Intl.DisplayNames(locale, { type: 'region' })
-    const all = options.parts.map((part): Region => ({
-      ...part,
-      name: part.other ? part.label : (names.of(part.label) ?? part.label),
+    const countries = options.countries.map((country): Region => ({
+      ...country,
+      name: names.of(country.code) ?? country.code,
     }))
-    const isOnMap = ({ label, other }: Region) => !other && (!world || world.countries.has(label))
-    const regions = all.filter(isOnMap)
-    const missing = all.filter((region) => !isOnMap(region))
-    const print = ({ name, value }: Region) => `${name} ${format.full(value)}`
+    const unmapped = options.unmapped.map(({ label, value }) => ({ name: label, value }))
+    const all = [...countries, ...unmapped]
+    const isOnMap = ({ code }: Region) => !world || world.countries.has(code)
+    const regions = countries.filter(isOnMap)
+    const missing = [...countries.filter((region) => !isOnMap(region)), ...unmapped]
+    const print = ({ name, value }: (typeof all)[number]) => `${name} ${format.full(value)}`
     const shades = createShades(
       regions.map(({ value }) => value),
       format,
@@ -87,8 +90,8 @@ export const mapKind = (world: World | null): Kind<MapModel, PartSelection> => (
         )
       },
       select({ index }) {
-        const { label, value } = regions[index]!
-        return { label, value }
+        const { code, value } = regions[index]!
+        return { code, value }
       },
     }
     return { model, issues }
@@ -110,7 +113,7 @@ export const mapKind = (world: World | null): Kind<MapModel, PartSelection> => (
     const scale = Math.min(width / size.width, height / size.height)
     const left = (width - size.width * scale) / 2
     const top = (height - size.height * scale) / 2
-    const values = new Map(regions.map((region, index) => [region.label, { ...region, index }]))
+    const values = new Map(regions.map((region, index) => [region.code, { ...region, index }]))
     const land = (path: string, style: Style): Mark => ({
       kind: 'path',
       path,
@@ -122,8 +125,8 @@ export const mapKind = (world: World | null): Kind<MapModel, PartSelection> => (
     })
     // An outline is no shade of anything.
     const unknown = { fill: CUT_OUT, stroke: colors.axis }
-    const placeOf = ({ label }: Region) => {
-      const { x, y, path, extent } = countries.get(label)!
+    const placeOf = ({ code }: Region) => {
+      const { x, y, path, extent } = countries.get(code)!
       const isSmall = extent * scale < 2 * POINT
       return { x: left + x * scale, y: top + y * scale, path: isSmall ? null : path }
     }

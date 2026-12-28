@@ -150,9 +150,9 @@ test('every country is painted at its place', async ({ page }) => {
     type: 'map',
     title: 'Signups',
     legend: false,
-    parts: [
-      { label: 'TW', value: 10 },
-      { label: 'BR', value: 10 },
+    countries: [
+      { code: 'TW', value: 10 },
+      { code: 'BR', value: 10 },
     ],
   })
   await waitUntilPainted(page)

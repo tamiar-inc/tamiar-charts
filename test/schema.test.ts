@@ -245,6 +245,7 @@ test('what decides the look of a chart comes before its data', () => {
     'series',
     'value',
     'parts',
+    'countries',
     'steps',
     'boxes',
     'bins',

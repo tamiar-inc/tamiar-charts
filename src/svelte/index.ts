@@ -10,6 +10,7 @@ export type {
   ChartSpec,
   ChartText,
   ChartType,
+  CountrySelection,
   GraphSelection,
   PartSelection,
   PointSelection,

@@ -66,10 +66,8 @@ function spoil(value: unknown, attack: string, key = ''): unknown {
 
 test('no text of a spec becomes markup on a server, in any type', () => {
   for (const [first] of Object.values(stories)) {
-    // Codes of countries are no texts.
-    const isMap = first!.chart.type === 'map'
     for (const attack of attacks) {
-      const spec = isMap ? first!.chart : spoil(first!.chart, attack)
+      const spec = spoil(first!.chart, attack)
       const props = { ...(spec as ChartProps), title: attack, footnote: attack, className: attack }
       const page = parse(createChart(Chart, props).prerender())
       expect(page.querySelector('.tc-title')!.textContent).toBe(attack)
