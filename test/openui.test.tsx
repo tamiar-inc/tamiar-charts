@@ -282,6 +282,17 @@ test('the prompt has the chosen types only, and stays short', () => {
   ])
 })
 
+test('data that several types share has one name, whichever of them are chosen', () => {
+  const all = library.prompt()
+  for (const [call, types] of [
+    ['x: Periods, series: Cohorts', ['retention-heatmap', 'retention-curve']],
+    ['nodes: MetricNodes, links: MetricLinks', ['tree', 'network']],
+  ] as const) {
+    for (const type of types) expect(createDemoLibrary([type]).prompt(), type).toContain(call)
+    expect(all.split(call)).toHaveLength(types.length + 1)
+  }
+})
+
 test('the guide has every type and how to give years', () => {
   expect(chartGuide(['line'])).toContain('- line: Change over an ordered x')
   expect(chartGuide(['line'])).toMatch(/format year/)

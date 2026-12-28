@@ -29,28 +29,36 @@ export const positionalProps = (type: ChartType): string[] => {
 export const callOf = (type: ChartType): string =>
   `${nameOf(type)}(${[...positionalProps(type), 'options?'].join(', ')})`
 
+/** The same for schemas that differ only in what they say. */
+const structureOf = (schema: z.ZodType): string =>
+  JSON.stringify(z.toJSONSchema(schema), (key, value) =>
+    key === 'description' ? undefined : value,
+  )
+
 /**
  * The props of each type in the order of a short positional call. Schemas have the names that a
  * prompt shows, so that each is explained once.
  */
 export function arrangeTypes(types: readonly ChartType[]): Record<string, Shape> {
-  for (const [name, schema] of Object.entries(namedSchemas)) tagSchemaId(schema, name)
-  const taken = new Set(Object.keys(namedSchemas))
+  const named = new Map<string, string>()
+  for (const [name, schema] of Object.entries(namedSchemas)) {
+    tagSchemaId(schema, name)
+    named.set(structureOf(schema), name)
+  }
+  const taken = new Set(named.values())
   const wrapped = new Map<string, z.ZodType>()
 
   /** Null is no error for the parser of OpenUI: charts get their values from the program. */
   const argument = (schema: z.ZodType, key: string, type: ChartType): z.ZodType => {
-    const shape = JSON.stringify(z.toJSONSchema(schema), (key, value) =>
-      key === 'description' ? undefined : value,
-    )
-    const known = wrapped.get(shape)
+    const structure = structureOf(schema)
+    const known = wrapped.get(structure)
     if (known) return known
     const argument = schema.catch(null)
     const own = capitalize(key)
-    const name = taken.has(own) && key !== 'format' ? nameOf(type).replace('Chart', own) : own
+    const name = named.get(structure) ?? (taken.has(own) ? nameOf(type).replace('Chart', own) : own)
     taken.add(name)
     tagSchemaId(argument, name)
-    wrapped.set(shape, argument)
+    wrapped.set(structure, argument)
     return argument
   }
 

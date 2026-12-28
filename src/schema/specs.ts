@@ -239,6 +239,10 @@ export const namedSchemas = {
   Values: values,
   Colors: colorsByName,
   References: referenceList,
+  Periods: retention.x,
+  Cohorts: retention.series,
+  MetricNodes: relations.nodes,
+  MetricLinks: metrics.links,
 }
 
 export const specSchemas = {
