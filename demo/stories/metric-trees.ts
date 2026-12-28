@@ -306,6 +306,17 @@ const wrong = {
 export const metricTree: Story[] = [
   { name: 'Duolingo', chart: duolingo, width: 900 },
   { name: 'subscription app', chart: subscription, width: 900 },
+  {
+    name: 'with statuses',
+    chart: {
+      ...subscription,
+      nodes: subscriptionNodes.map((node, index) => ({
+        ...node,
+        ...(index % 4 < 3 && { status: (['good', 'warning', 'bad'] as const)[index % 4] }),
+      })),
+    },
+    width: 900,
+  },
   { name: 'three targets on different layers', chart: threeTargets },
   { name: 'subscription app, to the right', chart: { ...subscription, direction: 'right' } },
   { name: 'many children', chart: regions, width: 1136 },

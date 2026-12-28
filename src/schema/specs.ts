@@ -194,9 +194,23 @@ const metric = {
   format: valueFormat.optional().describe('Default: format of the chart'),
 }
 
-const nodeText = z.string().optional()
-
 const metrics = {
+  nodes: z.array(
+    z.strictObject({
+      id,
+      label,
+      sublabel: z
+        .string()
+        .optional()
+        .describe('What exactly it counts, right below the label, e.g. Last 30 days'),
+      ...metric,
+      status: z
+        .enum(statuses)
+        .optional()
+        .describe('good: on track. warning: at risk. bad: off track'),
+      description: z.string().optional(),
+    }),
+  ),
   links: z
     .array(
       z.strictObject({
@@ -216,22 +230,6 @@ const metrics = {
   compareLabel,
 }
 
-const relations = {
-  nodes: z.array(
-    z.strictObject({
-      id,
-      label,
-      ...metric,
-      status: z
-        .enum(statuses)
-        .optional()
-        .describe('good: on track. warning: at risk. bad: off track'),
-      description: nodeText,
-    }),
-  ),
-  ...metrics,
-}
-
 /** Schemas that several types use, by the names they have in a prompt. */
 export const namedSchemas = {
   Format: valueFormat,
@@ -241,7 +239,7 @@ export const namedSchemas = {
   References: referenceList,
   Periods: retention.x,
   Cohorts: retention.series,
-  MetricNodes: relations.nodes,
+  MetricNodes: metrics.nodes,
   MetricLinks: metrics.links,
 }
 
@@ -469,20 +467,10 @@ export const specSchemas = {
       type: z.literal('metric-tree'),
       ...first,
       direction: treeDirection,
-      nodes: z
-        .array(
-          z.strictObject({
-            id,
-            label,
-            sublabel: nodeText.describe(
-              'What exactly it counts, right below the label, e.g. Last 30 days',
-            ),
-            ...metric,
-            description: nodeText,
-          }),
-        )
-        .describe('Exactly one, the top metric, has no target. Links do not go in a circle'),
       ...metrics,
+      nodes: metrics.nodes.describe(
+        'Exactly one, the top metric, has no target. Links do not go in a circle',
+      ),
     })
     .describe('The components and drivers of one top metric; a metric can have several targets'),
   tree: z
@@ -490,13 +478,13 @@ export const specSchemas = {
       type: z.literal('tree'),
       ...first,
       direction: treeDirection,
-      ...relations,
+      ...metrics,
     })
     .describe(
       'A hierarchy with numbers where every node but the root has one parent, e.g. sales by region and city',
     ),
   network: z
-    .strictObject({ type: z.literal('network'), ...first, ...relations })
+    .strictObject({ type: z.literal('network'), ...first, ...metrics })
     .describe('Metrics that act on each other, also in a circle or without one on top'),
   table: z
     .strictObject({

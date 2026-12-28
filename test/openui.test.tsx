@@ -286,7 +286,7 @@ test('data that several types share has one name, whichever of them are chosen',
   const all = library.prompt()
   for (const [call, types] of [
     ['x: Periods, series: Cohorts', ['retention-heatmap', 'retention-curve']],
-    ['nodes: MetricNodes, links: MetricLinks', ['tree', 'network']],
+    ['nodes: MetricNodes, links: MetricLinks', ['metric-tree', 'tree', 'network']],
   ] as const) {
     for (const type of types) expect(createDemoLibrary([type]).prompt(), type).toContain(call)
     expect(all.split(call)).toHaveLength(types.length + 1)

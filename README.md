@@ -243,27 +243,26 @@ export function Revenue(props: { mode: 'light' | 'dark' }) {
 
 The component of a type has its name: `retention-curve` is `RetentionCurveChart`.
 
-| `type`                                 | Data                                                                                                                    | Options of its own        |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `line`                                 | `x`, `series: {name, values, previous?}[]`                                                                              | `cumulative`              |
-| `area`                                 | same                                                                                                                    | `stacked`                 |
-| `bar`                                  | same                                                                                                                    | `stacked`, `horizontal`   |
-| `slope`                                | same, with exactly two `x`                                                                                              |                           |
-| `lifecycle-bar`                        | same; the names are `new`, `returning`, `resurrecting` and `dormant`                                                    |                           |
-| `retention-heatmap`, `retention-curve` | `x` periods after the start, `series: {name, size, values, incomplete?}[]`                                              | `interval`                |
-| `scatter`                              | `series: {name, points: {x, y, size?, label?}[]}[]`                                                                     | `sizeFormat`, `sizeLabel` |
-| `kpi`                                  | `value`, `previous?`, `trend?` with its `x?`                                                                            |                           |
-| `pie`, `donut`, `proportion-bar`       | `parts: {label, value, other?}[]`                                                                                       | `total`                   |
-| `map`                                  | same; `label` is an ISO 3166-1 alpha-2 code                                                                             |                           |
-| `funnel`                               | `steps: {label, value}[]`                                                                                               | `direction`               |
-| `heatmap`                              | `x`, `y`, `values` with a row per `y`                                                                                   |                           |
-| `boxplot`                              | `boxes: {label, min, q1, median, q3, max, mean?, count?, outliers?}[]`                                                  |                           |
-| `histogram`                            | `bins: {from, to, count}[]`                                                                                             |                           |
-| `sankey`                               | `nodes: {id, label?, value?, stopped?, other?}[]`, `links: {source, target, value}[]`                                   |                           |
-| `funnel-flow`                          | same, with `step?` on nodes                                                                                             |                           |
-| `metric-tree`                          | `nodes: {id, label?, sublabel?, value?, previous?, format?, description?}[]`, `links: {source, target, kind, label?}[]` | `direction`               |
-| `tree`, `network`                      | same, with `status?` instead of `sublabel?` on nodes                                                                    | `direction` of a `tree`   |
-| `table`                                | `columns: {label, format?}[]`, `rows` of cells                                                                          |                           |
+| `type`                                 | Data                                                                                                                             | Options of its own              |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `line`                                 | `x`, `series: {name, values, previous?}[]`                                                                                       | `cumulative`                    |
+| `area`                                 | same                                                                                                                             | `stacked`                       |
+| `bar`                                  | same                                                                                                                             | `stacked`, `horizontal`         |
+| `slope`                                | same, with exactly two `x`                                                                                                       |                                 |
+| `lifecycle-bar`                        | same; the names are `new`, `returning`, `resurrecting` and `dormant`                                                             |                                 |
+| `retention-heatmap`, `retention-curve` | `x` periods after the start, `series: {name, size, values, incomplete?}[]`                                                       | `interval`                      |
+| `scatter`                              | `series: {name, points: {x, y, size?, label?}[]}[]`                                                                              | `sizeFormat`, `sizeLabel`       |
+| `kpi`                                  | `value`, `previous?`, `trend?` with its `x?`                                                                                     |                                 |
+| `pie`, `donut`, `proportion-bar`       | `parts: {label, value, other?}[]`                                                                                                | `total`                         |
+| `map`                                  | same; `label` is an ISO 3166-1 alpha-2 code                                                                                      |                                 |
+| `funnel`                               | `steps: {label, value}[]`                                                                                                        | `direction`                     |
+| `heatmap`                              | `x`, `y`, `values` with a row per `y`                                                                                            |                                 |
+| `boxplot`                              | `boxes: {label, min, q1, median, q3, max, mean?, count?, outliers?}[]`                                                           |                                 |
+| `histogram`                            | `bins: {from, to, count}[]`                                                                                                      |                                 |
+| `sankey`                               | `nodes: {id, label?, value?, stopped?, other?}[]`, `links: {source, target, value}[]`                                            |                                 |
+| `funnel-flow`                          | same, with `step?` on nodes                                                                                                      |                                 |
+| `metric-tree`, `tree`, `network`       | `nodes: {id, label?, sublabel?, value?, previous?, format?, status?, description?}[]`, `links: {source, target, kind, label?}[]` | `direction`, not of a `network` |
+| `table`                                | `columns: {label, format?}[]`, `rows` of cells                                                                                   |                                 |
 
 `x` holds categories, numbers or ISO dates (`2026-01`, `2026-01-31`, `2026-01-31T10:00Z`). Line and area charts place dates and numbers at their true distance. Dates are shown as written, without converting time zones. Years are numbers; in a column of a table they need the format `year`, or 1998 reads 1,998.
 

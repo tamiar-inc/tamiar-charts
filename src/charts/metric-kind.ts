@@ -62,6 +62,7 @@ export const metricKind = ({
     const leaves = group(links, ({ source }) => source)
     const hasPrevious = nodes.some(({ previous }) => previous !== null)
     const hasStatus = nodes.some(({ status }) => status)
+    const hasSublabel = nodes.some(({ sublabel }) => sublabel)
     const isDescribed = nodes.some(({ description }) => description)
     const compareLabel = options.compareLabel ?? text.previous
 
@@ -85,7 +86,7 @@ export const metricKind = ({
       notes: [],
       summary: listValues(
         nodes.map((node) => ({
-          label: node.label,
+          label: node.sublabel ? `${node.label} (${node.sublabel})` : node.label,
           value: [
             node.value === undefined ? '' : print(node),
             node.status && text.statuses[node.status],
@@ -98,6 +99,7 @@ export const metricKind = ({
       table: () => ({
         columns: [
           '',
+          ...(hasSublabel ? [text.sublabel] : []),
           text.value,
           ...(hasPrevious ? [compareLabel, text.change] : []),
           ...(hasStatus ? [text.status] : []),
@@ -106,6 +108,7 @@ export const metricKind = ({
         ],
         rows: nodes.map((node, index) => [
           node.label,
+          ...(hasSublabel ? [node.sublabel ?? '–'] : []),
           print(node),
           ...(hasPrevious
             ? [print({ ...node, value: node.previous ?? undefined }), change(node)]
@@ -125,9 +128,10 @@ export const metricKind = ({
         if (series === NODES) {
           const node = nodes[index]
           if (!node) return null
-          const { label, value, previous, status, description } = node
+          const { label, sublabel, value, previous, status, description } = node
           return {
             title: label,
+            ...(sublabel && { note: sublabel }),
             rows: [
               ...(value === undefined ? [] : [{ name: text.value, value: print(node) }]),
               ...(previous === null

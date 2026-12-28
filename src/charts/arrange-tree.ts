@@ -15,6 +15,7 @@ import {
   arrowMark,
   BETWEEN,
   CARD,
+  cardHeight,
   GAP,
   labelMark,
   lineMark,
@@ -38,15 +39,17 @@ const countSlots = (places: number[]) => (max(places) ?? 0) + 1
 /** The least height that the cards need. */
 export function treeHeight(metrics: Metrics): number {
   const { options, layers, edges } = metrics
+  const high = cardHeight(metrics)
   return options.direction === 'down'
-    ? lengthOf(countLayers(layers), CARD.height, spaceBelow(metrics))
-    : lengthOf(countSlots(placeTree(layers, edges)), CARD.height, GAP)
+    ? lengthOf(countLayers(layers), high, spaceBelow(metrics))
+    : lengthOf(countSlots(placeTree(layers, edges)), high, GAP)
 }
 
 /** A tree from its root: the links of a parent leave it as one, and part between the layers. */
 export const arrangeTree: Arrange = (metrics, size, measure) => {
   const { options, layers, edges } = metrics
   const { links, direction } = options
+  const high = cardHeight(metrics)
   const isDown = direction === 'down'
   const places = placeTree(layers, edges)
   const [count, slots] = [countLayers(layers), countSlots(places)]
@@ -62,7 +65,7 @@ export const arrangeTree: Arrange = (metrics, size, measure) => {
   const wide = Math.max(CARD.width, Math.min(CARD.most, room))
 
   // Along the direction, and across it.
-  const [depth, breadth] = isDown ? [CARD.height, wide] : [wide, CARD.height]
+  const [depth, breadth] = isDown ? [high, wide] : [wide, high]
   const space = isDown ? size.height : size.width
   const between =
     count > 1 ? Math.min(most, Math.max(least, (space - count * depth) / (count - 1))) : 0
@@ -74,7 +77,7 @@ export const arrangeTree: Arrange = (metrics, size, measure) => {
   const boxes = places.map((place, index): Rect => {
     const along = layers[index]! * (depth + between)
     const across = first + place * (breadth + GAP)
-    return { width: wide, height: CARD.height, ...pointIn(direction, along, across) }
+    return { width: wide, height: high, ...pointIn(direction, along, across) }
   })
 
   const trunk = Math.min(between / 2, hasLabels(metrics) ? TRUNK : Infinity)

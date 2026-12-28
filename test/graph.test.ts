@@ -17,6 +17,8 @@ import { placeTree } from '../src/core/place-tree.ts'
 import { routeAt } from '../src/core/route.ts'
 import { spread } from '../src/core/spread.ts'
 import { type TreeSpec, validate } from '../src/schema/index.ts'
+import { toHtml } from '../src/view/element.ts'
+import { drawCards } from '../src/view/cards.ts'
 import { context, draw, measure, only } from './draw.ts'
 
 test('a node comes after everything that leads to it', () => {
@@ -240,6 +242,30 @@ test('a tree grows from its root, and says value, change, status and kind of lin
     const link = move({ index: 0, series: NODES }, key)!
     expect(link).toEqual({ index: 0, series: LINKS })
     expect(move(link, key)).toEqual({ index: 1, series: NODES })
+  }
+})
+
+test('cards of trees and networks have room for a sublabel if one has it', () => {
+  const nodes = tree.nodes.map((node, index) => ({
+    ...node,
+    ...(index === 0 && { sublabel: 'This year' }),
+  }))
+  for (const kind of [treeKind, networkKind]) {
+    const [plain, full] = [tree, { ...tree, nodes }].map((spec) => draw(kind, spec))
+    const heights = full!.drawing.cards!.map(({ height }) => height)
+    expect(new Set(heights)).toEqual(new Set([plain!.drawing.cards![0]!.height + 14]))
+    expect(full!.model.height!).toBeGreaterThan(plain!.model.height!)
+    const html = toHtml(drawCards(full!.drawing.cards!))
+    expect(html.match(/<small>This year<\/small>/g)).toHaveLength(1)
+    expect(full!.model.table().columns.slice(0, 3)).toEqual(['', 'Detail', 'Value'])
+  }
+})
+
+test('a type that an error advises takes the same nodes', () => {
+  const nodes = [{ id: 'a', sublabel: 'Today', status: 'good' }, { id: 'b' }]
+  const links = [{ source: 'b', target: 'a', kind: 'driver' }]
+  for (const type of ['metric-tree', 'tree', 'network']) {
+    expect(validate({ type, nodes, links }), type).toMatchObject({ ok: true })
   }
 })
 

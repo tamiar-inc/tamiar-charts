@@ -52,6 +52,16 @@ const wrong = {
 export const tree: Story[] = [
   { name: 'regions and cities', chart: sales },
   { name: 'to the right', chart: { ...sales, direction: 'right' } },
+  {
+    name: 'with sublabels',
+    chart: {
+      ...sales,
+      nodes: sales.nodes.map((node, index) => ({
+        ...node,
+        ...(index < 3 && { sublabel: index === 0 ? 'This quarter' : 'All stores and online' }),
+      })),
+    },
+  },
   { name: 'many children, no change', chart: wide },
   { name: 'lower than it needs', chart: { ...wide, height: 200, direction: 'right' } },
   {
@@ -132,6 +142,14 @@ const relations: NetworkSpec = {
 export const network: Story[] = [
   { name: 'relations with a circle', chart: relations, width: 900 },
   { name: 'in a column', chart: relations },
+  {
+    name: 'with sublabels',
+    chart: {
+      ...relations,
+      nodes: relations.nodes.map((node) => ({ ...node, sublabel: 'Last 30 days' })),
+    },
+    width: 900,
+  },
   {
     name: 'both ways',
     chart: {

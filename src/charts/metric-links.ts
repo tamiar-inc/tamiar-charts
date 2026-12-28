@@ -5,7 +5,7 @@ import type { Measure } from '../core/measure.ts'
 import type { LinkKind, MetricsOptions } from '../core/read-graph.ts'
 import type { Direction } from '../core/direction.ts'
 import type { Elbow } from '../core/elbow.ts'
-import type { Card } from '../view/cards.ts'
+import { type Card, SUBLABEL } from '../view/cards.ts'
 import type { Wire } from './graph.ts'
 import type { Drawing } from './plotted-chart.ts'
 
@@ -36,7 +36,12 @@ export type Arrange = (
   measure: Measure,
 ) => Arrangement
 
-export const CARD = { width: 116, most: 184, height: 54 }
+export const CARD = { width: 116, most: 184 }
+
+/** All cards are as high as the fullest one. */
+export const cardHeight = ({ cards }: Metrics): number =>
+  54 + (cards.some(({ sublabel }) => sublabel) ? SUBLABEL : 0)
+
 /** Between the cards of a layer. */
 export const GAP = 14
 /** Between two layers. */

@@ -13,6 +13,7 @@ import {
   arrowMark,
   BETWEEN,
   CARD,
+  cardHeight,
   GAP,
   labelMark,
   lineMark,
@@ -30,19 +31,23 @@ const INSET = ARROW + TURN / 2
 const BESIDE = ARROW + 3
 
 /** The least height that the cards need. */
-export const networkHeight = ({ layers, edges }: Metrics): number =>
-  layerLength({
+export function networkHeight(metrics: Metrics): number {
+  const { layers, edges } = metrics
+  const high = cardHeight(metrics)
+  return layerLength({
     layers,
     edges,
-    sizes: layers.map(() => CARD.height),
+    sizes: layers.map(() => high),
     edgeSizes: edges.map(() => PASS),
     gap: GAP,
   })
+}
 
 /** Any graph, from cause to effect. */
 export const arrangeNetwork: Arrange = (metrics, size, measure) => {
   const { options, layers, edges } = metrics
   const { nodes, links } = options
+  const high = cardHeight(metrics)
   const count = countLayers(layers)
   const labels = links.map(({ label = '' }) => label)
   const widest = max(labels, measure) ?? 0
@@ -58,7 +63,7 @@ export const arrangeNetwork: Arrange = (metrics, size, measure) => {
   const { centers, ways } = placeLayers({
     layers,
     edges,
-    sizes: nodes.map(() => CARD.height),
+    sizes: nodes.map(() => high),
     edgeSizes: links.map(() => PASS),
     gap: GAP,
     length: height,
@@ -69,16 +74,16 @@ export const arrangeNetwork: Arrange = (metrics, size, measure) => {
   }
   const boxes = nodes.map((_, index): Rect => ({
     x: columns.at[layers[index]!]!,
-    y: centers[index]! - CARD.height / 2,
+    y: centers[index]! - high / 2,
     width: wide,
-    height: CARD.height,
+    height: high,
   }))
   const wires = connectLayers({
     edges,
     layers,
     columns,
     ways,
-    ...placePorts(edges, centers, ways),
+    ...placePorts(edges, centers, ways, high),
     insets: [INSET, Math.max(INSET, labelRoom)],
   })
   return {
@@ -94,7 +99,7 @@ export const arrangeNetwork: Arrange = (metrics, size, measure) => {
 }
 
 /** Links meet a card one below the other, in the order of what is at their other end. */
-function placePorts(edges: Edge[], centers: number[], ways: number[][]) {
+function placePorts(edges: Edge[], centers: number[], ways: number[][], high: number) {
   const all = edges.map((_, index) => index)
   const ports = (end: 0 | 1): number[] => {
     const placed: number[] = []
@@ -104,7 +109,7 @@ function placePorts(edges: Edge[], centers: number[], ways: number[][]) {
       const own = all
         .filter((link) => edges[link]![end] === node)
         .sort((a, b) => toward(a) - toward(b))
-      const step = Math.min(14, (CARD.height - 16) / Math.max(1, own.length - 1))
+      const step = Math.min(14, (high - 16) / Math.max(1, own.length - 1))
       own.forEach((link, index) => {
         placed[link] = center + (index - (own.length - 1) / 2) * step
       })

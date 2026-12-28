@@ -197,8 +197,20 @@ test('says sublabels, all targets, and numbers in full', () => {
 test('a card has its sublabel right below its label', () => {
   const { drawing } = draw(metricTreeKind, product)
   const html = toHtml(drawMetricCards(drawing.cards!))
-  expect(html).toContain('<b>Orders</b><small>Last 30 days</small><strong>1.23M</strong>')
+  expect(html).toContain('<b>Orders</b></div><small>Last 30 days</small><strong>1.23M</strong>')
   expect(html.match(/<small>/g)).toHaveLength(1)
+})
+
+test('a card has the icon of its status beside its label, and the table says it', () => {
+  const nodes = [{ id: 'a', status: 'bad' }, { id: 'b' }]
+  const { model, drawing } = draw(metricTreeKind, { nodes, links: [component('b', 'a')] })
+  const html = toHtml(drawMetricCards(drawing.cards!))
+  expect(html).toMatch(/<b>a<\/b><svg class="tc-bad"/)
+  expect(html.match(/<svg/g)).toHaveLength(1)
+  expect(model.table().rows.map(([name, , status]) => [name, status])).toEqual([
+    ['a', 'Off track'],
+    ['b', '–'],
+  ])
 })
 
 test('the name of the chart tells metrics apart that differ by their sublabel only', () => {
@@ -326,11 +338,11 @@ test.each<[string, object, string, RegExp, RegExp]>([
     /use a network for metrics that act on each other/,
   ],
   [
-    'a status',
-    { nodes: [{ id: 'revenue', status: 'good' }], links: [] },
+    'another status',
+    { nodes: [{ id: 'revenue', status: 'red' }], links: [] },
     'nodes[0].status',
-    /not a prop of nodes\[0\]/,
-    /Remove it/,
+    /is "red"/,
+    /good, warning or bad/,
   ],
   [
     'a sublabel that is no text',

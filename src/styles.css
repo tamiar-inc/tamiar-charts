@@ -451,13 +451,23 @@ button.tc-key[aria-pressed='true'] {
   text-align: center;
 }
 
-.tc-card-label svg {
+.tc-card svg {
   flex: none;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* The height is in view/cards.ts. */
+.tc-card small {
+  overflow: hidden;
+  color: var(--tc-dim);
+  font-size: 11px;
+  line-height: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .tc-card-value {
@@ -494,7 +504,13 @@ button.tc-key[aria-pressed='true'] {
   inset: 0;
 }
 
-.tc-metric :is(b, small) {
+.tc-metric-label {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.tc-metric :is(.tc-metric-label, b, small) {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -503,12 +519,6 @@ button.tc-key[aria-pressed='true'] {
 .tc-metric b {
   font-size: 12px;
   font-weight: 500;
-}
-
-.tc-metric small {
-  color: var(--tc-dim);
-  font-size: inherit;
-  line-height: 14px;
 }
 
 .tc-metric strong {

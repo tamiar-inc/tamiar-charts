@@ -18,6 +18,9 @@ export type Card = Rect & {
   quiet?: boolean
 }
 
+/** Height of a sublabel in pixels, as in styles.css. */
+export const SUBLABEL = 14
+
 /** Told apart by shape too. */
 const icons: Record<Status, string> = {
   good: 'M8 1.5A6.5 6.5 0 1 1 7.99 1.5ZM5 8.2L7.2 10.4L11 6',
@@ -25,7 +28,7 @@ const icons: Record<Status, string> = {
   bad: 'M8 1.5A6.5 6.5 0 1 1 7.99 1.5ZM5.7 5.7L10.3 10.3M10.3 5.7L5.7 10.3',
 }
 
-const statusIcon = (status: Status): Element =>
+export const statusIcon = (status: Status): Element =>
   h(
     'svg',
     { class: `tc-${status}`, width: 14, height: 14, viewBox: '0 0 16 16' },
@@ -37,28 +40,30 @@ export const drawCards = (cards: Card[]): Element =>
   h(
     'div',
     { class: 'tc-cards', 'aria-hidden': true },
-    cards.map(({ x, y, width, height, label, badge, value, note, change, status, quiet }) =>
-      h(
-        'div',
-        {
-          class: quiet ? 'tc-card tc-card-quiet' : 'tc-card',
-          style: { left: x, top: y, width, height },
-        },
+    cards.map(
+      ({ x, y, width, height, label, sublabel, badge, value, note, change, status, quiet }) =>
         h(
           'div',
-          { class: 'tc-card-label' },
-          badge && h('b', null, badge),
-          h('span', null, label),
-          status && statusIcon(status),
-        ),
-        value !== undefined &&
+          {
+            class: quiet ? 'tc-card tc-card-quiet' : 'tc-card',
+            style: { left: x, top: y, width, height },
+          },
           h(
             'div',
-            { class: 'tc-card-value' },
-            h('strong', null, value),
-            change && changeText(change),
-            note && h('span', { class: 'tc-muted' }, note),
+            { class: 'tc-card-label' },
+            badge && h('b', null, badge),
+            h('span', null, label),
+            status && statusIcon(status),
           ),
-      ),
+          sublabel && h('small', null, sublabel),
+          value !== undefined &&
+            h(
+              'div',
+              { class: 'tc-card-value' },
+              h('strong', null, value),
+              change && changeText(change),
+              note && h('span', { class: 'tc-muted' }, note),
+            ),
+        ),
     ),
   )

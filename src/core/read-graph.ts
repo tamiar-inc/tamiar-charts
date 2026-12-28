@@ -296,15 +296,12 @@ export const linkKinds = ['component', 'driver'] as const
 export type LinkKind = (typeof linkKinds)[number]
 
 export type MetricNode = GraphNode & {
+  /** What exactly it counts, below its name. */
+  sublabel?: string
   previous: Value
   format: ValueFormat
+  status?: Status
   description?: string
-} & OwnProps
-/** What only some types have. */
-type OwnProps = {
-  status?: Status | undefined
-  /** What exactly it counts, below its name. */
-  sublabel?: string | undefined
 }
 export type MetricLink = GraphLink & { kind: LinkKind; label?: string }
 
@@ -317,15 +314,6 @@ export type MetricsOptions = {
   legend?: boolean
 }
 
-type ReadText = (value: unknown, path: string) => string | undefined
-
-type ReadOwn = (
-  item: Record<string, unknown>,
-  path: string,
-  report: Report,
-  text: ReadText,
-) => OwnProps
-
 type CheckRoot = (
   nodes: GraphNode[],
   links: GraphLink[],
@@ -336,26 +324,33 @@ type CheckRoot = (
 function readMetrics(
   props: Props,
   loading = false,
-  readOwn: ReadOwn,
   /** For types with one node on top, from which they lead down or to the right. */
   checkRoot?: CheckRoot,
 ): Read<MetricsOptions> {
   const read = createReader(props, loading)
   const { report, reportMissing } = read
   const format = read.format('format') ?? 'number'
-  const text: ReadText = (value, path) => {
+  const text = (value: unknown, path: string): string | undefined => {
     if (typeof value === 'string') return value || undefined
     if (value != null) report(path, `${path} is ${show(value)}`, 'Use a string.')
     return undefined
+  }
+  const statusOf = (value: unknown, path: string): Status | undefined => {
+    const status = statuses.find((name) => name === value)
+    if (value != null && !status) {
+      report(path, `${path} is ${show(value)}`, 'Use good, warning or bad.')
+    }
+    return status
   }
   const { nodes, links } = readGraph(
     read,
     props,
     '{source, target, kind}',
     (item, path) => ({
+      sublabel: text(item.sublabel, `${path}.sublabel`),
       previous: read.number(item.previous, `${path}.previous`, 'Use a finite number.'),
       format: read.formatOf(item.format, `${path}.format`) ?? format,
-      ...readOwn(item, path, report, text),
+      status: statusOf(item.status, `${path}.status`),
       description: text(item.description, `${path}.description`),
     }),
     (item, path) => {
@@ -386,27 +381,14 @@ function readMetrics(
   }
 }
 
-const readStatus: ReadOwn = (item, path, report) => {
-  const status = statuses.find((name) => name === item.status)
-  if (item.status != null && !status) {
-    report(`${path}.status`, `${path}.status is ${show(item.status)}`, 'Use good, warning or bad.')
-  }
-  return { status }
-}
-
 export const readNetwork = (props: Props, loading?: boolean): Read<MetricsOptions> =>
-  readMetrics(props, loading, readStatus)
+  readMetrics(props, loading)
 
 export const readTree = (props: Props, loading?: boolean): Read<MetricsOptions> =>
-  readMetrics(props, loading, readStatus, checkTree)
+  readMetrics(props, loading, checkTree)
 
 export const readMetricTree = (props: Props, loading?: boolean): Read<MetricsOptions> =>
-  readMetrics(
-    props,
-    loading,
-    (item, path, _, text) => ({ sublabel: text(item.sublabel, `${path}.sublabel`) }),
-    checkMetricTree,
-  )
+  readMetrics(props, loading, checkMetricTree)
 
 const checkTree: CheckRoot = (nodes, links, report, reportMissing) => {
   const parents = group(links, ({ source }) => source)
