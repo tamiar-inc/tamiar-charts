@@ -272,7 +272,7 @@ The component of a type has its name: `retention-curve` is `RetentionCurveChart`
 - `other` marks what collects the rest; it is gray. `stopped` is how many people went nowhere from a node.
 - `incomplete` on a cohort counts its own last periods. Leave out those that have not begun.
 - `links` go from cause to effect: in a tree from a child to its parent, with the `kind` `component` or `driver`. `status` is `good`, `warning` or `bad`.
-- `metric-tree` is what makes and drives the one metric on top, and a metric can have several targets, but not in a circle. `tree` is a hierarchy with one parent each, e.g. sales by region and city, and `network` is for metrics that act on each other or have nothing on top. `sublabel` says what exactly a metric counts, e.g. `Last 30 days`.
+- `metric-tree` has the components and drivers of the one metric on top, and a metric can have several targets, but not in a circle. `tree` is a hierarchy with one parent each, e.g. sales by region and city, and `network` is for metrics that act on each other or have nothing on top. `sublabel` says what exactly a metric counts, e.g. `Last 30 days`.
 
 ## Options
 
@@ -285,12 +285,12 @@ Only the data is required. A prop means the same in every type that has it.
 | `format`                           | `number`, `compact`, `percent` (0.25 is 25%), `duration` (seconds), `currency:USD`                                 |
 | `xFormat`                          | The same for numbers in `x`, and `year` (1998), `date` (milliseconds since 1970)                                   |
 | `xLabel`, `yLabel`                 | Names of the axes                                                                                                  |
-| `legend`                           | Shown by default when there is more than one key, or no title                                                      |
+| `legend`                           | Shown by default where the chart needs it                                                                          |
 | `colors`                           | By name of a series or part: a color of the theme, 1 to 8, or a hex color                                          |
 | `references`                       | Lines: `{label, value}` or `{label, x}`                                                                            |
 | `direction`                        | Where a chart leads: `right` (default of a funnel) or `down` (default of trees)                                    |
 | `previous`, `compareLabel`         | Values of the period to compare with, and its name                                                                 |
-| `incomplete`                       | How many of the last `x` have not ended yet; drawn dashed                                                          |
+| `incomplete`                       | How many periods at the end have not ended yet; drawn dashed                                                       |
 | `interval`                         | Length of a period: `day`, `week` or `month`                                                                       |
 
 Only in code, not part of the spec: `loading`, `error`, `locale`, `className`, `theme` and `mode` (see Theme and language), and `onSelect` (not for KPIs and tables), which gets the data that was selected. React and Solid have `actions` too, elements at the top right; in Vue they are a slot, in Svelte a snippet.
@@ -374,7 +374,7 @@ months = ["2026-01", "2026-02", "2026-03"]
 pro = {name: "Pro", values: [31000, 32500, 12400]}
 ```
 
-- All types add about 3,500 tokens to the prompt, the four above 1,100.
+- All types add about 3,500 tokens to the prompt, the four above 900.
 - `ChartRenderer` is the `Renderer` of OpenUI with the same props. Its `onParseResult` gives a key in place of what a chart draws, and null for data that only charts use. In a plain `Renderer`, a chart is an error that says to use `ChartRenderer`.
 - Charts take finished data: texts, numbers, `true`, `false`, `null`, lists, objects, and names of statements with such data. They draw exactly what is written. Names that repeat more than a million characters of data are an error. The rest of a program can compute, query and use `$variables` as OpenUI does.
 - Anything else in a chart is one error, which says how to write it: `@Sum(plans)`, `4500 - 30`, `sales.rows`, a `Query` or `$variable`, and what can be read in two ways: `48,200`, `48k`, `12%`, `–5`, `2026-01` without quotes.

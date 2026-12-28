@@ -62,30 +62,30 @@ In Solid 2, everything is as in React, but from `@tamiar/charts/solid`.
 - bar: Compare categories, periods or parts that overlap
 - slope: Change of several series between exactly two x
 - kpi: One key figure, with its change and a small trend line
-- lifecycle-bar: Active people per period by whether they are new, returning or back, and who left
+- lifecycle-bar: Active people per period as new, returning or resurrecting, and those who went dormant
 - pie: Up to about 6 parts of a whole
 - donut: A pie with the total in the middle
 - proportion-bar: Parts of a whole as one flat bar, where there is little height
 - map: A value per country, as shades on a world map
 - funnel: How many people get through the steps of a process
-- scatter: How two numbers go together
-- boxplot: How values spread, compared between groups or periods
-- histogram: How often values of one number occur
-- heatmap: A value for every pair of two categories, e.g. weekday and hour
+- scatter: Relation between two numbers, as points
+- boxplot: Distribution of values, compared between groups or periods
+- histogram: Distribution of one number, as counts per range
+- heatmap: A value for every pair of x and y, e.g. weekday and hour
 - retention-heatmap: How many people of each cohort come back, as a table of shades
 - retention-curve: Retention as lines, to compare a few cohorts or groups
 - sankey: How much flows from node to node, e.g. people from page to page
 - funnel-flow: A funnel with the paths that people take before, between and after its steps
-- metric-tree: What makes and drives the top metric of a product; a metric can have several targets
+- metric-tree: The components and drivers of one top metric; a metric can have several targets
 - tree: A hierarchy with numbers where every node but the root has one parent, e.g. sales by region and city
-- network: Metrics that act on each other in any way, or without one on top
+- network: Metrics that act on each other, also in a circle or without one on top
 - table: Exact values, or more of them than a chart can show
 
-- One chart has one unit. Use two charts for revenue and orders.
-- Dates are ISO texts: "2026-01", "2026-01-31" or "2026-01-31T10:00Z". Years are numbers: 2026. In a table, their column has the format year.
+- All series of a chart have one unit. Use two charts for revenue and orders.
+- Dates are ISO strings: "2026-01", "2026-01-31" or "2026-01-31T10:00Z". Years are numbers: 2026. In a table, their column has the format year.
 - A value that is missing is null, never 0. Do not leave out its x.
 - Funnels, funnel flows and retention take counts of people. Conversion and shares are computed.
-- If the last period has not ended yet, say so with incomplete.
+- If the last period has not ended yet, set incomplete.
 
 ## For models that write charts
 
