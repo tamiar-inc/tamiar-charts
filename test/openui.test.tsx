@@ -276,10 +276,25 @@ test('the prompt has the chosen types only, and stays short', () => {
   expect(prompt).not.toMatch(/PieChart|FunnelChart|Steps|cohort/)
   const base = createDemoLibrary([]).prompt().length
   expect(prompt.length - base).toBeLessThan(4000)
-  expect(library.prompt().length - base).toBeLessThan(14_000)
+  expect(library.prompt().length - base).toBeLessThan(13_500)
   expect(defineCharts(['retention-curve']).components.map(({ name }) => name)).toEqual([
     'RetentionCurveChart',
   ])
+})
+
+test('what most charts take is explained without types, before the exceptions', () => {
+  const prompt = library.prompt()
+  expect(prompt).toContain('- x: ISO dates')
+  expect(prompt).toContain('- x (KpiChart): ')
+  expect(prompt).toContain('- x (LifecycleBarChart): ISO dates of the periods')
+  // Other charts have such nodes without the rule.
+  expect(prompt).toContain('- nodes (MetricTreeChart): Only the top metric')
+})
+
+test('every signature has the texts of a chart, as models forget them otherwise', () => {
+  const calls = library.prompt().match(/^\w+Chart\(.*/gm)!
+  expect(calls).toHaveLength(23)
+  for (const call of calls) expect(call).toContain('description?: string, footnote?: string')
 })
 
 test('data that several types share has one name, whichever of them are chosen', () => {

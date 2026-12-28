@@ -1,3 +1,4 @@
+import { sum } from 'd3-array'
 import * as z from 'zod'
 import { chartRules } from '../schema/guide.ts'
 import type { ChartType } from '../schema/specs.ts'
@@ -7,14 +8,13 @@ const calls = [
   'Title and format come first, then the data, then one object with only the options you need.',
   'Give longer data statements of their own, after the chart.',
   'Charts take finished values: write results, not @functions, operators, fields, a Query or $variables.',
-  'Write numbers in plain digits (48200, -5, 0.12 for 12%) and dates in quotes ("2026-01").',
+  'Write numbers in plain digits: 48200, -5, 0.12 for 12%.',
 ]
 
 const example = (name: string) => `Example:
-revenue = ${name}("Revenue", "currency:USD", months, [pro, team], {incomplete: 1})
+revenue = ${name}("Revenue", "currency:USD", months, plans, {description: "Without refunds", incomplete: 1})
 months = ["2026-01", "2026-02", "2026-03"]
-pro = {name: "Pro", values: [31000, 32500, 12400]}
-team = {name: "Team", values: [null, 9200, 4100]}`
+plans = [{name: "Pro", values: [31000, 32500, 12400]}, {name: "Team", values: [null, 9200, 4100]}]`
 
 /** What the signatures in a prompt cannot say: rules, and the descriptions in the schemas. */
 export function notesFor(types: readonly ChartType[]): string[] {
@@ -43,13 +43,15 @@ export function notesFor(types: readonly ChartType[]): string[] {
   }
   for (const type of types) collectProps(type, shapeOf(type))
 
-  const notes = [...found].flatMap(([path, texts]) =>
-    [...texts].map(([text, own]) => {
-      const isForAll = own.length === owners.get(path)!.size
-      const where = isForAll ? '' : ` (${own.map(nameOf).join(', ')})`
+  const notes = [...found].flatMap(([path, texts]) => {
+    const all = [...texts].sort(([, a], [, b]) => b.length - a.length)
+    // If every type has a text, the most common one goes without types, before the exceptions.
+    const isRule = sum(all, ([, own]) => own.length) === owners.get(path)!.size
+    return all.map(([text, own], index) => {
+      const where = isRule && index === 0 ? '' : ` (${own.map(nameOf).join(', ')})`
       return `${path}${where}: ${text}`
-    }),
-  )
+    })
+  })
   const series = types.find((type) => ['line', 'area', 'bar'].includes(type))
   return [
     ...(series ? [example(nameOf(series)), ''] : []),

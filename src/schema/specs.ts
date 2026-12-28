@@ -5,19 +5,18 @@ import { MAX_HEIGHT, MIN_HEIGHT } from '../core/read.ts'
 import { intervals, lifecycleStages } from '../core/read-presets.ts'
 import { directions } from '../core/direction.ts'
 
-const valueFormat = z
-  .union([
-    z.enum(['number', 'compact', 'percent', 'duration']),
-    z.templateLiteral(['currency:', z.string().regex(/^[A-Z]{3}$/)]),
-  ])
-  .describe(
-    'currency:USD for money, with any ISO 4217 code. percent: 0.25 is 25%. duration: seconds. compact: 1.2M',
-  )
+const valueFormat = z.union([
+  z.enum(['number', 'compact', 'percent', 'duration']),
+  z.templateLiteral(['currency:', z.string().regex(/^[A-Z]{3}$/)]),
+])
+
+const formats =
+  'percent (0.25 is 25%), duration (in seconds), compact (1.2M), currency:USD (any ISO 4217 code)'
 
 const xFormat = z
   .union([z.enum(['year', 'date']), valueFormat])
   .describe(
-    'For x that are numbers; ISO dates need none. year: 1998 instead of 1,998. date: milliseconds since 1970',
+    'Of x that are numbers, also year (1998, not 1,998) and date (milliseconds since 1970); not for ISO dates',
   )
 
 const values = z.array(z.number().nullable())
@@ -25,12 +24,12 @@ const values = z.array(z.number().nullable())
 /** Before the data, so that a streamed chart does not change its look at the end. */
 const first = {
   title: z.string().optional(),
-  format: valueFormat.optional(),
-  height: z.number().min(MIN_HEIGHT).max(MAX_HEIGHT).optional().describe('Total height in pixels'),
+  format: valueFormat.optional().describe(formats),
+  height: z.number().min(MIN_HEIGHT).max(MAX_HEIGHT).optional().describe('In pixels'),
 }
 
 const texts = {
-  description: z.string().optional().describe('One sentence under the title'),
+  description: z.string().optional().describe('Text under the title'),
   footnote: z.string().optional().describe('Source or caveat, under the chart'),
 }
 
@@ -40,7 +39,7 @@ const direction = z.enum(directions).optional()
 
 const x = z
   .array(z.union([z.string(), z.number()]))
-  .describe('Categories, numbers or ISO dates (2026-01 or 2026-01-31)')
+  .describe('ISO dates like 2026-01 or 2026-01-31, numbers, or categories')
 
 const compareLabel = z.string().optional().describe('What previous is, e.g. Last month')
 
@@ -50,9 +49,9 @@ const incomplete = z
   .int()
   .min(0)
   .optional()
-  .describe('How many periods at the end have not ended yet; drawn dashed')
+  .describe('How many periods at the end have not ended yet')
 
-const legend = z.boolean().optional().describe('Default: shown where the chart needs it')
+const legend = z.boolean().optional().describe('Default: if needed')
 
 const colorsByName = z.record(
   z.string(),
@@ -66,12 +65,16 @@ const colors = colorsByName
 const referenceList = z.array(
   z.strictObject({
     label: z.string(),
-    value: z.number().optional().describe('A line at this value, e.g. a goal'),
-    x: z.union([z.string(), z.number()]).optional().describe('A line at this x, e.g. a release'),
+    value: z.number().optional(),
+    x: z.union([z.string(), z.number()]).optional(),
   }),
 )
 
-const references = referenceList.optional().describe('Reference lines, each with either value or x')
+const references = referenceList
+  .optional()
+  .describe(
+    'Lines, each either at a value on the y-axis, e.g. a goal, or at an x, e.g. a release or a median',
+  )
 
 const axisLabels = { xLabel: z.string().optional(), yLabel: z.string().optional() }
 
@@ -83,7 +86,9 @@ const seriesItem = {
 const seriesList = z.array(
   z.strictObject({
     ...seriesItem,
-    previous: values.optional().describe('Same length: the values of the period to compare with'),
+    previous: values
+      .optional()
+      .describe('The values of the period to compare with, as many as in values'),
   }),
 )
 
@@ -100,17 +105,14 @@ const series = {
   compareLabel,
 }
 
-const other = z
-  .boolean()
-  .optional()
-  .describe('true if it collects everything not listed on its own; drawn gray')
+const other = z.boolean().optional().describe('true for all the rest together, e.g. Others')
 
 const parts = {
   total: z
     .number()
     .min(0)
     .optional()
-    .describe('The whole, if the parts are not all of it; the difference is shown as not listed'),
+    .describe('The whole, if the parts are not all of it; the chart adds the rest'),
   parts: z
     .array(z.strictObject({ label: z.string(), value: z.number().min(0), other }))
     .describe('They do not overlap; use a bar chart if they do'),
@@ -125,25 +127,23 @@ const retention = {
   title: first.title,
   height: first.height,
   interval,
-  x: z.array(z.int().min(0)).describe('Periods after the start: 0, 1, 2 and so on'),
-  series: z
-    .array(
-      z.strictObject({
-        name: z
-          .string()
-          .describe('ISO date of the period in which these people started, or the name of a group'),
-        size: z.number().min(0).describe('How many people started'),
-        values: people.describe(
-          'How many of them came back, per x; people, not shares. Leave out periods that have not begun',
-        ),
-        incomplete: z
-          .int()
-          .min(0)
-          .optional()
-          .describe('How many periods at the end of values have not ended yet'),
-      }),
-    )
-    .describe('One per cohort'),
+  x: z.array(z.int().min(0)).describe('Periods since the start: 0, 1, 2'),
+  series: z.array(
+    z.strictObject({
+      name: z
+        .string()
+        .describe('ISO date of the period in which they started, or name of the group'),
+      size: z.number().min(0).describe('How many people started'),
+      values: people.describe(
+        'How many people came back, per x, not shares; none for periods that have not begun',
+      ),
+      incomplete: z
+        .int()
+        .min(0)
+        .optional()
+        .describe('How many periods at the end of values have not ended yet'),
+    }),
+  ),
   ...texts,
   ...axisLabels,
   legend,
@@ -151,7 +151,7 @@ const retention = {
 
 const id = z.string().describe('Unique; the links name it')
 
-const label = z.string().optional().describe('Default: the id')
+const label = z.string().optional()
 
 const flowNode = {
   id,
@@ -170,28 +170,26 @@ const flowNode = {
 }
 
 const flowNodesNote =
-  'Links do not go in a circle: a page that comes again is another node, e.g. ids 1:/pricing and 3:/pricing'
+  'Links never go in a circle: a page that comes again is another node, e.g. 3:/pricing.'
 
 const flowLinks = z
   .array(z.strictObject({ source: z.string(), target: z.string(), value: z.number().min(0) }))
-  .describe('value: how much goes from the node source to the node target')
+  .describe('value: how much goes from source to target')
 
 const treeDirection = direction.describe('Default: down; right for many children or little width')
 
-const previous = z
-  .number()
-  .nullable()
-  .optional()
-  .describe('Value to compare with; shows the change')
+const previous = z.number().nullable().optional().describe('Value to compare with')
 
 const metric = {
   value: z
     .number()
     .nullable()
     .optional()
-    .describe('null shows No data; leave it out to show only the name'),
+    .describe('null shows No data, without it there is only the name'),
   previous,
-  format: valueFormat.optional().describe('Default: format of the chart'),
+  format: valueFormat
+    .optional()
+    .describe('If its unit is not that of the chart, e.g. number for a count in a chart of money'),
 }
 
 const metrics = {
@@ -199,15 +197,9 @@ const metrics = {
     z.strictObject({
       id,
       label,
-      sublabel: z
-        .string()
-        .optional()
-        .describe('What exactly it counts, right below the label, e.g. Last 30 days'),
+      sublabel: z.string().optional().describe('What exactly it counts, e.g. Last 30 days'),
       ...metric,
-      status: z
-        .enum(statuses)
-        .optional()
-        .describe('good: on track. warning: at risk. bad: off track'),
+      status: z.enum(statuses).optional().describe('warning: at risk. bad: off track'),
       description: z.string().optional(),
     }),
   ),
@@ -275,8 +267,8 @@ export const specSchemas = {
       ...texts,
       previous,
       compareLabel,
-      trend: values.optional().describe('Values over time for a small line'),
-      x: x.optional().describe('The x of each value in trend'),
+      trend: values.optional(),
+      x: x.optional().describe('The x of each value in trend, e.g. 2026-01'),
       xFormat: xFormat.optional(),
     })
     .describe('One key figure, with its change and a small trend line'),
@@ -293,7 +285,7 @@ export const specSchemas = {
             .describe(
               'new: active for the first time. returning: also active in the period before. resurrecting: back after a break. dormant: active in the period before, but not in this one',
             ),
-          values: people.describe('People per x; dormant is a positive number too, drawn below 0'),
+          values: people.describe('People per x, never negative, dormant neither'),
         }),
       ),
       ...texts,
@@ -326,7 +318,7 @@ export const specSchemas = {
       unmapped: z
         .array(z.strictObject({ label: z.string(), value: z.number() }))
         .optional()
-        .describe('Values that are not of one country, e.g. Unknown; listed below the map'),
+        .describe('Values that are not of one country, e.g. Unknown'),
       ...texts,
       legend,
     })
@@ -338,9 +330,7 @@ export const specSchemas = {
       direction: direction.describe('Default: right; down for long labels or little width'),
       steps: z
         .array(z.strictObject({ label: z.string(), value: z.number().min(0) }))
-        .describe(
-          'In order. value: how many did this step and all before; the conversion is computed',
-        ),
+        .describe('In order. value: how many did this step and all before'),
       ...texts,
     })
     .describe('How many people get through the steps of a process'),
@@ -357,7 +347,7 @@ export const specSchemas = {
             z.strictObject({
               x: z.number(),
               y: z.number(),
-              size: z.number().min(0).optional().describe('A third number, shown as area'),
+              size: z.number().min(0).optional(),
               label: z.string().optional(),
             }),
           ),
@@ -370,29 +360,27 @@ export const specSchemas = {
       colors,
       references,
     })
-    .describe('Relation between two numbers, as points'),
+    .describe('Relation between two numbers, as points; xFormat is for x, format for y'),
   boxplot: z
     .strictObject({
       type: z.literal('boxplot'),
       ...first,
       incomplete,
-      boxes: z.array(
-        z.strictObject({
-          label: z.string().describe('A category or an ISO date'),
-          min: z
-            .number()
-            .describe('End of the lower whisker: the lowest value that is not an outlier'),
-          q1: z.number(),
-          median: z.number(),
-          q3: z.number(),
-          max: z
-            .number()
-            .describe('End of the upper whisker: the highest value that is not an outlier'),
-          mean: z.number().optional(),
-          count: z.number().min(0).optional().describe('How many values there are'),
-          outliers: z.array(z.number()).optional(),
-        }),
-      ),
+      boxes: z
+        .array(
+          z.strictObject({
+            label: z.string().describe('ISO date like 2026-01, or a category'),
+            min: z.number(),
+            q1: z.number(),
+            median: z.number(),
+            q3: z.number(),
+            max: z.number(),
+            mean: z.number().optional(),
+            count: z.number().min(0).optional(),
+            outliers: z.array(z.number()).optional(),
+          }),
+        )
+        .describe('min and max: the lowest and highest value without the outliers'),
       ...texts,
       ...axisLabels,
       references,
@@ -405,21 +393,21 @@ export const specSchemas = {
       xFormat: xFormat.optional(),
       bins: z
         .array(z.strictObject({ from: z.number(), to: z.number(), count: z.number().min(0) }))
-        .describe(
-          'Ranges that do not overlap, each from (included) to (not included). from and to have the xFormat, count has the format',
-        ),
+        .describe('Ranges that do not overlap; to is not included'),
       ...texts,
       ...axisLabels,
       references,
     })
-    .describe('Distribution of one number, as counts per range'),
+    .describe(
+      'Distribution of one number x, as counts per range; xFormat is for the ranges, format for the counts',
+    ),
   heatmap: z
     .strictObject({
       type: z.literal('heatmap'),
       ...first,
       xFormat: xFormat.optional(),
       x,
-      y: x.describe('Like x, for the rows'),
+      y: x.describe('The rows; x are the columns'),
       values: z.array(values).describe('One row per y, each with one value per x'),
       ...texts,
       ...axisLabels,
@@ -454,7 +442,7 @@ export const specSchemas = {
               .min(1)
               .optional()
               .describe(
-                'Its number in the funnel: 1, 2, 3 and so on. Its value counts only who did all steps before. Leave out for what people did in between',
+                'Its number in the funnel, from 1; none for what people do in between. Its value counts only who did all steps before',
               ),
           }),
         )
@@ -462,7 +450,9 @@ export const specSchemas = {
       links: flowLinks,
       ...texts,
     })
-    .describe('A funnel with the paths that people take before, between and after its steps'),
+    .describe(
+      'A funnel with the paths that people take between its steps; who leaves is not a node, but stopped at the last one',
+    ),
   'metric-tree': z
     .strictObject({
       type: z.literal('metric-tree'),
@@ -470,7 +460,7 @@ export const specSchemas = {
       direction: treeDirection,
       ...metrics,
       nodes: metrics.nodes.describe(
-        'Exactly one, the top metric, has no target. Links do not go in a circle',
+        'Only the top metric has no target. Links never go in a circle',
       ),
     })
     .describe('The components and drivers of one top metric; a metric can have several targets'),
@@ -481,9 +471,7 @@ export const specSchemas = {
       direction: treeDirection,
       ...metrics,
     })
-    .describe(
-      'A hierarchy with numbers where every node but the root has one parent, e.g. sales by region and city',
-    ),
+    .describe('A hierarchy with numbers where every node but the root has one parent'),
   network: z
     .strictObject({ type: z.literal('network'), ...first, ...metrics })
     .describe('Metrics that act on each other, also in a circle or without one on top'),
@@ -499,7 +487,9 @@ export const specSchemas = {
       ),
       rows: z
         .array(z.array(z.union([z.string(), z.number(), z.null()])))
-        .describe('One cell per column; numbers as numbers, dates as ISO dates, null for no data'),
+        .describe(
+          'One cell per column: number (also for years), ISO date, text, or null for no data',
+        ),
       ...texts,
     })
     .describe('Exact values, or more of them than a chart can show'),

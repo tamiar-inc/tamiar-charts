@@ -373,7 +373,7 @@ months = ["2026-01", "2026-02", "2026-03"]
 pro = {name: "Pro", values: [31000, 32500, 12400]}
 ```
 
-- All types add about 3,500 tokens to the prompt, the four above 900.
+- All types add about 3,300 tokens to the prompt, the four above 900.
 - `ChartRenderer` is the `Renderer` of OpenUI with the same props. Its `onParseResult` gives a key in place of what a chart draws, and null for data that only charts use. In a plain `Renderer`, a chart is an error that says to use `ChartRenderer`.
 - Charts take finished data: texts, numbers, `true`, `false`, `null`, lists, objects, and names of statements with such data. They draw exactly what is written. Names that repeat more than a million characters of data are an error. The rest of a program can compute, query and use `$variables` as OpenUI does.
 - Anything else in a chart is one error, which says how to write it: `@Sum(plans)`, `4500 - 30`, `sales.rows`, a `Query` or `$variable`, and what can be read in two ways: `48,200`, `48k`, `12%`, `–5`, `2026-01` without quotes.

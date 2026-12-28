@@ -227,6 +227,10 @@ test('exports JSON Schema for one type and for all', () => {
   expect(all.oneOf.map((schema) => schema.properties.type.const)).toEqual(Object.keys(stories))
 })
 
+test('JSON Schema has no limits that say nothing', () => {
+  expect(JSON.stringify(jsonSchema())).not.toMatch(/9007199254740991|propertyNames/)
+})
+
 test('specs are plain data', () => {
   const spec: ChartSpec = { type: 'bar', x: ['a'], series: [{ name: 's', values: [1] }] }
   expect(validate(JSON.parse(JSON.stringify(spec)))).toEqual({ ok: true, spec })
