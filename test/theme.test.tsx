@@ -8,7 +8,7 @@ import {
   LineChart as ReactLineChart,
 } from '../src/react/index.ts'
 import { jsonSchema, validate } from '../src/schema/index.ts'
-import { classic } from '../src/themes/index.ts'
+import { primer } from '../src/themes/index.ts'
 
 const line = { x: ['a', 'b'], series: [{ name: 's', values: [1, 2] }] }
 
@@ -40,7 +40,7 @@ test('a wrong token or color does not compile', () => {
     { color1: undefined },
     null,
   ]
-  const { color1 } = classic
+  const { color1 } = primer
   for (const theme of [...themes.slice(1), ...wrong] as Theme[]) {
     const html = createChart(LineChart, line, { theme }).prerender()
     expect(styleOf(html)['--tc-c1']).toBe(`light-dark(${color1.light}, ${color1.dark})`)
@@ -98,7 +98,7 @@ test('chart, inner and outer provider and the default set each token, and the mo
     '--tc-c1': '#ccc',
     '--tc-c2': '#bbb',
     '--tc-c3': '#aaa',
-    '--tc-c4': `light-dark(${classic.color4.light}, ${classic.color4.dark})`,
+    '--tc-c4': `light-dark(${primer.color4.light}, ${primer.color4.dark})`,
   })
   expect(show({})['color-scheme']).toBe('dark')
   // Each on its own.

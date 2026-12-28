@@ -12,7 +12,7 @@ Svelte cannot tell what is reactive, so its wrapper copies all data ([`copy-spec
 
 The Solid wrapper has no JSX, because its compiler gives other code for a server, for a browser and for hydration. `dynamic` and `Portal` do the same in both builds of Solid, so one file is enough.
 
-[`theme.ts`](src/core/theme.ts) turns `theme` and `mode` into the style of the element around a chart, as CSS variables that are not an interface for hosts; defaults that come from the page are in [`styles.css`](src/styles.css). Charts name colors only by these variables, so another theme is only another style, and [`canvas.ts`](src/view/canvas.ts) paints again when the browser resolves them to other colors. A mark in `CUT_OUT` shows the page behind it. A new preset goes into [`src/themes`](src/themes) and has to pass [`palette.test.ts`](test/palette.test.ts).
+[`theme.ts`](src/core/theme.ts) turns `theme` and `mode` into the style of the element around a chart, as CSS variables that are not an interface for hosts; defaults that come from the page are in [`styles.css`](src/styles.css). Charts name colors only by these variables, so another theme is only another style, and [`canvas.ts`](src/view/canvas.ts) paints again when the browser resolves them to other colors. A mark in `CUT_OUT` shows the page behind it. The presets are made by [`scripts/presets.ts`](scripts/presets.ts) and have to pass [`palette.test.ts`](test/palette.test.ts).
 
 Props are defined once, in [`specs.ts`](src/schema/specs.ts), with the descriptions that models read. The OpenUI components, their order of arguments and the prompt are derived from it ([`arrange.ts`](src/openui/arrange.ts), [`notes.ts`](src/openui/notes.ts)). [`chart-reader.ts`](src/openui/chart-reader.ts) reads the finished data of a chart by a small grammar and knows what has not ended yet; it needs no zod. [`program.ts`](src/openui/program.ts) finds the charts in a program, and gives OpenUI the program with a key in place of what each chart draws, and without data that only charts use. [`program.random.test.tsx`](test/program.random.test.tsx) checks this at every point of random programs, and against the parser of OpenUI; `PROGRAMS=5000 bun run test program.random` takes more of them.
 
@@ -33,6 +33,7 @@ bun run screenshots  # gallery as images, while dev runs
 bun run build        # tsdown, then publint, attw and what each entry imports
 bun run size         # gzip size per import, after build
 bun run world        # borders of the map, from Natural Earth
+bun run presets      # colors of the presets, from ggsci
 ```
 
 The site of the docs is in [`website/`](website/README.md). It includes sections of the README by their heading. [`readme.spec.ts`](e2e/readme.spec.ts) runs the first example of the README and that of each framework as they are.

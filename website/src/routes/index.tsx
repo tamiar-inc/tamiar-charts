@@ -55,7 +55,7 @@ const features = [
   },
   {
     title: 'Fits your page',
-    body: 'Text and background of your page, in light and dark. Four presets, or a theme of your own.',
+    body: 'Text and background of your page, in light and dark. Presets from journals, tools and films, or a theme of your own.',
     slug: 'theming',
   },
 ]

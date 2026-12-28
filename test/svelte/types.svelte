@@ -104,7 +104,7 @@
   {x}
   {series}
   // @ts-expect-error
-  theme="ocean"
+  theme="npg"
 />
 <KpiChart
   value={1}

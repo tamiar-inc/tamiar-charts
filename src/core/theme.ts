@@ -1,4 +1,4 @@
-import { classic } from '../themes/classic.ts'
+import { primer } from '../themes/presets.ts'
 import type { Style } from '../view/element.ts'
 
 export type HexColor = `#${string}`
@@ -30,8 +30,8 @@ type ThemeToken =
 
 export type Theme = Readonly<Partial<Record<ThemeToken, ThemeColor>>>
 
-/** The colors of the series, for light and dark. */
-export type Preset = Readonly<Record<PaletteToken, { light: HexColor; dark: HexColor }>>
+/** The colors of the series, for light and dark. A short palette leaves the last ones to the default. */
+export type Preset = Readonly<Partial<Record<PaletteToken, { light: HexColor; dark: HexColor }>>>
 
 /** `system` follows the operating system; without a mode, charts follow the page. */
 export type ThemeMode = 'light' | 'dark' | 'system'
@@ -60,7 +60,7 @@ const variables: Record<ThemeToken, string[]> = {
 }
 
 const defaults: Theme = {
-  ...classic,
+  ...primer,
   good: { light: '#1a7f4b', dark: '#4cc38a' },
   warning: { light: '#9a6200', dark: '#f0b429' },
   bad: { light: '#c62a2f', dark: '#ff8a80' },

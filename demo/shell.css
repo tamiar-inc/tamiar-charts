@@ -69,6 +69,11 @@ aside nav p {
   background: var(--fill);
 }
 
+.segments:has(.swatches) {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+
 .segments a {
   display: flex;
   flex: auto;
@@ -149,6 +154,7 @@ header small {
 
 .settings {
   display: flex;
+  min-width: 0;
   flex-wrap: wrap;
   flex-basis: 100%;
   gap: 8px 16px;
@@ -156,6 +162,7 @@ header small {
 
 .choice {
   display: flex;
+  min-width: 0;
   gap: 8px;
   align-items: center;
   color: var(--dim);

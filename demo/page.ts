@@ -28,7 +28,9 @@ const groupsOf = {
   large: inGroups(large),
 }
 
-export const presets: Record<string, Theme> = { ...themes }
+const { primer, ...others } = themes
+/** The default first. */
+export const presets: Record<string, Theme> = { primer, ...others }
 
 /** What the gallery of every framework shows, by the query of its address. */
 function readPage() {
@@ -36,7 +38,7 @@ function readPage() {
   const settings = {
     /** Of the page; the charts follow it unless they have a mode. */
     scheme: query.get('scheme') ?? 'light',
-    theme: query.get('theme') ?? 'classic',
+    theme: query.get('theme') ?? 'primer',
     mode: query.get('mode') ?? 'page',
     locale: query.get('locale') ?? 'en-US',
   }

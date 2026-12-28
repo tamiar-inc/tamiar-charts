@@ -15,3 +15,5 @@ The borders in the world map are made from [Natural Earth](https://www.naturalea
 > OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
 > TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 > THIS SOFTWARE.
+
+The colors of the presets are from the discrete palettes of [ggsci](https://github.com/nanxstats/ggsci) 5.2.0 by Nan Xiao and contributors, which is under the GPL, version 3 or later. Only values of colors are taken, no code, and some are made lighter or darker. ggsci names [where each palette comes from](https://nanx.me/ggsci/articles/ggsci.html).

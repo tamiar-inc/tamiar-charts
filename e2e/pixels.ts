@@ -3,8 +3,13 @@ import { expect, type Page } from '@playwright/test'
 /** A page, or the part of it with one chart. */
 type Place = Pick<Page, 'locator'>
 
-export const BLUE = [25, 113, 173]
-export const DARK_BLUE = [106, 187, 255]
+/** The first color of the default. */
+export const BLUE = [0, 110, 219]
+
+/** A first color that differs by mode, which that of the default does not. */
+export const tones = { color1: { light: '#1971ad', dark: '#6abbff' } } as const
+export const LIGHT_TONE = [25, 113, 173]
+export const DARK_TONE = [106, 187, 255]
 
 /** Red, green, blue and opacity of the canvas at a place in pixels of the page. */
 export const pixel = (place: Place, x: number, y: number) =>

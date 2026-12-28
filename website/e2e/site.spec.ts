@@ -219,7 +219,7 @@ test('the charts have the stored theme from the first frame on', async ({ page, 
     Object.assign(window, { seen })
     const watch = () => {
       const key = document.querySelector('.tc-key path')
-      if (key && document.styleSheets.length > 0) seen.add(getComputedStyle(key).stroke)
+      if (key && document.styleSheets.length > 0) seen.add(getComputedStyle(key).colorScheme)
       requestAnimationFrame(watch)
     }
     watch()
@@ -228,8 +228,7 @@ test('the charts have the stored theme from the first frame on', async ({ page, 
   await page.goto('/docs/charts/line')
   await expect(page.locator('.tc canvas').first()).toBeVisible()
   const seen = await page.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen])
-  // The first color of the preset classic.
-  expect(seen).toEqual([stored === 'dark' ? 'rgb(106, 187, 255)' : 'rgb(25, 113, 173)'])
+  expect(seen).toEqual([stored])
   expect(errors).toEqual([])
 })
 
@@ -244,17 +243,20 @@ test('a preset changes the charts in place, and a mode keeps them from the theme
   const node = await canvas.elementHandle()
   const picture = () => node!.evaluate((element) => (element as HTMLCanvasElement).toDataURL())
   const pictures = [await picture()]
-  for (const name of ['vivid', 'earth', 'classic']) {
-    await presets.getByRole('button', { name }).click()
-    await expect(presets.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true')
+  for (const name of ['observable', 'nejm', 'primer']) {
+    await presets.getByRole('button', { name, exact: true }).click()
+    await expect(presets.getByRole('button', { name, exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
     await expect.poll(async () => pictures.includes(await picture())).toBe(false)
     pictures.push(await picture())
   }
   const keys = page.locator('[data-slot="modes"] .tc-legend li:first-child path:first-child')
-  const colors = () => keys.evaluateAll((all) => all.map((key) => getComputedStyle(key).stroke))
-  const before = await colors()
-  expect(before).toEqual(['rgb(25, 113, 173)', 'rgb(106, 187, 255)'])
+  const schemes = () =>
+    keys.evaluateAll((all) => all.map((key) => getComputedStyle(key).colorScheme))
+  expect(await schemes()).toEqual(['light', 'dark'])
   const toggle = page.getByRole('button', { name: /^Theme/ })
   for (let times = 0; times < 2; times++) await toggle.click()
-  expect(await colors()).toEqual(before)
+  expect(await schemes()).toEqual(['light', 'dark'])
 })

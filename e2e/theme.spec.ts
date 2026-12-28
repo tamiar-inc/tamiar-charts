@@ -2,7 +2,7 @@ import { realpathSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
 import { stories } from '../demo/stories.ts'
 import type { ChartHost, ChartProps } from '../src/index.ts'
-import { BLUE, barColor, DARK_BLUE, middle, pixel } from './pixels.ts'
+import { barColor, DARK_TONE, LIGHT_TONE, middle, pixel, tones } from './pixels.ts'
 
 type Look = Pick<ChartHost, 'theme' | 'mode'>
 type Counts = { paints: number; measures: number }
@@ -18,6 +18,8 @@ const pages = {
   light: 'color-scheme: light; background: #fff; color: #18181b',
   dark: 'color-scheme: dark; background: #18181b; color: #fafafa',
 }
+
+const withTones = ({ theme, mode }: Look): Look => ({ theme: { ...tones, ...theme }, mode })
 
 /** One chart alone on a page of its own style, without a framework. */
 async function show(page: Page, props: ChartProps, look: Look = {}, style = pages.light) {
@@ -48,14 +50,14 @@ async function show(page: Page, props: ChartProps, look: Look = {}, style = page
       }
       chart.mount(place)
     },
-    [`/@fs${realpathSync('src/index.ts')}`, props, look, style] as const,
+    [`/@fs${realpathSync('src/index.ts')}`, props, withTones(look), style] as const,
   )
 }
 
 const update = (page: Page, props: ChartProps, look: Look) =>
   page.evaluate(
     ([props, look]) => (window as unknown as { shown: Shown }).shown.update(props, look),
-    [props, look] as const,
+    [props, withTones(look)] as const,
   )
 
 const counts = (page: Page) =>
@@ -119,9 +121,9 @@ test.describe('the canvas follows', () => {
     test(name, async ({ page }) => {
       await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
       await show(page, bars)
-      expect(await barColor(page)).toEqual(BLUE)
+      expect(await barColor(page)).toEqual(LIGHT_TONE)
       await change(page)
-      await expect.poll(() => barColor(page)).toEqual(DARK_BLUE)
+      await expect.poll(() => barColor(page)).toEqual(DARK_TONE)
     })
   }
 
@@ -132,7 +134,7 @@ test.describe('the canvas follows', () => {
     // Its size does not change, and nothing else tells either.
     await page.evaluate(() => new Promise((next) => requestAnimationFrame(() => setTimeout(next))))
     await setStyle(page, 'display', '')
-    await expect.poll(() => barColor(page)).toEqual(DARK_BLUE)
+    await expect.poll(() => barColor(page)).toEqual(DARK_TONE)
   })
 
   for (const transition of ['none', 'color 0.2s']) {
@@ -161,7 +163,7 @@ test(
     expect((await axisColor(page))!.slice(0, 3)).toEqual([255, 0, 0])
     await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' })
     // The page is light, but the forced background is not.
-    await expect.poll(() => barColor(page)).toEqual(DARK_BLUE)
+    await expect.poll(() => barColor(page)).toEqual(DARK_TONE)
     const [red, green, blue] = (await axisColor(page))!
     expect(green).toBe(red)
     expect(blue).toBe(red)
@@ -220,7 +222,7 @@ test('a light chart in a dark page, and the other way round', async ({ page }) =
     ['dark', 'light'],
   ] as const) {
     await show(page, bars, { mode }, pages[other])
-    expect(await barColor(page)).toEqual(mode === 'dark' ? DARK_BLUE : BLUE)
+    expect(await barColor(page)).toEqual(mode === 'dark' ? DARK_TONE : LIGHT_TONE)
     // The text is still that of the page.
     expect(await colorOf(page, '.tc')).toBe(await colorOf(page, 'body'))
     await page.locator('.tc-surface').focus()

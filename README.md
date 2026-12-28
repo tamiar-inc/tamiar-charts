@@ -409,9 +409,9 @@ Without a theme, charts blend into the page: no background, the text color of th
 
 ```tsx
 import { ChartProvider, LineChart, type Theme } from '@tamiar/charts/react' // or /vue, /svelte, /solid
-import { ocean } from '@tamiar/charts/themes'
+import { npg } from '@tamiar/charts/themes'
 
-const brand: Theme = { ...ocean, color1: { light: '#be123c', dark: '#fb7185' } }
+const brand: Theme = { ...npg, color1: { light: '#be123c', dark: '#fb7185' } }
 
 <ChartProvider theme={brand} mode="dark" locale="de-DE" text={{ empty: 'Keine Daten' }}>
   <LineChart {...spec} />
@@ -423,8 +423,8 @@ What a chart does not set comes from the providers around it, the inner one firs
 
 | Token                    | Colors                                                                            | Default                       |
 | ------------------------ | --------------------------------------------------------------------------------- | ----------------------------- |
-| `color1` to `color8`     | Series, 1 to 8 in the `colors` of a spec                                          | `classic`                     |
-| `colorOther`             | More series, and 0 among negative values                                          | `classic`                     |
+| `color1` to `color8`     | Series, 1 to 8 in the `colors` of a spec                                          | `primer`                      |
+| `colorOther`             | More series, and 0 among negative values                                          | `primer`                      |
 | `background`             | The whole chart                                                                   | None                          |
 | `foreground`             | Title, values, reference lines                                                    | Text color of the page        |
 | `muted`                  | Description, axes, legend, focus                                                  | 65% of the text color         |
@@ -432,7 +432,9 @@ What a chart does not set comes from the providers around it, the inner one firs
 | `surface`                | Under what lies over the page: tooltip, cards, head of a table, outline of labels | `background`, then the system |
 | `good`, `warning`, `bad` | Status                                                                            | Green, yellow, red            |
 
-- `@tamiar/charts/themes` has the presets `classic`, `ocean`, `earth` and `vivid`. They only set the colors of series, which are 3:1 against `#ffffff` or `#18181b`; on another background, check them. `color1` to `color8` can be told apart with any color vision. `colorOther` is a gray that can be close to one of them.
+- `@tamiar/charts/themes` has presets with the colors of [ggsci](https://nanx.me/ggsci/). Journals: `npg`, `aaas`, `nejm`, `lancet`, `jama`, `bmj`, `jco`, `frontiers`. Science: `ucscgb`, `igv`, `igvAlternating`, `locuszoom`, `cosmic`, `cosmicDark`, `cosmicSignature`, `uchicago`, `uchicagoLight`, `uchicagoDark`. Software: `primer`, `d3`, `d3Category20b`, `d3Category20c`, `observable`, `atlassian`, `flatui`, `flatuiFlattastic`, `flatuiAussie`. Films and series: `simpsons`, `futurama`, `rickandmorty`, `startrek`, `tron`.
+- A preset only sets the colors of series: the first 8 of its palette. `igvAlternating`, `cosmicSignature`, `jama`, `locuszoom`, `startrek` and `tron` have fewer, and the default fills up the rest. All are 3:1 against `#ffffff` or `#18181b`, for which some are darker or lighter than in ggsci; on another background, check them.
+- In most presets, some colors look alike to readers with a color vision deficiency, also in `primer`. A heatmap with negative values has shades of `color1` and `color2`, which are close in some, e.g. `flatui`.
 - With a `background` or `surface`, set `foreground` too, so that the text on it can be read.
 - Without a `mode`, charts follow the `color-scheme` of the page, already before scripts run. A page that only has a class or attribute for its dark mode should set `color-scheme: dark` there, or give the `mode`. `system` follows the operating system.
 - `mode` does not change the text color that comes from the page. For a light chart on a dark page, put it in an element with a light background and dark text, or set `background` and `foreground`.
@@ -440,4 +442,4 @@ What a chart does not set comes from the providers around it, the inner one firs
 
 ## License
 
-MIT. The borders of the map: [THIRD-PARTY.md](THIRD-PARTY.md).
+MIT. The borders of the map and the colors of the presets: [THIRD-PARTY.md](THIRD-PARTY.md).

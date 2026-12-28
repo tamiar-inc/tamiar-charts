@@ -25,10 +25,10 @@
 
 ```tsx
 import { ChartProvider, LineChart, type Theme } from '@tamiar/charts'
-import { ocean } from '@tamiar/charts/themes'
+import { npg } from '@tamiar/charts/themes'
 import '@tamiar/charts/styles.css'
 
-const brand: Theme = { ...ocean, color1: { light: '#be123c', dark: '#fb7185' } }
+const brand: Theme = { ...npg, color1: { light: '#be123c', dark: '#fb7185' } }
 
 <ChartProvider theme={brand} mode="dark">
   <LineChart {...spec} />
@@ -85,8 +85,8 @@ type ThemeMode = 'light' | 'dark' | 'system'
 | `border`                 | 格線、分隔線、tooltip 外框                      | 文字色的 14%                            |
 | `surface`                | tooltip、節點卡片、表格固定標題的底，文字的描邊 | `background`，再沒有就是系統色 `Canvas` |
 | `good`、`warning`、`bad` | 狀態與變化                                      | 現有的值                                |
-| `color1` 到 `color8`     | 系列，對應 spec 中 `colors` 的 1 到 8           | `classic`                               |
-| `colorOther`             | 其餘的系列、熱圖的 0                            | `classic`                               |
+| `color1` 到 `color8`     | 系列，對應 spec 中 `colors` 的 1 到 8           | `primer`                                |
+| `colorOther`             | 其餘的系列、熱圖的 0                            | `primer`                                |
 
 - 座標軸線不是 token，固定為文字色的 45%。
 - `surface` 上的文字是 `foreground`，沒設定時是系統色 `CanvasText`，不繼承頁面。這樣它與 `Canvas` 一定成對，不會出現白底白字。
@@ -126,13 +126,14 @@ type ThemeMode = 'light' | 'dark' | 'system'
 
 ```ts
 // @tamiar/charts/themes
-export { classic, earth, ocean, vivid }
+export { primer, npg, d3, observable /* … */ }
 ```
 
-- `classic` 是現在的配色，也是預設。
-- Preset 只定義 `PaletteToken`，而且九個都要有明暗兩色。底色與文字留給頁面。
+- 配色來自 ggsci 的離散色盤，由 `scripts/presets.ts` 產生，名稱見 [README](../README.md#theme-and-language)。`primer` 是預設：原色在明暗兩種底色上都有 3:1，不必調整。
+- 不含 ggsci 的連續色盤（單色）、Gephi（隨機產生）與 iTerm（數百組終端機配色）。
+- Preset 只定義 `PaletteToken`，每個都要有明暗兩色。色盤不足八色時，其餘用預設的。底色與文字留給頁面。
 - Preset 是一般的 `Theme` 物件，不是字串名稱，因此能 tree-shake，也和自訂 theme 用法相同。
-- 每組都要通過 `test/palette.test.ts`：八色在三種色覺障礙下仍能分辨，對比至少 3:1。
+- 每組都要通過 `test/palette.test.ts`：對比至少 3:1，一般色覺下各色有最低距離；預設的標準較高。色覺障礙下不保證能分辨。
 - 測試以 `#ffffff` 與 `#18181b` 為底。頁面用其他底色時，我們無法保證對比，README 要寫明。
 - 不提供單色 preset，八個系列無法分辨。
 
@@ -146,7 +147,7 @@ theme、mode ─► 合併 ─► .tc 的 inline style ─► DOM 與 SVG 用 va
 ```
 
 - `src/core/theme.ts`：型別、合併，以及把 theme 轉成 style 的純函式。`{ light, dark }` 變成 `light-dark(…)`。不依賴 React。
-- `src/themes/`：各組 preset。`classic` 只寫在這裡，`styles.css` 不重複。
+- `src/themes/`：各組 preset。預設的 `primer` 只寫在這裡，`styles.css` 不重複。
 - `src/parts/provider.tsx`：context 加入 `theme` 與 `mode`。
 - `src/parts/frame.tsx`：把結果寫到 `.tc`。只寫色盤、狀態色與有設定的 token，其餘預設在 `styles.css`。
 - `src/core/host-props.ts` 與 `src/parts/use-spec.ts`：`theme` 與 `mode` 是 host props，不會進入 spec 的檢查。
@@ -213,12 +214,12 @@ theme、mode ─► 合併 ─► .tc 的 inline style ─► DOM 與 SVG 用 va
 
 ## 8. 階段
 
-| 階段        | 內容                                                                                     | 完成條件                                   |
-| ----------- | ---------------------------------------------------------------------------------------- | ------------------------------------------ |
-| 1. 挖空     | 5.2，外觀不變                                                                            | 現有 e2e 全過                              |
-| 2. Theme    | 型別、`theme`、`mode`、`classic`、`/themes` 入口。移除公開變數、shadcn 與 `.dark` 的偵測 | 第 7 節除了其他 presets 都通過，5.4 有結論 |
-| 3. `colors` | 移除 `var(--name)`                                                                       | schema 與 OpenUI 的測試通過                |
-| 4. Presets  | `ocean`、`earth`、`vivid`，demo 加入 theme 與 mode 切換                                  | 每組通過色盤測試                           |
+| 階段        | 內容                                                                                         | 完成條件                                   |
+| ----------- | -------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| 1. 挖空     | 5.2，外觀不變                                                                                | 現有 e2e 全過                              |
+| 2. Theme    | 型別、`theme`、`mode`、預設的 preset、`/themes` 入口。移除公開變數、shadcn 與 `.dark` 的偵測 | 第 7 節除了其他 presets 都通過，5.4 有結論 |
+| 3. `colors` | 移除 `var(--name)`                                                                           | schema 與 OpenUI 的測試通過                |
+| 4. Presets  | ggsci 的離散色盤，demo 加入 theme 與 mode 切換                                               | 每組通過色盤測試                           |
 
 每個階段都更新 README 與 `llms.txt`。
 
@@ -228,6 +229,6 @@ theme、mode ─► 合併 ─► .tc 的 inline style ─► DOM 與 SVG 用 va
 
 | 問題                                | 建議                                                                             |
 | ----------------------------------- | -------------------------------------------------------------------------------- |
-| Preset 的數量與名稱                 | 先做第 4 節的四組。名稱在調色完成後再確定                                        |
+| Preset 的數量與名稱                 | ggsci 的 32 組離散色盤，名稱沿用 ggsci                                           |
 | 多層 `theme` 要合併，還是整組取代？ | 合併。Token 是選填的，若整組取代，圖表只改 `color1` 就會失去 Provider 的其他顏色 |
 | 要不要保留 `background`？           | 保留。Preset 不用它，但匯出圖片或固定底色的版面需要                              |

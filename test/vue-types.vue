@@ -91,5 +91,5 @@ const onText = (text: string) => text
   <!-- @vue-expect-error -->
   <ChartProvider mode="night" />
   <!-- @vue-expect-error -->
-  <LineChart :x="x" :series="series" theme="ocean" />
+  <LineChart :x="x" :series="series" theme="npg" />
 </template>

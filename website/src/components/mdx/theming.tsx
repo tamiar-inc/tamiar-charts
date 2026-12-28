@@ -1,10 +1,12 @@
 import type { ChartSpec } from '@tamiar/charts/schema'
-import { classic, earth, ocean, vivid } from '@tamiar/charts/themes'
+import * as themes from '@tamiar/charts/themes'
 import { useState } from 'react'
 import { LiveChart } from '@/components/live-chart'
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control'
 
-const presets = { classic, ocean, earth, vivid }
+const { primer, ...others } = themes
+/** The default first. */
+const presets = { primer, ...others }
 type PresetName = keyof typeof presets
 const names = Object.keys(presets) as PresetName[]
 
@@ -48,10 +50,15 @@ const cardClass = 'min-w-0 rounded-xl border p-4'
 
 /** The same charts with any preset. */
 export function Presets() {
-  const [chosen, choose] = useState<PresetName>('ocean')
+  const [chosen, choose] = useState<PresetName>('npg')
   return (
     <div data-slot="presets" className="not-prose my-6">
-      <SegmentedControl role="group" aria-label="Preset" size="sm">
+      <SegmentedControl
+        role="group"
+        aria-label="Preset"
+        size="sm"
+        className="flex-wrap justify-start"
+      >
         {names.map((name) => (
           <SegmentedControlItem
             key={name}

@@ -64,6 +64,7 @@
     "screenshots": "bun scripts/screenshots.ts",
     "size": "bun scripts/size.ts",
     "world": "bun scripts/world.ts && oxfmt src/world",
+    "presets": "bun scripts/presets.ts && oxfmt src/themes",
     "prepack": "bun run build"
   },
   "dependencies": {

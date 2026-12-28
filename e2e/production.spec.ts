@@ -8,7 +8,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte'
 import vue from '@vitejs/plugin-vue'
 import { build, type PluginOption, preview, type PreviewServer } from 'vite'
 import { installPacked } from './install-packed.ts'
-import { BLUE, barColor, DARK_BLUE } from './pixels.ts'
+import { barColor, DARK_TONE, LIGHT_TONE, tones } from './pixels.ts'
 
 /*
  * An app with the packed package, built by Vite with its defaults. Its CSS is rewritten for older
@@ -39,10 +39,11 @@ const pages = new Map(Object.keys(hosts).map((name) => [name, name.replaceAll(' 
 const charts = `
 const bars = { x: ['up', 'down'], series: [{ name: 's', values: [5, -5] }] }
 const theme = { color1: { light: '#010203', dark: '#fdfeff' } }
+const tones = ${JSON.stringify(tones)}
 export const charts = [
-  ['BarChart', { ...bars, title: 'Bars' }],
+  ['BarChart', { ...bars, title: 'Bars', theme: tones }],
   ['BarChart', { ...bars, title: 'theme', theme }],
-  ...['light', 'dark', 'system'].map((mode) => ['BarChart', { ...bars, title: mode, mode }]),
+  ...['light', 'dark', 'system'].map((mode) => ['BarChart', { ...bars, title: mode, mode, theme: tones }]),
   ['TreeChart', {
     nodes: [
       { id: 'a', label: 'All', value: 3, status: 'good' },
@@ -311,7 +312,7 @@ for (const [framework, app] of Object.entries(frameworks)) {
           await page.emulateMedia({ colorScheme: system })
           await page.goto(`${url}${pages.get(name)}.html`)
           await expect(page.locator('canvas').first()).toBeVisible()
-          expect(await barColor(page)).toEqual(isDark ? DARK_BLUE : BLUE)
+          expect(await barColor(page)).toEqual(isDark ? DARK_TONE : LIGHT_TONE)
           const [title, ...statuses] = await page
             .locator('.tc-title, .tc-good, .tc-warning, .tc-bad')
             .evaluateAll((all) => all.map((node) => getComputedStyle(node).color))
@@ -326,9 +327,9 @@ for (const [framework, app] of Object.entries(frameworks)) {
           const own = isDark ? [253, 254, 255] : [1, 2, 3]
           const others = {
             theme: own,
-            light: BLUE,
-            dark: DARK_BLUE,
-            system: system === 'dark' ? DARK_BLUE : BLUE,
+            light: LIGHT_TONE,
+            dark: DARK_TONE,
+            system: system === 'dark' ? DARK_TONE : LIGHT_TONE,
           }
           for (const [name, color] of Object.entries(others)) {
             const chart = page.locator('.tc').filter({ has: page.getByText(name, { exact: true }) })

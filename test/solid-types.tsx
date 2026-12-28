@@ -90,5 +90,5 @@ export const wrongs = [
   // @ts-expect-error
   <ChartProvider mode="night" />,
   // @ts-expect-error
-  <LineChart x={x} series={series} theme="ocean" />,
+  <LineChart x={x} series={series} theme="npg" />,
 ]
