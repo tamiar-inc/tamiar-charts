@@ -39,4 +39,6 @@ bun run og       # public/og.png, from a running dev server
 bun run deploy   # after build
 ```
 
-The domain is in [`site.ts`](src/lib/site.ts) and [`wrangler.jsonc`](wrangler.jsonc).
+`cf` deploys what Wrangler bundles: with TanStack Start in `package.json`, `cf build` and `cf dev` run Vite instead, which knows nothing of `worker.ts`. Sign in once with `bunx cf auth login`; the login of Wrangler is not shared.
+
+The domain is in [`site.ts`](src/lib/site.ts) and [`cloudflare.config.ts`](cloudflare.config.ts).

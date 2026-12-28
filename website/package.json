@@ -5,12 +5,12 @@
   "scripts": {
     "dev": "bun --bun vite dev",
     "build": "bun --bun vite build",
-    "preview": "wrangler dev",
+    "preview": "wrangler dev --experimental-new-config",
     "check": "bun --bun scripts/types.ts && tsc",
     "test": "bun test src worker.test.ts",
     "e2e": "playwright test",
     "og": "bun scripts/og.ts",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler build --experimental-new-config --experimental-cf-build-output && cf deploy --prebuilt"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
@@ -41,6 +41,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "cf": "^1.4.0",
     "mdast-util-mdx-jsx": "^3.2.2",
     "oxfmt": "^0.84.0",
     "remark": "^15.0.1",

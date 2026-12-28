@@ -13,7 +13,7 @@ export default defineConfig({
     use: { ...devices['Desktop Chrome'], colorScheme },
   })),
   webServer: {
-    command: `bunx wrangler dev --port ${port}`,
+    command: `bun run preview --port ${port}`,
     url,
     reuseExistingServer: !process.env.CI,
     env: { WRANGLER_SEND_METRICS: 'false' },
